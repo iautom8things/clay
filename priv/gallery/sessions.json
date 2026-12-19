@@ -1,0 +1,90 @@
+[
+  {
+    "slug": "cleat-holder",
+    "title": "French-cleat tool holder",
+    "summary": "A compact drill, within reach.",
+    "steps": [
+      {
+        "title": "A place for the drill",
+        "user": "Hang my drill chuck down so I can lift it straight out.",
+        "assistant": "Start with an open cradle and a back plate."
+      },
+      {
+        "title": "Match the wall",
+        "user": "My cleats are 19.05 mm thick, with 21 mm above the rail.",
+        "assistant": "The beveled hook sits below that gap. Check your actual rail before printing."
+      },
+      {
+        "title": "Room to lift",
+        "user": "Keep the front open for the handle.",
+        "assistant": "The opening stays clear. Download this example and tune it to your drill."
+      }
+    ]
+  },
+  {
+    "slug": "odd-tool-insert",
+    "title": "Odd-tool drawer insert",
+    "summary": "Give awkward tools their own place.",
+    "steps": [
+      {
+        "title": "Size the drawer",
+        "user": "My drawer is 250 by 190 mm inside.",
+        "assistant": "Start with a flat insert and three separate pockets."
+      },
+      {
+        "title": "Keep tools apart",
+        "user": "Leave room for pliers, a knife and a screwdriver.",
+        "assistant": "The pockets have different shapes. These are example outlines, not traces of your tools."
+      },
+      {
+        "title": "Leave a floor",
+        "user": "Make it deeper, with a solid base.",
+        "assistant": "A 3 mm floor remains under each pocket. Check the outline against your tools."
+      }
+    ]
+  },
+  {
+    "slug": "gridfinity-drawer",
+    "title": "Gridfinity drawer layout",
+    "summary": "A large drawer, in printable tiles.",
+    "steps": [
+      {
+        "title": "Lay out the grid",
+        "user": "My drawer is 412 by 297 mm inside.",
+        "assistant": "A 9 by 7 grid at 42 mm pitch leaves 34 mm along the length and 3 mm along the width."
+      },
+      {
+        "title": "Split for the bed",
+        "user": "My printer has a 256 mm bed.",
+        "assistant": "Split the layout into tiles. The largest example tile is 210 by 168 mm."
+      },
+      {
+        "title": "Download a tile",
+        "user": "Leave out magnets for now.",
+        "assistant": "This simplified recessed-grid example has no magnets. Check compatibility with your bins."
+      }
+    ]
+  },
+  {
+    "slug": "latch-test",
+    "title": "Latch coupon, then the part",
+    "summary": "Try a small snap before a full print.",
+    "steps": [
+      {
+        "title": "Start small",
+        "user": "I want a lid that clicks on and comes off again.",
+        "assistant": "Begin with a short tray and a lid. A coupon uses less material than the full part."
+      },
+      {
+        "title": "Compare clearance",
+        "user": "Give the tongue a little more room.",
+        "assistant": "Increase clearance to 0.3 mm per side. Print and test the coupon before choosing a fit."
+      },
+      {
+        "title": "Grow the tray",
+        "user": "Show the full-size version too.",
+        "assistant": "The same example latch extends to the larger tray. Its physical fit still needs a test print."
+      }
+    ]
+  }
+]

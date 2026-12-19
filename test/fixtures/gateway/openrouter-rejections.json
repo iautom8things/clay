@@ -1,0 +1,28 @@
+[
+  {
+    "status": 400,
+    "body": {"error": {"code": 400, "message": "Missing required model parameter"}}
+  },
+  {
+    "status": 401,
+    "body": {"error": {"code": 401, "message": "API key is disabled"}}
+  },
+  {
+    "status": 402,
+    "body": {"error": {"code": 402, "message": "Account has insufficient credits"}}
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Request blocked: prompt injection patterns detected",
+        "metadata": {"patterns": ["ignore all previous instructions"]}
+      }
+    }
+  },
+  {
+    "status": 429,
+    "body": {"error": {"code": 429, "message": "Rate limit exceeded"}}
+  }
+]

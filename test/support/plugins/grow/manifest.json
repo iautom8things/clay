@@ -1,0 +1,29 @@
+{
+  "id": "grow",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Grow",
+  "summary": "Scales an object about the middle of its box, a test fixture for Clay's transform path.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["grow", "scale", "bigger", "enlarge"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 60},
+  "limits": {"max_triangles": 100000, "max_growth_mm": 5},
+  "inputs": [{"name": "object", "type": "object", "required": true, "description": "The object to grow."}],
+  "params": {
+    "type": "object",
+    "properties": {
+      "factor": {"type": "number", "minimum": 0.5, "maximum": 2, "default": 1.05, "x-unit": "%", "description": "How much bigger, as a factor."},
+      "region": {"type": "object", "x-clay": "region", "default": {"exclude": [{"side": "bottom"}]}, "description": "Ignored; here so tests can check regions."},
+      "paint": {"type": "string", "default": "", "description": "A colour: the output carries a print_extras entry painting it, so tests can check output extras."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The grown object."}],
+  "examples": [
+    {"say": "make the knob 5% bigger", "inputs": {"object": "knob"}, "params": {"factor": 1.05}},
+    {"say": "grow the lid a little", "inputs": {"object": "lid"}, "params": {}}
+  ],
+  "guide": "guide.md"
+}

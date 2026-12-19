@@ -1,0 +1,512 @@
+#!/bin/zsh
+# Clay control script: run in the foreground, or install as a launchd agent
+# so the phone can reach it any time over Tailscale.
+set -euo pipefail
+
+ROOT=${0:A:h:h}
+LABEL=com.iautom8things.clay
+PLIST=~/Library/LaunchAgents/$LABEL.plist
+LOG=~/Library/Logs/clay.log
+
+# Clay's own tailscaled when it runs, else the system one.
+TS=(tailscale)
+TS_SOCKET=${CLAY_TAILSCALE_SOCKET:-$HOME/.local/state/tailscale-clay/tailscaled.sock}
+[[ -S $TS_SOCKET ]] && TS+=(--socket=$TS_SOCKET)
+
+# A variable set in this shell wins; otherwise the installed service keeps its
+# value, so a reinstall never drops the MCP token or switches Claude or Codex profiles.
+service_env() {
+  local value=${(P)1:-}
+  if [[ -z $value && -f $PLIST ]]; then
+    value=$(/usr/libexec/PlistBuddy -c "Print :EnvironmentVariables:$1" $PLIST 2>/dev/null) || value=
+  fi
+  print -rn -- $value
+}
+
+PORT=$(service_env PORT)
+PORT=${PORT:-4747}
+
+xml_escape() {
+  local value=$1
+  value=${value//&/&amp;}
+  value=${value//</&lt;}
+  value=${value//>/&gt;}
+  print -rn -- "$value"
+}
+
+# Optional overrides forwarded into the service.
+service_overrides() {
+  local var value
+  for var in CLAY_WORKSPACE CLAY_OPENSCAD CLAY_CLAUDE CLAY_CODEX CODEX_HOME HF_TOKEN DATABASE_URL CLAY_MCP_TOKEN CLAY_MCP_HOSTS CLAY_MCP_ORIGINS CLAY_BIND_IP; do
+    value=$(service_env $var)
+    [[ -n "$value" ]] || continue
+    print -r -- "    <key>$var</key><string>$(xml_escape "$value")</string>"
+  done
+}
+
+service_path() {
+  print -r -- "$HOME/.asdf/shims:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+}
+
+# The checkout the installed service runs, which may not be this one.
+service_root() {
+  /usr/libexec/PlistBuddy -c 'Print :ProgramArguments:2' $PLIST 2>/dev/null | sed -E 's/^cd (.*) && exec .*/\1/'
+}
+
+export_service_env() {
+  [[ -f $PLIST ]] || return 0
+  local line
+  while IFS= read -r line; do
+    [[ $line =~ '^ +([A-Z_][A-Z0-9_]*) = (.*)$' ]] && export "$match[1]=$match[2]"
+  done < <(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables' $PLIST 2>/dev/null)
+  # The closing brace fails the match; that is not a failure to export.
+  return 0
+}
+
+# A turn's agent CLI runs under the service, wrapped by priv/process/supervise.py.
+turn_running() {
+  local pid=$(launchctl print gui/$UID/$LABEL 2>/dev/null | awk '$1 == "pid" { print $3; exit }')
+  [[ -n $pid ]] && ps -axo pid=,ppid=,command= | awk -v root=$pid '
+    { parent[$1] = $2 }
+    /supervise\.py/ && (/[ \/](claude|codex) / || /acp_turn\.exs/ || /claude_sdk\/turn\.mjs/) { turns[$1] = 1 }
+    END {
+      for (p in turns) for (q = parent[p]; q > 1; q = parent[q]) if (q == root) exit 0
+      exit 1
+    }'
+}
+
+# Why a restart should wait for the person using Clay, one sentence per line.
+# A Clay from before /health/activity answers 404, so it gives no reason.
+clay_in_use() {
+  local answer code
+  answer=$(curl -s --max-time 5 -w '\n%{http_code}' localhost:$PORT/health/activity) || answer=$'\n000'
+  code=${answer##*$'\n'}
+  answer=${answer%$'\n'*}
+  case $code in
+    200) [[ -z $answer ]] || print -rn -- "$answer" ;;
+    404) ;;
+    *) print -r -- "Clay Local didn't answer the activity check." ;;
+  esac
+}
+
+# A restart kills a running turn's agent, so wait up to 30 minutes for none.
+# With "people", also wait while someone uses Clay in a browser or a proposal
+# round runs: a restart drops their page and stops the round's agents.
+wait_for_idle() {
+  local people=${1:-} waited=0 reasons said= line
+  while true; do
+    reasons=$(
+      turn_running && print -r -- "An agent turn is running."
+      [[ $people != people ]] || clay_in_use
+    )
+    [[ -n $reasons ]] || return 0
+    if [[ $reasons != $said ]]; then
+      echo "Waiting to restart Clay Local:"
+      for line in ${(f)reasons}; do echo "  $line"; done
+      [[ $people != people ]] || echo "Run bin/clay update --now to skip waiting for people. It still waits for agent turns."
+      said=$reasons
+    fi
+    (( (waited += 10) <= 1800 )) || { echo "Clay Local is still busy after 30 minutes; not restarting." >&2; exit 75 }
+    sleep 10
+  done
+}
+
+stop_service() {
+  local details service_pid
+  details=$(launchctl print gui/$UID/$LABEL 2>/dev/null) || details=
+  service_pid=$(print -r -- "$details" | awk '$1 == "pid" { print $3; exit }')
+  if [[ -n $details ]]; then
+    # Retain this PID even if bootout succeeds but waiting times out.
+    clay_stopping_pid=$service_pid
+    launchctl bootout gui/$UID/$LABEL || return
+  fi
+  [[ -n ${clay_stopping_pid:-} ]] || return 0
+  for attempt in {1..30}; do
+    kill -0 $clay_stopping_pid 2>/dev/null || { clay_stopping_pid=; return 0; }
+    sleep 1
+  done
+  echo "Clay is still stopping; not changing its checkout." >&2
+  return 75
+}
+
+# Update transaction helpers. The EXIT trap owns recovery after preflight.
+update_step() {
+  update_step_name=$1
+  shift
+  # zsh errexit inside a function can bypass the global EXIT trap.
+  "$@" || exit $?
+}
+
+# launchd can hand the job XPC_SERVICE_NAME=0, so the plist names service mode.
+service_flag_missing() {
+  [[ -f $PLIST ]] && ! /usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:CLAY_SERVICE' $PLIST >/dev/null 2>&1
+}
+
+add_service_flag() {
+  /usr/libexec/PlistBuddy -c 'Add :EnvironmentVariables:CLAY_SERVICE string true' $PLIST
+}
+
+service_ready() {
+  local details service_pid
+  details=$(launchctl print gui/$UID/$LABEL 2>/dev/null) || return 1
+  service_pid=$(print -r -- "$details" | awk '$1 == "pid" { print $3; exit }')
+  [[ -n $service_pid ]] && kill -0 $service_pid 2>/dev/null || return 1
+  [[ $(curl -s --max-time 5 -o /dev/null -w '%{http_code}' localhost:$PORT/) == 200 ]]
+}
+
+wait_for_service() {
+  local attempt
+  for ((attempt = 1; attempt <= ${CLAY_READY_ATTEMPTS:-36}; attempt++)); do
+    service_ready && return 0
+    sleep 5
+  done
+  return 1
+}
+
+snapshot_update_files() {
+  local entry cp_flag=-a
+  [[ $OSTYPE == darwin* ]] && cp_flag=-ac
+  mkdir -p "$update_backup" || return
+  for entry in $update_paths; do
+    if [[ -e "$dir/$entry" || -L "$dir/$entry" ]]; then
+      mkdir -p "$update_backup/${entry:h}" || return
+      cp "$cp_flag" "$dir/$entry" "$update_backup/$entry" || return
+    fi
+  done
+}
+
+restore_update_files() {
+  local entry cp_flag=-a
+  [[ $OSTYPE == darwin* ]] && cp_flag=-ac
+  for entry in $update_paths; do
+    rm -rf -- "$dir/$entry" || return
+    if [[ -e "$update_backup/$entry" || -L "$update_backup/$entry" ]]; then
+      mkdir -p "$dir/${entry:h}" || return
+      cp "$cp_flag" "$update_backup/$entry" "$dir/$entry" || return
+    fi
+  done
+}
+
+install_update_dependencies() {
+  local entry
+  for entry in $update_staged_deps; do
+    rm -rf -- "$dir/$entry" || return
+    mkdir -p "$dir/${entry:h}" || return
+    mv "$update_stage/checkout/$entry" "$dir/$entry" || return
+  done
+}
+
+update_path_changed() {
+  local sentinel=$1; shift
+  git -C "$dir" cat-file -e "$update_previous:$sentinel" 2>/dev/null || return 0
+  git -C "$dir" cat-file -e "$update_target:$sentinel" 2>/dev/null || return 0
+  ! git -C "$dir" diff --quiet "$update_previous" "$update_target" -- "$@"
+}
+
+recovery_step() {
+  (( update_recovery_signal == 0 )) || return $update_recovery_signal
+  local result=0
+  "$@" || result=$?
+  (( update_recovery_signal == 0 )) || return $update_recovery_signal
+  return $result
+}
+
+recover_update() {
+  local recovery_attempt restored_loaded=false
+  # An already healthy original process needs no restart after a staging failure.
+  if [[ $update_changed == false ]] && recovery_step service_ready; then
+    return 0
+  fi
+
+  for recovery_attempt in 1 2 3; do
+    if [[ $restored_loaded == false ]]; then
+      if recovery_step cd "$dir" && recovery_step stop_service; then
+        if [[ $update_changed == false ]] ||
+             { recovery_step git -C "$dir" reset --hard "$update_previous" && recovery_step restore_update_files; }; then
+          # Restored dependencies and BEAMs make this independent of network access.
+          # Recheck compilation because resetting source changes its modification times.
+          if recovery_step mix compile &&
+               [[ $(git -C "$dir" branch --show-current) == main ]] &&
+               [[ -z $(git -C "$dir" status --porcelain --untracked-files=no) ]]; then
+            if recovery_step launchctl bootstrap gui/$UID $PLIST; then
+              restored_loaded=true
+            fi
+          fi
+        fi
+      fi
+    fi
+    if [[ $restored_loaded == true ]]; then
+      recovery_step wait_for_service && return 0
+      echo "Restored service is loaded; waiting for readiness. Backup: $update_backup" >&2
+    fi
+    (( update_recovery_signal == 0 )) || return $update_recovery_signal
+    if (( recovery_attempt < 3 )); then
+      echo "Recovery attempt $recovery_attempt of 3 failed; retrying. Backup: $update_backup" >&2
+      recovery_step sleep 5 || return $?
+    fi
+  done
+  return 1
+}
+
+manual_recovery() {
+  local entry
+  if (( update_recovery_signal != 0 )); then
+    echo "Recovery interrupted after the current step. Clay Local is not verified." >&2
+  else
+    echo "Automatic recovery failed after 3 attempts. Clay Local is not verified." >&2
+  fi
+  echo "Backup: $update_backup" >&2
+  echo "Previous commit: $update_previous" >&2
+  echo "Fix the reported error, then run these commands to restore by hand:" >&2
+  {
+    print -r -- "/bin/zsh -e <<'CLAY_RESTORE'"
+    print -r -- 'set -o pipefail'
+    print -r -- "cd ${(q)dir}"
+    print -r -- "service_pid=\$(launchctl print gui/$UID/$LABEL 2>/dev/null | awk '\$1 == \"pid\" { print \$3; exit }') || service_pid=${(q)${clay_stopping_pid:-}}"
+    print -r -- "launchctl bootout gui/$UID/$LABEL 2>/dev/null || true"
+    print -r -- 'while [[ -n $service_pid ]] && kill -0 "$service_pid" 2>/dev/null; do sleep 1; done'
+    print -r -- "git reset --hard ${(q)update_previous}"
+    if [[ $update_changed == true ]]; then
+      for entry in $update_paths; do
+        print -r -- "rm -rf -- ${(q)entry}"
+        if [[ -e "$update_backup/$entry" || -L "$update_backup/$entry" ]]; then
+          print -r -- "mkdir -p ${(q)${entry:h}}"
+          print -r -- "cp -a ${(q)update_backup}/${(q)entry} ${(q)entry}"
+        fi
+      done
+    fi
+    print -r -- 'MIX_ENV=dev CLAY_SERVICE=true mix compile'
+    print -r -- "launchctl bootstrap gui/$UID ${(q)PLIST}"
+    print -r -- "curl --fail --max-time 5 http://localhost:$PORT/"
+    print -r -- 'CLAY_RESTORE'
+  } >&2
+}
+
+finish_update() {
+  local result=$1 failed_step=$update_step_name
+  trap - EXIT
+  update_recovery_signal=0
+  # Finish the current restoration step before honouring a signal.
+  trap 'update_recovery_signal=130' INT
+  trap 'update_recovery_signal=143' TERM
+  trap 'update_recovery_signal=129' HUP
+  if (( result != 0 )); then
+    echo "Clay update failed at $failed_step (exit $result). Restoring $update_previous..." >&2
+    if recover_update; then
+      echo "Restored $update_previous on main and verified Clay Local after failure at $failed_step." >&2
+    else
+      manual_recovery
+      rmdir "$update_lock" || echo "Could not remove update lock: $update_lock" >&2
+      (( update_recovery_signal == 0 )) || result=$update_recovery_signal
+      exit "$result"
+    fi
+  fi
+  if [[ -n $update_stage ]]; then
+    rm -rf -- "$update_stage" || echo "Could not remove update backup: $update_stage" >&2
+  fi
+  rmdir "$update_lock" || echo "Could not remove update lock: $update_lock" >&2
+  exit "$result"
+}
+
+usage() {
+  echo "usage: bin/clay dev|install|uninstall|restart|update [--now]|logs|status|eval|mcp"
+}
+
+# Only eval takes arguments and update takes --now, so `update --help` prints
+# this rather than updating.
+restart_now=false
+if [[ ${1:-} == update && ${2:-} == --now && $# -eq 2 ]]; then
+  restart_now=true
+else
+  [[ ${1:-} == eval || $# -le 1 ]] || { usage >&2; exit 2 }
+fi
+
+case ${1:-help} in
+  dev)
+    cd $ROOT && exec mix phx.server
+    ;;
+  install)
+    # A linked worktree goes away with its branch, and the service with it.
+    [[ -d $ROOT/.git ]] || { echo "Install from the primary checkout; $ROOT is a worktree." >&2; exit 1 }
+    mkdir -p ~/Library/LaunchAgents
+    # Read before the redirect below truncates the plist.
+    claude_config=$(service_env CLAUDE_CONFIG_DIR)
+    overrides=$(service_overrides)
+    cat > $PLIST <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/zsh</string><string>-c</string><string>cd $(xml_escape "$ROOT") &amp;&amp; exec mix phx.server</string></array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>$(xml_escape "$(service_path)")</string>
+    <key>HOME</key><string>$(xml_escape "$HOME")</string>
+    <key>PORT</key><string>$(xml_escape "$PORT")</string>
+    <key>CLAUDE_CONFIG_DIR</key><string>$(xml_escape "${claude_config:-$HOME/.claude}")</string>
+    <key>LANG</key><string>en_US.UTF-8</string>
+    <key>CLAY_SERVICE</key><string>true</string>
+$overrides
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$(xml_escape "$LOG")</string>
+  <key>StandardErrorPath</key><string>$(xml_escape "$LOG")</string>
+</dict>
+</plist>
+PLIST
+    launchctl bootout gui/$UID/$LABEL 2>/dev/null || true
+    # bootstrap fails with "5: Input/output error" while the old instance is still exiting.
+    for attempt in 1 2 3 4 5; do
+      launchctl bootstrap gui/$UID $PLIST 2>/dev/null && break
+      sleep 2
+    done
+    $TS serve --bg $PORT >/dev/null 2>&1 || echo "tailscale serve failed; run: ${TS[*]} serve --bg $PORT"
+    echo "Clay installed. Logs: $LOG"
+    # The address that proxies to Clay's port, not whatever else is served.
+    $TS serve status 2>/dev/null |
+      awk -v port=":$PORT" '/^https:/ { url = $1 } index($0, port) && url { print url; exit }' || true
+    ;;
+  uninstall)
+    launchctl bootout gui/$UID/$LABEL 2>/dev/null || true
+    rm -f $PLIST
+    echo "Clay service removed. (tailscale serve left as is; '${TS[*]} serve --https=443 off' removes it.)"
+    ;;
+  restart)
+    wait_for_idle
+    if service_flag_missing; then
+      # kickstart reuses the loaded job; only bootstrap reads the new variable.
+      add_service_flag
+      launchctl bootout gui/$UID/$LABEL 2>/dev/null || true
+      for attempt in 1 2 3 4 5; do
+        launchctl bootstrap gui/$UID $PLIST 2>/dev/null && break
+        sleep 2
+      done
+    else
+      launchctl kickstart -k gui/$UID/$LABEL
+    fi
+    ;;
+  update)
+    dir=$(service_root)
+    [[ -n $dir && -d $dir/.git ]] || { echo "Clay isn't installed in a primary checkout." >&2; exit 1; }
+    [[ $(git -C "$dir" branch --show-current) == main ]] || { echo "$dir is not on main; refusing." >&2; exit 1; }
+    [[ -z $(git -C "$dir" status --porcelain --untracked-files=no) ]] || { echo "$dir has uncommitted changes; refusing." >&2; exit 1; }
+    service_ready || { echo "Clay Local must be running and ready before updating." >&2; exit 1; }
+    update_lock="$dir/.git/clay-update.lock"
+    update_previous=$(git -C "$dir" rev-parse HEAD)
+    update_stage=
+    update_backup=
+    update_changed=false
+    update_step_name=preflight
+    update_paths=(_build deps assets/node_modules priv/agent/claude_sdk/node_modules priv/static priv/native/download-reader)
+    mkdir "$update_lock" || { echo "Another Clay update is running." >&2; exit 1; }
+    trap 'finish_update $?' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+    if [[ ${CLAY_UPDATE_NOW:-false} == true || ( ${1:-} == update && ${2:-} == --now ) ]]; then
+      restart_now=true
+    fi
+    update_step_name=staging
+    update_stage=$(mktemp -d "${TMPDIR:-/tmp}/clay-update.XXXXXX")
+    update_backup="$update_stage/previous"
+    update_step environment export_service_env
+    export MIX_ENV=dev CLAY_SERVICE=true
+    update_step fetch git -C "$dir" fetch -q origin main
+    update_step_name=target
+    update_target=$(git -C "$dir" rev-parse FETCH_HEAD)
+    update_step fast-forward-check git -C "$dir" merge-base --is-ancestor "$update_previous" "$update_target"
+    need_deps=false
+    need_assets_npm=false
+    need_sdk_npm=false
+    need_assets_build=false
+    update_staged_deps=()
+    if [[ ! -d "$dir/deps" ]] || update_path_changed mix.lock mix.exs mix.lock; then
+      need_deps=true
+      update_staged_deps+=(deps)
+    fi
+    if [[ ! -d "$dir/assets/node_modules" ]] || update_path_changed assets/package-lock.json assets/package-lock.json; then
+      need_assets_npm=true
+      update_staged_deps+=(assets/node_modules)
+    fi
+    if [[ ! -d "$dir/priv/agent/claude_sdk/node_modules" ]] || update_path_changed priv/agent/claude_sdk/package-lock.json priv/agent/claude_sdk/package-lock.json; then
+      need_sdk_npm=true
+      update_staged_deps+=(priv/agent/claude_sdk/node_modules)
+    fi
+    if [[ ! -d "$dir/priv/static" ]] || update_path_changed assets/package-lock.json assets lib/clay_web mix.lock; then
+      need_assets_build=true
+    fi
+    if (( ${#update_staged_deps[@]} > 0 )); then
+      update_step staging mkdir -p "$update_stage/checkout"
+      update_step archive git -C "$dir" archive "$update_target" > "$update_stage/source.tar"
+      update_step extraction tar -xf "$update_stage/source.tar" -C "$update_stage/checkout"
+      cd "$update_stage/checkout"
+      if [[ $need_deps == true ]]; then
+        update_step deps mix deps.get
+      fi
+      if [[ $need_assets_npm == true ]]; then
+        update_step assets-npm npm ci --prefix assets --ignore-scripts --no-audit --no-fund --loglevel=error
+      fi
+      if [[ $need_sdk_npm == true ]]; then
+        update_step sdk-npm npm ci --prefix priv/agent/claude_sdk --ignore-scripts --no-audit --no-fund --loglevel=error
+      fi
+    fi
+    if [[ ${restart_now:-} == true ]]; then
+      update_step idle wait_for_idle
+    else
+      update_step idle wait_for_idle people
+    fi
+    update_step backup snapshot_update_files
+    # The bootstrap below reads it, so an older install starts in service mode.
+    if service_flag_missing; then update_step service-flag add_service_flag; fi
+    update_step stop stop_service
+    update_changed=true
+    # Fetch is already complete. Pull the pinned local object without network I/O.
+    update_step pull git -C "$dir" pull -q --ff-only --no-rebase . "$update_target"
+    if (( ${#update_staged_deps[@]} > 0 )); then
+      update_step dependency-install install_update_dependencies
+    fi
+    cd "$dir"
+    update_step compile mix compile
+    if [[ $need_assets_build == true ]]; then
+      update_step assets-setup mix assets.setup
+      update_step assets-build mix assets.deploy
+    fi
+    update_step migrate mix ecto.migrate
+    update_step_name=clean-check
+    update_dirty=$(git status --porcelain --untracked-files=no)
+    [[ -z $update_dirty && $(git branch --show-current) == main ]]
+    update_step bootstrap launchctl bootstrap gui/$UID $PLIST
+    update_step readiness wait_for_service
+    echo "Clay Local is on $(git rev-parse --short HEAD)."
+
+    ;;
+  logs)
+    exec tail -f $LOG
+    ;;
+  status)
+    launchctl print gui/$UID/$LABEL 2>/dev/null | grep -E "state|pid" | head -3 || echo "not installed"
+    curl -s -o /dev/null -w "http %{http_code}\n" localhost:$PORT/ || echo "not answering on $PORT"
+    ;;
+  eval)
+    # docs/EVAL.md. The agent runs as the service runs it: with the service's
+    # PATH, Claude config and CLAY_* overrides (a fresh-path codex, say).
+    export_service_env
+    cd $ROOT && MIX_ENV=dev exec mix run --no-start -e 'Clay.Eval.main(System.argv())' -- "${@:2}"
+    ;;
+  mcp)
+    # Print an MCP config for desktop Claude Code / Codex.
+    echo 'Export CLAY_MCP_TOKEN with the same value used by the service.'
+    echo "claude mcp add --transport http clay http://127.0.0.1:$PORT/mcp --header 'Authorization: Bearer \${CLAY_MCP_TOKEN}'"
+    echo "codex: [mcp_servers.clay] url = \"http://127.0.0.1:$PORT/mcp\" bearer_token_env_var = \"CLAY_MCP_TOKEN\""
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

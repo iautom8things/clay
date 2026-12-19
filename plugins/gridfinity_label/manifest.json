@@ -1,0 +1,53 @@
+{
+  "id": "gridfinity_label",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Gridfinity labels",
+  "summary": "Labels for gridfinity bins (pred, cullenect, modern and more) with screw, nut, washer and insert icons from the hardware catalog, in two AMS colours.",
+  "kind": "generate",
+  "category": "organize",
+  "keywords": ["label", "labels", "bin label", "gridfinity label", "gflabel", "tag", "screw label", "nut label", "icon", "pred", "cullenect", "two colour", "drawer label", "parts bin", "sort"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "own", "entry": "main.py", "timeout_s": 300},
+  "limits": {"max_triangles": 1000000},
+  "inputs": [],
+  "params": {
+    "type": "object",
+    "properties": {
+      "labels": {"type": "array", "minItems": 1, "maxItems": 40,
+                 "description": "The labels, in order. Each has text, icons or both; with divisions above 1, that many share one physical label.",
+                 "items": {"type": "object", "description": "One label.",
+                           "properties": {
+                             "text": {"type": "string", "default": "", "description": "The words, such as M3x8; \\n starts a second line. Empty: the size of the first catalog icon."},
+                             "icons": {"type": "array", "items": {"type": "string", "description": "An icon."}, "default": [],
+                                       "description": "Hardware catalog ids (m3_shcs, m4_nut, m3_washer, m3_insert, magnet_6x3), a tool (hex_key, torx_key, phillips, screwdriver) or raw gflabel fragments such as {nut}."},
+                             "length": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 300, "default": 0,
+                                        "description": "A screw's length for its bolt icon; 0 reads it from the text (M3x8), else the catalog's usual length."}
+                           },
+                           "required": []}},
+      "style": {"type": "string", "enum": ["pred", "predbox", "tailorbox", "modern", "cullenect", "plain"], "default": "pred",
+                "description": "The label system: pred (Pred's label slots, the common one), predbox, tailorbox, modern, cullenect, or plain (a flat 12 mm tag to glue on)."},
+      "width": {"type": "number", "minimum": 0, "maximum": 8, "default": 0,
+                "description": "Label width in gridfinity units; 0 is the style's usual width (pred, cullenect and plain 1, a 37.8 mm pred label; predbox and tailorbox 5; modern 4)."},
+      "divisions": {"type": "integer", "minimum": 1, "maximum": 6, "default": 1,
+                    "description": "How many labels share one physical label, side by side."},
+      "two_color": {"type": "integer", "minimum": 0, "maximum": 1, "default": 1,
+                    "description": "1 prints the text in text_color from a second AMS slot; 0 is raised text in one colour."},
+      "text_color": {"type": "string", "x-clay": "color", "default": "#ffffff", "description": "The text's colour."},
+      "base_color": {"type": "string", "x-clay": "color", "default": "#1e293b", "description": "The label's colour."}
+    },
+    "required": ["labels"]
+  },
+  "outputs": [{"name": "label", "type": "mesh", "description": "One physical label per output, in a column, its text a colour volume."},
+              {"name": "picture", "type": "image", "description": "The labels from above in their colours."}],
+  "examples": [
+    {"say": "labels for my M3, M4 and M5 nut bins", "inputs": {},
+     "params": {"labels": [{"icons": ["m3_nut"]}, {"icons": ["m4_nut"]}, {"icons": ["m5_nut"]}]}},
+    {"say": "label the M3 x 8 socket head screws and the 2.5 mm hex key", "inputs": {},
+     "params": {"labels": [{"text": "M3x8", "icons": ["m3_shcs"]}, {"text": "2.5 mm hex", "icons": ["hex_key"]}]}},
+    {"say": "a two-unit cullenect label for washers, M3 and M4 side by side", "inputs": {},
+     "params": {"labels": [{"icons": ["m3_washer"]}, {"icons": ["m4_washer"]}], "style": "cullenect", "width": 2, "divisions": 2}}
+  ],
+  "guide": "guide.md"
+}

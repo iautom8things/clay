@@ -1,0 +1,25 @@
+[project]
+name = "clay-plugin-gridfinity-label"
+version = "1.0.0"
+description = "Clay plugin: gridfinity bin labels with gflabel"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "gflabel @ git+https://github.com/ndevenish/gflabel@7c6bfbaf1e007d42ea82cf1e2d89563ab545ebe0",
+    "build123d==0.10.0",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
+# gflabel's own lock: build123d 0.10.0 with ocp-gordon 0.2.0 (0.3 needs a newer OCP than 0.10.0 pulls in).
+constraint-dependencies = ["ocp-gordon==0.2.0"]
+build-constraint-dependencies = [
+    "hatchling==1.27.0",
+    "packaging==26.3",
+    "pathspec==0.12.1",
+    "pluggy==1.6.0",
+    "trove-classifiers==2026.9.21.13",
+]

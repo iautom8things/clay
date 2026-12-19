@@ -1,0 +1,41 @@
+{
+  "name": "drill_and_battery",
+  "title": "Cordless drill and its spare battery on one cleat part",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "french_cleat_rail",
+          "name": "French cleat rail",
+          "role": "context",
+          "source": {"type": "library", "name": "french_cleat_rail", "params": {"length": 600, "thickness": 19.05, "rail_height": 88.9, "bevel": 45, "upper_rail": 1, "gap": 21, "hook_rise": 12.45}}
+        }
+      ]
+    }
+  },
+  "turns": [
+    "One cleat part for my cordless drill and its spare battery. The drill hangs chuck down and lifts straight out; the battery sits in its own pocket beside it."
+  ],
+  "answers": [
+    {"when": "lock|tongue|pop|screw", "reply": "Lock tongue."},
+    {"when": "battery.{0,60}(size|dimension|measure|long|wide|tall|thick|big)|(size|dimension|measure|long|wide|tall|thick|big).{0,60}battery", "reply": "The spare is the same 2 Ah pack as on the drill: 115 mm long, 78 mm wide, 60 mm tall."},
+    {"when": "size|dimension|measure|model|brand|diameter|how big|how wide|how long|how tall", "reply": "It's a compact 20 V DeWalt with 2 Ah packs: 44 mm chuck, 58 mm body. Your library drill is close."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 6,
+  "expect": {
+    "parts": {"min": 1},
+    "fixtures_include": ["cordless_drill"],
+    "fit": "ok",
+    "held": {"max_proud_mm": 0, "except": ["cordless_drill"]},
+    "supported": true,
+    "watertight": true,
+    "thin_walls": true,
+    "printable": {"max_islands": 1, "max_overhang_area_mm2": 800, "try_rotations": true},
+    "uses_negative": true,
+    "hung_on": "french_cleat_rail",
+    "tools_used": ["check_fit", "printability"],
+    "max_minutes": 25
+  }
+}

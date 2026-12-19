@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "samples": {"cold": 20, "warm": 20, "taps": 100, "orbits": 3, "orbit_ms": 10000, "rest_ms": 10000},
+  "profiles": {
+    "desktop": {"viewport": {"width": 1440, "height": 900}, "dpr": 1, "cpu": 1, "latency": 0, "download": -1},
+    "phone": {"viewport": {"width": 390, "height": 844}, "dpr": 1, "cpu": 4, "latency": 60, "download": 2500000}
+  },
+  "rules": [
+    {"id": "paint", "metric": "fcp_ms", "stat": "p90", "op": "<=", "desktop": 600, "phone": 2500, "phone_warm": 1200},
+    {"id": "controls", "metric": "controls_ms", "stat": "p90", "op": "<=", "desktop": 1000, "phone": 2000},
+    {"id": "first_frame", "metric": "scene_ms", "fixture": "p90", "stat": "p90", "op": "<=", "desktop": 1500, "phone": 3800, "phone_warm": 3000},
+    {"id": "large_frame", "metric": "scene_ms", "fixture": "large", "stat": "p90", "op": "<=", "desktop": 4000, "phone": 14000},
+    {"id": "app_bundle", "metric": "app_gzip_bytes", "cache": "cold", "stat": "p90", "op": "<=", "desktop": 120000, "phone": 120000},
+    {"id": "studio_bundle", "metric": "studio_gzip_bytes", "cache": "cold", "fixture": "p90", "stat": "p90", "op": "<=", "desktop": 300000, "phone": 300000},
+    {"id": "foundation_bundle", "metric": "app_gzip_bytes", "cache": "cold", "phase": "foundation", "stat": "p90", "op": "<=", "desktop": 350000, "phone": 350000},
+    {"id": "index_transfer", "metric": "http_bytes", "cache": "cold", "fixture": "index", "stat": "p90", "op": "<=", "desktop": 1200000, "phone": 1200000},
+    {"id": "index_viewer_bytes", "metric": "viewer_bytes", "cache": "cold", "fixture": "index", "stat": "max", "op": "<=", "desktop": 0, "phone": 0},
+    {"id": "tap", "metric": "tap_ms", "kind": "activity", "stat": "max", "op": "<", "desktop": 100, "phone": 100},
+    {"id": "confirmation", "metric": "confirmation_ms", "kind": "activity", "stat": "p90", "op": "<=", "desktop": 150, "phone": 250},
+    {"id": "single_fps", "metric": "orbit_fps", "kind": "activity", "stat": "min", "op": ">=", "desktop": 60, "phone": 60},
+    {"id": "single_interval", "metric": "orbit_p95_ms", "kind": "activity", "stat": "max", "op": "<=", "desktop": 16.7, "phone": 16.7},
+    {"id": "single_slow_frames", "metric": "slow_frame_fraction", "kind": "activity", "stat": "max", "op": "<", "desktop": 0.01, "phone": 0.01},
+    {"id": "four_fps", "metric": "four_fps", "kind": "activity", "stat": "min", "op": ">=", "desktop": 50, "phone": 30},
+    {"id": "four_interval", "metric": "four_p95_ms", "kind": "activity", "stat": "max", "op": "<=", "desktop": 20, "phone": 33.3},
+    {"id": "idle_draws", "metric": "rest_frames", "kind": "activity", "stat": "max", "op": "<=", "desktop": 0, "phone": 0},
+    {"id": "idle_scheduler", "metric": "rest_scheduler_callbacks", "kind": "activity", "stat": "max", "op": "<=", "desktop": 0, "phone": 0},
+    {"id": "orbit_long_task", "metric": "orbit_long_task_ms", "kind": "activity", "stat": "max", "op": "<=", "desktop": 50, "phone": 50},
+    {"id": "gpu", "metric": "gpu_peak_bytes", "kind": "activity", "stat": "max", "op": "<=", "desktop": 512000000, "phone": 128000000},
+    {"id": "cpu", "metric": "cpu_peak_bytes", "kind": "activity", "stat": "max", "op": "<=", "desktop": 512000000, "phone": 96000000},
+    {"id": "phone_tab", "metric": "webkit_tab_bytes", "kind": "activity", "stat": "max", "op": "<", "phone": 350000000},
+    {"id": "eviction", "metric": "retained_growth_bytes", "kind": "activity", "stat": "max", "op": "<=", "desktop": 10000000, "phone": 10000000},
+    {"id": "presence", "metric": "presence_fps", "kind": "activity", "stat": "max", "op": "<=", "desktop": 30, "phone": 30},
+    {"id": "rim", "metric": "rim_after_10s_frames", "kind": "activity", "stat": "max", "op": "<=", "desktop": 0, "phone": 0},
+    {"id": "band", "metric": "band_after_30s_frames", "kind": "activity", "stat": "max", "op": "<=", "desktop": 0, "phone": 0},
+    {"id": "websocket", "scope": "aggregate", "metric": "websocket", "stat": "mean", "op": ">=", "desktop": 0.95},
+    {"id": "ping", "scope": "aggregate", "metric": "ping_ms", "stat": "median", "op": "<", "desktop": 15},
+    {"id": "phone_refusal", "metric": "phone_refused", "fixture": "phone_refusal", "stat": "min", "op": ">=", "phone": 1}
+  ]
+}

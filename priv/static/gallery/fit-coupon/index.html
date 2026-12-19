@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="">
+    <title>Find your printer&#39;s fit · Clay</title>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <script defer src="/assets/js/app.js">
+    </script>
+  </head>
+  <body>
+    <main class="min-h-dvh bg-canvas text-label">
+      <div class="mx-auto max-w-5xl px-gutter py-6 lg:py-8">
+        <header class="flex flex-wrap items-center justify-between gap-3 pb-6">
+          <a href="/gallery" aria-label="Clay gallery" class="inline-flex items-center gap-2 text-headline font-display">
+            <svg class="k-glyph size-6 text-tint-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M7 9.5C7 7 9.2 5 12 5s5 2 5 4.5c0 1.3-.5 2.1-1 3 .9 1 1.5 2.3 1.5 3.6C17.5 18.8 15 20 12 20s-5.5-1.2-5.5-3.9c0-1.3.6-2.6 1.5-3.6-.5-.9-1-1.7-1-3Z"></path>
+</svg> Clay
+          </a>
+          <nav aria-label="Public pages" class="flex gap-2">
+            <a href="/gallery" class="k-btn k-btn-plain k-btn-sm">
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+
+              Gallery
+
+
+</a>
+            <a href="/fit-coupon" class="k-btn k-btn-tinted k-btn-sm" aria-current="page">
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+
+              Fit coupon
+
+
+</a>
+          </nav>
+        </header>
+
+  <section class="flex flex-col gap-3" aria-labelledby="coupon-title">
+    <p class="text-footnote text-tint-text">A small print before a big one</p>
+    <h1 id="coupon-title" class="text-large-title">Find your printer's fit.</h1>
+    <p class="max-w-2xl text-body text-label-2">
+      Print a 6 mm peg and a row of labeled holes. Try the peg in each hole to find the clearance that works for your printer and material.
+    </p>
+  </section>
+  <div class="my-6 grid gap-5 md:grid-cols-2">
+    <article id="coupon-holes" class="k-card k-card-canvas">
+  <div class="k-card-media ">
+
+        <div class="k-thumb " data-aspect="4:3" data-fit="contain">
+  <img src="/gallery/fit-coupon/holes.png" alt="A labeled plate of upright holes and horizontal teardrop holes" loading="lazy" decoding="async">
+
+
+
+</div>
+
+  </div>
+  <div class="k-card-body">
+    <div class="k-card-head">
+      <div class="min-w-0 flex-1">
+        <h3 class="k-card-title">Labeled holes</h3>
+        <p class="k-card-meta">0 to 0.40 mm clearance per side</p>
+      </div>
+
+    </div>
+
+    <div class="k-card-content">
+      </div>
+  </div>
+  <div class="k-card-actions">
+
+
+        <a href="/gallery/fit-coupon/holes.stl" id="coupon-holes-download" class="k-btn k-btn-gray" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+<span class="hero-arrow-down-tray k-glyph k-btn-lead size-5" aria-hidden="true"></span>
+
+          Download holes
+
+
+</a>
+
+
+
+        <a href="/gallery/fit-coupon/holes.scad" class="k-btn k-btn-plain" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+
+          Editable source
+
+
+</a>
+
+
+  </div>
+</article>
+    <article id="coupon-peg" class="k-card k-card-canvas">
+  <div class="k-card-media ">
+
+        <div class="k-thumb " data-aspect="4:3" data-fit="contain">
+  <img src="/gallery/fit-coupon/peg.png" alt="A 6 mm peg on a flat handle" loading="lazy" decoding="async">
+
+
+
+</div>
+
+  </div>
+  <div class="k-card-body">
+    <div class="k-card-head">
+      <div class="min-w-0 flex-1">
+        <h3 class="k-card-title">6 mm test peg</h3>
+        <p class="k-card-meta">Print both parts with the same settings</p>
+      </div>
+
+    </div>
+
+    <div class="k-card-content">
+      </div>
+  </div>
+  <div class="k-card-actions">
+
+
+        <a href="/gallery/fit-coupon/peg.stl" id="coupon-peg-download" class="k-btn k-btn-gray" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+<span class="hero-arrow-down-tray k-glyph k-btn-lead size-5" aria-hidden="true"></span>
+
+          Download peg
+
+
+</a>
+
+
+
+        <a href="/gallery/fit-coupon/peg.scad" class="k-btn k-btn-plain" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+
+          Editable source
+
+
+</a>
+
+
+  </div>
+</article>
+  </div>
+  <section aria-labelledby="coupon-how-title" class="flex flex-col gap-3">
+    <h2 id="coupon-how-title" class="text-title-2">Read the fit</h2>
+    <ol class="list-decimal space-y-3 pl-6 text-body text-label-2">
+      <li>
+        Print both parts at 100% scale in the material you plan to use. Keep their flat bases on the bed.
+      </li>
+      <li>Try the peg in each upright hole, then the holes through the wall. Don't force it.</li>
+      <li>
+        Note the smallest label that slides freely, along with your printer, material and print settings. The label is clearance per side, so a 0.20 label adds 0.40 mm to the hole diameter.
+      </li>
+    </ol>
+    <p class="text-footnote text-label-2">
+      This checks peg-and-hole fit. Snap latches need their own test coupon.
+    </p>
+  </section>
+  <section id="clay-mat" aria-labelledby="mat-title" class="mt-8 flex flex-col gap-3">
+    <h2 id="mat-title" class="text-title-2">The Clay mat</h2>
+    <p class="text-body text-label-2">
+      Print at 100%, with page scaling off. Measure the 100 mm bar before use. Lay tools flat inside the markers, leave space between them, and photograph the whole page from straight above at 2x zoom, about 50 cm away.
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <a href="/gallery/fit-coupon/clay-mat-letter.pdf" id="mat-letter" class="k-btn k-btn-gray" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+<span class="hero-arrow-down-tray k-glyph k-btn-lead size-5" aria-hidden="true"></span>
+
+        Letter PDF
+
+
+</a>
+      <a href="/gallery/fit-coupon/clay-mat-a4.pdf" id="mat-a4" class="k-btn k-btn-gray" download>
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+A4 PDF
+
+</a>
+    </div>
+  </section>
+
+        <footer class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-5 text-footnote text-label-2">
+          <span>Free to explore. No account needed.</span>
+          <a href="/founders" class="k-btn k-btn-plain k-btn-sm">
+  <span class="k-btn-spin k-ring k-ring-sm k-ring-spin" data-tone="current" aria-hidden="true"></span>
+
+Meet Clay
+
+</a>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

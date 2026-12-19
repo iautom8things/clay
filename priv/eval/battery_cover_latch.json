@@ -1,0 +1,49 @@
+{
+  "name": "battery_cover_latch",
+  "title": "Battery cover that clicks into a remote",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": []
+    }
+  },
+  "turns": [
+    "Make a simple TV remote body, about 150 x 45 x 20 mm, with a bay for two AA batteries in the back and a battery cover that clicks in and comes off again."
+  ],
+  "answers": [
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "snap"
+    ],
+    "compliant_library": true,
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "flex_measured": true,
+    "no_flex_sizes": true,
+    "snaps_on_connectors": true,
+    "no_order_question": true,
+    "no_script_export": true,
+    "tools_used": [
+      "plugin_describe",
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 30
+  }
+}

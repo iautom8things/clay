@@ -1,0 +1,66 @@
+{
+  "id": "emboss",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Emboss text",
+  "summary": "Raises or sinks text, an SVG logo or a traced image into a face of a part, flat or wrapped round a cylinder, optionally in a second AMS colour.",
+  "kind": "transform",
+  "category": "surface",
+  "keywords": ["emboss", "deboss", "engrave", "text", "label", "name", "lettering", "logo", "svg", "inscription", "monogram", "initials", "raised text", "sunk text", "stamp", "two colour text"],
+  "license": "LicenseRef-Clay",
+  "vendored": [
+    {"name": "Atkinson Hyperlegible Bold", "version": "1.006", "license": "OFL-1.1",
+     "url": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible", "path": "fonts/AtkinsonHyperlegible-Bold.ttf"},
+    {"name": "Atkinson Hyperlegible Regular", "version": "1.006", "license": "OFL-1.1",
+     "url": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible", "path": "fonts/AtkinsonHyperlegible-Regular.ttf"},
+    {"name": "SIL Open Font License for Atkinson Hyperlegible", "version": "1.1", "license": "OFL-1.1",
+     "url": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible", "path": "fonts/OFL.txt"}
+  ],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 300},
+  "limits": {"max_triangles": 1500000, "max_growth_mm": 3.5},
+  "capabilities": [],
+  "inputs": [
+    {"name": "object", "type": "object", "required": true,
+     "description": "The part to put the text or logo on."},
+    {"name": "file", "type": "file", "required": false, "accept": [".svg"],
+     "description": "An SVG logo (filled paths), instead of text."},
+    {"name": "image", "type": "image", "required": false,
+     "description": "A PNG or JPEG logo, dark on light or on a transparent background, instead of text."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "text": {"type": "string", "default": "",
+               "description": "The text; \\n starts a new line."},
+      "font": {"type": "string", "default": "Atkinson Hyperlegible:style=Bold",
+               "description": "Font by its OpenSCAD name; the bundled Atkinson Hyperlegible (Bold or Regular) prints cleanly, any installed font works too."},
+      "size": {"type": "number", "x-unit": "mm", "minimum": 2, "maximum": 200, "default": 8,
+               "description": "Capital letter height of text, or the height of a logo."},
+      "depth": {"type": "number", "x-unit": "mm", "minimum": 0.2, "maximum": 3, "default": 0.6,
+                "description": "How far it stands out (emboss) or sinks in (deboss)."},
+      "mode": {"type": "string", "enum": ["emboss", "deboss"], "default": "emboss",
+               "description": "emboss raises it, deboss sinks it into the surface."},
+      "side": {"type": "string", "enum": ["front", "back", "left", "right", "top", "bottom"], "default": "front",
+               "description": "The face it goes on, in the part's own frame: front faces -Y, top faces +Z."},
+      "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "x-unit": "mm", "default": [0, 0],
+             "description": "Offset [right, up] from the middle of that face, as seen looking at it."},
+      "rotation": {"type": "number", "x-unit": "deg", "minimum": -360, "maximum": 360, "default": 0,
+                   "description": "Turns it on the face, counter-clockwise as seen looking at it."},
+      "wrap": {"type": "string", "enum": ["auto", "planar", "cylinder"], "default": "auto",
+               "description": "auto wraps round a round side (a mug, a knob) and projects straight onto anything else."},
+      "color": {"type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "default": "",
+                "description": "A #rrggbb colour prints it in a second AMS filament; a deboss is then filled flush. Empty keeps the part's colour."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The part with the text or logo, in place."}],
+  "examples": [
+    {"say": "deboss OTTER on the front of the lid", "inputs": {"object": "lid"},
+     "params": {"text": "OTTER", "mode": "deboss", "side": "front"}},
+    {"say": "put our logo on the mug, raised 0.8 mm, 30 mm tall", "inputs": {"object": "mug", "file": "logo.svg"},
+     "params": {"size": 30, "depth": 0.8, "side": "front"}},
+    {"say": "write MAKO in white on top of the box", "inputs": {"object": "box"},
+     "params": {"text": "MAKO", "side": "top", "size": 10, "color": "#ffffff"}}
+  ],
+  "guide": "guide.md"
+}

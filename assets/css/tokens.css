@@ -1,0 +1,351 @@
+/* Signal palette. Keep legacy Kiln names as aliases while components migrate.
+   Theme resolution belongs to app.js: one light block and one dark block. */
+:root {
+  color-scheme: light;
+  --k-canvas: #f7fbfd;
+  --k-panel: #ffffff;
+  --k-panel-2: #eff4f8;
+  --k-panel-3: #e3ebf1;
+  --k-glass: rgba(249, 252, 254, .80);
+  --k-text-1: #111b28;
+  --k-text-2: #414e5d;
+  --k-text-3: #596571;
+  --k-text-off: #9ea6ae;
+  --k-separator: #d9dfe4;
+  --k-separator-strong: #bcc5cd;
+  --k-field-border: #596571;
+  --k-accent: #0c69ce;
+  --k-on-accent: #ffffff;
+  --k-accent-text: #0851a0;
+  --k-selection: #dae9fe;
+  --k-agent: #834cd4;
+  --k-on-agent: #ffffff;
+  --k-agent-text: #6537a8;
+  --k-live-fill: #2ad5e5;
+  --k-on-live: #111b28;
+  --k-live-mark: #0094a2;
+  --k-live-text: #0b5a68;
+  --k-pass: #228f61;
+  --k-on-pass: #ffffff;
+  --k-pass-text: #105e3e;
+  --k-warn: #f2ab35;
+  --k-warn-mark: #bb7400;
+  --k-warn-text: #78460f;
+  --k-fail: #d33a3c;
+  --k-on-fail: #ffffff;
+  --k-fail-text: #9c2427;
+  --k-info: #4091af;
+  --k-info-text: #1e5870;
+  --k-s-bd-top: #f9fcfe;
+  --k-s-bd-bot: #dfeaf0;
+  --k-s-grid-minor: #c9d3da;
+  --k-s-grid-major: #a7b3bd;
+  --k-s-part: #61a6a6;
+  --k-s-crease: #1f3c48;
+  --k-s-fixture: #384b56;
+  --k-s-ghost: #86909b;
+  --k-s-selection: #0a41ad;
+  --k-s-agent: #611ba7;
+  --k-s-collision: #d33a3c;
+  --k-s-contour: #111b28;
+  --k-s-bed: #c4ccd2;
+  --k-s-pass: #228f61;
+  --k-s-warn: #f2ab35;
+  --k-s-shadow: .17;
+  --k-sh-1: 0 1px 2px rgba(17, 27, 40, .06), 0 4px 14px rgba(17, 27, 40, .07);
+  --k-sh-2: 0 2px 6px rgba(17, 27, 40, .08), 0 14px 36px rgba(17, 27, 40, .12);
+  --ring: inset 0 0 0 1px rgba(17, 27, 40, .07);
+  --k-ring: var(--ring);
+  --k-surface: var(--k-panel);
+  --k-surface-2: var(--k-panel-2);
+  --k-surface-3: var(--k-panel-3);
+  --k-label: var(--k-text-1);
+  --k-label-2: var(--k-text-2);
+  --k-label-3: var(--k-text-2);
+  --k-tint: var(--k-accent);
+  --k-on-tint: var(--k-on-accent);
+  --k-tint-text: var(--k-accent-text);
+  --k-tint-soft: var(--k-selection);
+  --k-on-tint-soft: var(--k-accent-text);
+  --k-tint-pressed: var(--k-accent-text);
+  --k-role-part: var(--k-s-part);
+  --k-role-fixture: var(--k-s-fixture);
+  --k-role-context: var(--k-s-ghost);
+  --k-role-hardware: var(--k-s-fixture);
+  --k-role-reference: var(--k-s-ghost);
+  --k-role-volume: #5f5a55;
+  --k-role-volume-ink-light: #f2efea;
+  --k-role-volume-ink-dark: #1a1816;
+  --k-role-volume-carve: #d33a3c;
+  --k-role-volume-add: #0c69ce;
+  --k-role-volume-settings: #d97706;
+  --k-role-volume-supports: #16a34a;
+  --k-role-volume-no-supports: #ea580c;
+  --k-collision: var(--k-s-collision);
+  --k-canvas-top: var(--k-s-bd-top);
+  --k-canvas-bottom: var(--k-s-bd-bot);
+  --k-shadow-float: var(--k-sh-1);
+  --k-shadow-overlay: var(--k-sh-2);
+  --k-seg-thumb: #ffffff;
+  --k-white: #ffffff;
+  --k-grid: rgb(65 78 93 / 0.12);
+  --k-fill: rgb(65 78 93 / 0.18);
+  --k-fill-2: rgb(65 78 93 / 0.12);
+  --k-fill-3: rgb(65 78 93 / 0.07);
+  --k-pass-soft: #e3f1e7;
+  --k-warn-soft: #fbf0d9;
+  --k-fail-soft: #fbe4e3;
+  --k-note: var(--k-info-text);
+  --k-note-soft: #e2edf9;
+  --k-agent-soft: #efe7fa;
+  --k-live-soft: #ddf7fa;
+  --k-glass-strong: rgb(249 252 254 / 0.96);
+  --k-glass-edge: inset 0 0 0 0.5px var(--k-separator-strong);
+  --k-glass-blur: blur(24px) saturate(180%);
+  --k-scrim: rgb(17 27 40 / 0.28);
+  --k-axis-x: #c7353b;
+  --k-axis-y: #21783e;
+  --k-axis-z: #0a60be;
+  --k-light-sky: #f9fcfe;
+  --k-light-ground: #a7b3bd;
+  --k-light-key: #ffffff;
+  --k-light-fill: #dfeaf0;
+  --k-plate: #384b56;
+  --k-plate-edge: #7d8892;
+  --k-plate-ink: #edf3f7;
+  --k-plate-speck: #bcc5cd;
+  --k-plate-shade: #111b28;
+  --k-scene-selection: var(--k-s-selection);
+  --k-outline: var(--k-field-border);
+  /* ---- Type: families ------------------------------------------------- */
+  --k-font-text: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --k-font-display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI Variable Display", Roboto, sans-serif;
+  --k-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* ---- Type: scale (phone). size / line height / weight / tracking ---- */
+  --k-large-title: 2.125rem;  --k-large-title-lh: 2.5625rem; --k-large-title-w: 700; --k-large-title-tr: -0.022em; /* 34/41 */
+  --k-title-1: 1.75rem;       --k-title-1-lh: 2.125rem;      --k-title-1-w: 700;     --k-title-1-tr: -0.02em;      /* 28/34 */
+  --k-title-2: 1.375rem;      --k-title-2-lh: 1.75rem;       --k-title-2-w: 700;     --k-title-2-tr: -0.017em;     /* 22/28 */
+  --k-title-3: 1.25rem;       --k-title-3-lh: 1.5625rem;     --k-title-3-w: 600;     --k-title-3-tr: -0.012em;     /* 20/25 */
+  --k-headline: 1.0625rem;    --k-headline-lh: 1.375rem;     --k-headline-w: 600;    --k-headline-tr: -0.008em;    /* 17/22 */
+  --k-body: 1.0625rem;        --k-body-lh: 1.5rem;           --k-body-w: 400;        --k-body-tr: -0.008em;        /* 17/24 */
+  --k-callout: 1rem;          --k-callout-lh: 1.3125rem;     --k-callout-w: 400;     --k-callout-tr: -0.006em;     /* 16/21 */
+  --k-subhead: 0.9375rem;     --k-subhead-lh: 1.25rem;       --k-subhead-w: 400;     --k-subhead-tr: -0.004em;     /* 15/20 */
+  --k-footnote: 0.8125rem;    --k-footnote-lh: 1.125rem;     --k-footnote-w: 400;    --k-footnote-tr: 0;           /* 13/18 */
+  --k-caption: 0.75rem;       --k-caption-lh: 1rem;          --k-caption-w: 500;     --k-caption-tr: 0;            /* 12/16 */
+  --k-caption-2: 0.6875rem;   --k-caption-2-lh: 0.8125rem;   --k-caption-2-w: 600;   --k-caption-2-tr: 0.01em;     /* 11/13, the floor */
+
+  /* ---- Shape ---------------------------------------------------------- */
+  --k-r-tile: 10px;     /* thumbnails in rows, colour wells, small media */
+  --k-r-control: 14px;  /* inputs, inset cells, inner cards, question pictures */
+  --k-r-card: 20px;     /* cards and grouped lists on a surface */
+  --k-r-panel: 26px;    /* the desktop inset panel, popovers, menus */
+  --k-r-sheet: 30px;    /* bottom sheets (top corners), close to the iPhone's display corners */
+  --k-r-capsule: 999px; /* buttons, chips, toolbars, the composer, pills */
+  --k-hairline: 0.5px;
+
+  /* ---- Space and layout ---------------------------------------------- */
+  --k-gutter: 16px;     /* screen edge and sheet content inset */
+  --k-gap: 12px;        /* between cards in a stack */
+  --k-choice-width: 150px;
+  --k-shell-panel-width: min(400px, 42vw);
+  --k-pad-picture-max: 42dvh;
+  --k-compare-avatar: 24px;
+  --k-compare-preview: 64px;
+  --k-replay-height: 45svh; /* cached model stage on public walkthroughs */
+  --k-tap: 44px;        /* minimum hit target, every platform */
+  --k-control: 44px;    /* standard control height */
+  --k-control-lg: 52px; /* primary buttons, composer bar, canvas toolbar */
+  --k-row: 48px;        /* one-line list row */
+  --k-row-2: 64px;      /* list row with a subtitle */
+  --k-safe-t: env(safe-area-inset-top, 0px);
+  --k-safe-r: env(safe-area-inset-right, 0px);
+  --k-safe-b: env(safe-area-inset-bottom, 0px);
+  --k-safe-l: env(safe-area-inset-left, 0px);
+
+  /* ---- Layers --------------------------------------------------------- */
+  --k-z-canvas-chrome: 10;
+  --k-z-sheet: 20;
+  --k-z-header: 30;
+  --k-z-modal: 40;
+  --k-z-popover: 50;
+  --k-z-toast: 60;
+  --k-z-fullscreen: 70;
+
+  /* ---- Motion --------------------------------------------------------- */
+  --k-ease-smooth: linear(0, 0.049, 0.158, 0.286, 0.412, 0.527, 0.625, 0.707, 0.773, 0.826, 0.867, 0.9, 0.924, 0.943, 0.958, 0.968, 0.977, 0.983, 0.987, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+  --k-ease-snappy: linear(0, 0.047, 0.154, 0.287, 0.423, 0.549, 0.658, 0.749, 0.822, 0.878, 0.92, 0.951, 0.972, 0.987, 0.996, 1.002, 1.005, 1.006, 1.006, 1.006, 1.005, 1.004, 1.003, 1.003, 1);
+  --k-ease-sheet: linear(0, 0.046, 0.152, 0.283, 0.417, 0.541, 0.65, 0.741, 0.813, 0.87, 0.913, 0.944, 0.967, 0.982, 0.992, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.004, 1.003, 1.003, 1);
+  --k-ease-bouncy: linear(0, 0.04, 0.139, 0.269, 0.408, 0.544, 0.667, 0.772, 0.858, 0.925, 0.974, 1.008, 1.029, 1.041, 1.046, 1.045, 1.042, 1.036, 1.03, 1.023, 1.017, 1.012, 1.008, 1.005, 1);
+  --k-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --k-dur-instant: 100ms; /* press down */
+  --k-dur-pending: 120ms; /* hide feedback for fast round trips */
+  --k-dur-spin: 1200ms;
+  --k-pending-opacity: 0.55;
+  --k-dur-fast: 150ms;    /* hover, fades, reduced-motion cross-fades */
+  --k-dur-base: 300ms;    /* popovers, segments, toasts in */
+  --k-dur-sheet: 420ms;   /* sheet detents, panel moves, canvas inset */
+  --k-dur-exit: 200ms;    /* exits are quicker than entrances */
+  --k-press-scale: 0.97;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --k-canvas: #020d1c;
+  --k-panel: #071626;
+  --k-panel-2: #0f1f30;
+  --k-panel-3: #1a2a3c;
+  --k-glass: rgba(12, 27, 45, .88);
+  --k-text-1: #edf3f7;
+  --k-text-2: #b4bfca;
+  --k-text-3: #93a0ae;
+  --k-text-off: #5b646f;
+  --k-separator: #212f3f;
+  --k-separator-strong: #354455;
+  --k-field-border: #93a0ae;
+  --k-accent: #51a2f8;
+  --k-on-accent: #020d1c;
+  --k-accent-text: #73b6fa;
+  --k-selection: #163153;
+  --k-agent: #b082f7;
+  --k-on-agent: #020d1c;
+  --k-agent-text: #c1a0fb;
+  --k-live-fill: #2cecf5;
+  --k-on-live: #020d1c;
+  --k-live-mark: #2cecf5;
+  --k-live-text: #2cecf5;
+  --k-pass: #47c58c;
+  --k-on-pass: #020d1c;
+  --k-pass-text: #61d19a;
+  --k-warn: #f9bb51;
+  --k-warn-mark: #f9bb51;
+  --k-warn-text: #fac463;
+  --k-fail: #f66d67;
+  --k-on-fail: #020d1c;
+  --k-fail-text: #ff847d;
+  --k-info: #67b7d6;
+  --k-info-text: #7dc3de;
+  --k-s-bd-top: #0c1928;
+  --k-s-bd-bot: #020713;
+  --k-s-grid-minor: #1c2735;
+  --k-s-grid-major: #2d3c4c;
+  --k-s-part: #9dc7c7;
+  --k-s-crease: #1a313c;
+  --k-s-fixture: #566975;
+  --k-s-ghost: #798898;
+  --k-s-selection: #6baffa;
+  --k-s-agent: #b58afb;
+  --k-s-collision: #f66d67;
+  --k-s-contour: #ffffff;
+  --k-s-bed: #1d2732;
+  --k-s-pass: #47c58c;
+  --k-s-warn: #f9bb51;
+  --k-s-shadow: .55;
+  --k-sh-1: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .28);
+  --k-sh-2: 0 2px 6px rgba(0, 0, 0, .4), 0 16px 40px rgba(0, 0, 0, .45);
+  --ring: inset 0 0 0 1px rgba(237, 243, 247, .07);
+  --k-ring: var(--ring);
+  --k-surface: var(--k-panel);
+  --k-surface-2: var(--k-panel-2);
+  --k-surface-3: var(--k-panel-3);
+  --k-label: var(--k-text-1);
+  --k-label-2: var(--k-text-2);
+  --k-label-3: var(--k-text-2);
+  --k-tint: var(--k-accent);
+  --k-on-tint: var(--k-on-accent);
+  --k-tint-text: var(--k-accent-text);
+  --k-tint-soft: var(--k-selection);
+  --k-on-tint-soft: var(--k-accent-text);
+  --k-tint-pressed: var(--k-accent-text);
+  --k-role-part: var(--k-s-part);
+  --k-role-fixture: var(--k-s-fixture);
+  --k-role-context: var(--k-s-ghost);
+  --k-role-hardware: var(--k-s-fixture);
+  --k-role-reference: var(--k-s-ghost);
+  --k-role-volume: #706a64;
+  --k-role-volume-ink-light: #f2efea;
+  --k-role-volume-ink-dark: #1a1816;
+  --k-role-volume-carve: #f66d67;
+  --k-role-volume-add: #51a2f8;
+  --k-role-volume-settings: #fbbf24;
+  --k-role-volume-supports: #47c58c;
+  --k-role-volume-no-supports: #fb923c;
+  --k-collision: var(--k-s-collision);
+  --k-canvas-top: var(--k-s-bd-top);
+  --k-canvas-bottom: var(--k-s-bd-bot);
+  --k-shadow-float: var(--k-sh-1);
+  --k-shadow-overlay: var(--k-sh-2);
+  --k-seg-thumb: #354455;
+  --k-white: #ffffff;
+  --k-grid: rgb(180 191 202 / 0.12);
+  --k-fill: rgb(180 191 202 / 0.30);
+  --k-fill-2: rgb(180 191 202 / 0.20);
+  --k-fill-3: rgb(180 191 202 / 0.10);
+  --k-pass-soft: #10372b;
+  --k-warn-soft: #392b14;
+  --k-fail-soft: #401e27;
+  --k-note: var(--k-info-text);
+  --k-note-soft: #142c3f;
+  --k-agent-soft: #2c2049;
+  --k-live-soft: #12363f;
+  --k-glass-strong: rgb(12 27 45 / 0.96);
+  --k-glass-edge: inset 0 0 0 0.5px var(--k-separator-strong);
+  --k-glass-blur: blur(24px) saturate(180%);
+  --k-scrim: rgb(0 0 0 / 0.45);
+  --k-axis-x: #f66d67;
+  --k-axis-y: #47c58c;
+  --k-axis-z: #6baffa;
+  --k-light-sky: #edf3f7;
+  --k-light-ground: #687686;
+  --k-light-key: #ffffff;
+  --k-light-fill: #dfeaf0;
+  --k-plate: #1d2732;
+  --k-plate-edge: #687686;
+  --k-plate-ink: #edf3f7;
+  --k-plate-speck: #bcc5cd;
+  --k-plate-shade: #111b28;
+  --k-scene-selection: var(--k-s-selection);
+  --k-outline: var(--k-field-border);
+}
+
+/* ---- Desktop: denser type, wider gutter --------------------------------- */
+@media (min-width: 1024px) {
+  :root {
+    --k-large-title: 1.875rem; --k-large-title-lh: 2.25rem;  /* 30/36 */
+    --k-title-1: 1.5rem;       --k-title-1-lh: 1.875rem;     /* 24/30 */
+    --k-title-2: 1.25rem;      --k-title-2-lh: 1.625rem;     /* 20/26 */
+    --k-title-3: 1.0625rem;    --k-title-3-lh: 1.375rem;     /* 17/22 */
+    --k-headline: 0.9375rem;   --k-headline-lh: 1.25rem;     /* 15/20 */
+    --k-body: 0.9375rem;       --k-body-lh: 1.375rem;        /* 15/22 */
+    --k-callout: 0.875rem;     --k-callout-lh: 1.25rem;      /* 14/20 */
+    --k-subhead: 0.8125rem;    --k-subhead-lh: 1.125rem;     /* 13/18 */
+    --k-footnote: 0.75rem;     --k-footnote-lh: 1rem;        /* 12/16 */
+    --k-caption: 0.6875rem;    --k-caption-lh: 0.875rem;     /* 11/14 */
+    --k-caption-2: 0.6875rem;  --k-caption-2-lh: 0.8125rem;  /* 11/13 */
+    --k-gutter: 24px;
+    --k-control: 36px;         /* the hit area stays 44 px with an invisible pad */
+    --k-control-lg: 44px;
+    --k-row: 40px;
+    --k-row-2: 56px;
+  }
+}
+
+/* ---- Accessibility switches. The selector list matches the dark rules'
+   specificity, so these win by coming last. ---------------------------- */
+@media (prefers-contrast: more) {
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    --k-glass: var(--k-surface);
+    --k-glass-strong: var(--k-surface);
+    --k-glass-blur: none;
+    --k-separator: color-mix(in oklab, var(--k-label) 36%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"], :root[data-theme="light"] { --k-glass: var(--k-surface); --k-glass-strong: var(--k-surface); --k-glass-blur: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    --k-ease-smooth: linear; --k-ease-snappy: linear; --k-ease-sheet: linear; --k-ease-bouncy: linear;
+    --k-dur-spin: 3000ms; --k-dur-base: 150ms; --k-dur-sheet: 150ms; --k-press-scale: 1;
+  }
+}

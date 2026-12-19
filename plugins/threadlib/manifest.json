@@ -1,0 +1,79 @@
+{
+  "id": "threadlib",
+  "version": "0.5.1",
+  "api_version": 1,
+  "title": "threadlib",
+  "summary": "Named standard threads for your .scad: G (BSPP) pipe threads like G1/2, US garden hose (GHT), metric coarse and fine, UNC and UNF, PCO-1881 bottle necks.",
+  "kind": "library",
+  "category": "library",
+  "keywords": [
+    "thread",
+    "pipe thread",
+    "g1/2",
+    "g3/4",
+    "g1/4",
+    "bspp",
+    "bsp",
+    "garden tap",
+    "garden hose",
+    "ght",
+    "hose bib",
+    "spigot",
+    "hose adapter",
+    "hose fitting",
+    "faucet",
+    "plumbing",
+    "unc",
+    "unf",
+    "1/4-20",
+    "tripod screw",
+    "pco-1881",
+    "bottle thread",
+    "metric fine",
+    "nut",
+    "bolt",
+    "tap",
+    "threadlib"
+  ],
+  "license": "BSD-3-Clause",
+  "vendored": [
+    {
+      "name": "threadlib",
+      "version": "0.5 (1ce399d15d578e7e921dd694f81c5beea4334449), plus Clay's GHT rows",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/adrianschlatter/threadlib",
+      "path": "lib/threadlib"
+    }
+  ],
+  "library": {
+    "paths": [
+      "lib"
+    ],
+    "includes": [
+      "threadlib/threadlib.scad"
+    ]
+  },
+  "examples": [
+    {
+      "say": "a G1/2 male to 13 mm hose barb adapter",
+      "scad": "include <threadlib/threadlib.scad>\n// A G1/2 (BSPP) male to 13 mm hose barb adapter: 8 mm bore, 26 mm hex. Prints barbs down\n// with no supports: the hex's underside is a 45° cone.\nP = thread_specs(\"G1/2-ext\")[0];\nbarbs = 3; pitch = 7; bore = 8; hex_h = 12;\n// The barbs' sawtooth profile, one polygon turned once.\nbarb_profile = concat(\n  [[bore / 2, -barbs * pitch]],\n  [for (i = [0 : barbs - 1]) each [[5.5, -(barbs - i) * pitch], [6.5, -(barbs - i - 1) * pitch - 0.01]]],\n  [[6.5, 1], [bore / 2, 1]]);   // up into the hex, so the two overlap\ndifference() {\n  union() {\n    translate([0, 0, hex_h]) bolt(\"G1/2\", turns = 6, fn = 72);\n    intersection() {\n      cylinder(h = hex_h, d = 26 / cos(30), $fn = 6);\n      cylinder(h = hex_h, r1 = 6.5, r2 = 6.5 + hex_h, $fn = 72);   // 45° underside\n    }\n    rotate_extrude($fn = 72) polygon(barb_profile);\n  }\n  translate([0, 0, -barbs * pitch - 1]) cylinder(h = barbs * pitch + hex_h + (6 + 1) * P + 2, d = bore, $fn = 72);\n}"
+    },
+    {
+      "say": "a plate with a G1/2 threaded hole",
+      "scad": "include <threadlib/threadlib.scad>\n// A 40 x 40 x 12 mm plate with a G1/2 threaded hole: tap() includes the allowances.\nP = thread_specs(\"G1/2-int\")[0];\ndifference() {\n  translate([-20, -20, 0]) cube([40, 40, 12]);\n  translate([0, 0, -0.01]) tap(\"G1/2\", turns = ceil(12 / P) + 1, fn = 72);\n}"
+    },
+    {
+      "say": "a nut for an M24 rod, 40 mm across",
+      "scad": "include <threadlib/threadlib.scad>\nnut(\"M24\", turns = 8, Douter = 40, fn = 72);"
+    },
+    {
+      "say": "a 1/4-20 tripod screw stub",
+      "scad": "include <threadlib/threadlib.scad>\n// A 1/4-20 tripod screw stub (UNC-1/4), 8 turns.\nbolt(\"UNC-1/4\", turns = 8, fn = 72);"
+    },
+    {
+      "say": "a US garden hose adapter: a male hose thread to a 13 mm barb",
+      "scad": "include <threadlib/threadlib.scad>\n// US garden hose (GHT, 3/4-11.5 NH) male to a 13 mm barb, 10 mm bore. GHT is not G3/4: they don't mate.\n// The washer in the hose's female coupling seals on the thread's flat end around the bore. The\n// 30 mm collar is a grip; its underside is a 45° cone, so it prints barbs down with no supports.\nP = thread_specs(\"GHT-ext\")[0];\nbarbs = 3; pitch = 7; bore = 10; collar = 9; turns = 5;\nbarb_profile = concat(\n  [[bore / 2, -barbs * pitch]],\n  [for (i = [0 : barbs - 1]) each [[5.8, -(barbs - i) * pitch], [6.5, -(barbs - i - 1) * pitch - 0.01]]],\n  [[6.5, 1], [bore / 2, 1]]);   // up into the collar, so the two overlap\ndifference() {\n  union() {\n    translate([0, 0, collar + P / 2]) bolt(\"GHT\", turns = turns, fn = 72);\n    intersection() {\n      cylinder(h = collar + 0.01, d = 30, $fn = 72);\n      cylinder(h = collar + 0.01, r1 = 6.5, r2 = 6.5 + collar + 0.01, $fn = 72);   // 45° underside\n    }\n    rotate_extrude($fn = 72) polygon(barb_profile);\n  }\n  translate([0, 0, -barbs * pitch - 1]) cylinder(h = barbs * pitch + collar + (turns + 2) * P + 2, d = bore, $fn = 72);\n}"
+    }
+  ],
+  "guide": "guide.md"
+}

@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Runs the whole test suite at once: ExUnit split across PARTITIONS VMs (each with
+# its own test database and application env), plus the viewer and plugin suites.
+# Extra arguments go to every `mix test` partition. Separate VMs isolate each
+# partition's application env, test database and temporary files.
+set -uo pipefail
+# Avoid binding ClayWeb.Endpoint on port 4747 when invoked from a shell with PHX_SERVER set.
+unset PHX_SERVER
+cd "$(dirname "$0")/.." || exit 1
+
+# Partial runs keep their timings separate so exclusions cannot replace full-run costs.
+filtered=false
+default_partitions() {
+  local cpus
+  cpus=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+  if (( cpus > 8 )); then
+    echo 8
+  elif (( cpus < 1 )); then
+    echo 1
+  else
+    echo "$cpus"
+  fi
+}
+host_cpus=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+partitions="${PARTITIONS:-$(default_partitions)}"
+shard=
+# CI runs the same groups on separate machines. Zero owns the viewer and
+# plugins. Each remaining job owns one ExUnit partition and its database.
+if [[ ${1:-} == --ci-shard ]]; then
+  if [[ $# -lt 2 || ! $2 =~ ^(0|[1-9][0-9]*)/([1-9][0-9]*)$ ]]; then
+    echo "expected --ci-shard INDEX/COUNT (zero based)" >&2
+    exit 2
+  fi
+  shard=${BASH_REMATCH[1]}
+  partitions=$((BASH_REMATCH[2] - 1))
+  if (( partitions < 1 || shard > partitions )); then
+    echo "CI needs one viewer/plugins job and at least one ExUnit job" >&2
+    exit 2
+  fi
+  shift 2
+fi
+# Python's multiprocessing helpers need short Unix-domain socket paths.
+logs="$(mktemp -d /tmp/clay-test.XXXXXX)"
+logs="$(cd "$logs" && pwd -P)"
+start=$(date +%s)
+cleanup_watchdog() {
+  if [ -n "${watchdog:-}" ]; then
+    kill "$watchdog" 2>/dev/null || true
+    wait "$watchdog" 2>/dev/null || true
+    watchdog=
+  fi
+}
+cleanup_all() {
+  cleanup_watchdog
+  for pid in "${pids[@]:-}"; do
+    [ -n "$pid" ] || continue
+    pkill -TERM -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+  done
+}
+trap cleanup_watchdog EXIT
+trap 'cleanup_all; exit 130' INT
+trap 'cleanup_all; exit 143' TERM
+
+# Compile once; concurrent partitions would race on the native download reader.
+if [[ "${CLAY_SKIP_COMPILE:-0}" != "1" ]]; then
+  MIX_ENV="test" mix compile >"$logs/compile.log" 2>&1 || { cat "$logs/compile.log"; exit 1; }
+fi
+
+names=() pids=()
+run() {
+  local name=$1; shift
+  (begin=$(date +%s); "$@" >"$logs/$name.log" 2>&1; rc=$?; echo "$(($(date +%s) - begin))s" >"$logs/$name.seconds"; exit "$rc") &
+  names+=("$name"); pids+=($!)
+}
+
+# Split by measured time once a run has recorded timings; ExUnit's own
+# --partitions hashes module names and can leave one partition twice as long.
+timing=(--formatter ExUnit.CLIFormatter --formatter Clay.TimingsFormatter)
+files=() flags=() areas=()
+skip_external=false
+has_max_cases=false
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --only|--only=*)
+      filtered=true
+      if [ "$1" = --only ]; then
+        [ "$#" -ge 2 ] || { echo "--only needs a value" >&2; exit 2; }
+        value=$2; shift 2
+      else value=${1#*=}; shift; fi
+      case "$value" in
+        area:*) areas+=("${value#area:}") ;;
+        *) flags+=(--only "$value") ;;
+      esac ;;
+    --include|--exclude|--seed|--max-cases|--max-failures|--timeout|--slowest|--slowest-modules|--formatter|--repeat-until-failure|--profile-require)
+      [ "$#" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }
+      if [ "$1" = --exclude ] || [ "$1" = --include ]; then filtered=true; fi
+      if [ "$1" = --exclude ] && [ "$2" = integration ]; then skip_external=true; fi
+      if [ "$1" = --max-cases ]; then has_max_cases=true; fi
+      flags+=("$1" "$2"); shift 2 ;;
+    --exclude=integration) filtered=true; skip_external=true; flags+=("$1"); shift ;;
+    --max-cases=*) has_max_cases=true; flags+=("$1"); shift ;;
+    --include=*|--exclude=*|--failed|--stale) filtered=true; flags+=("$1"); shift ;;
+    -*) flags+=("$1"); shift ;;
+    *) filtered=true; files+=("$1"); shift ;;
+  esac
+done
+
+export CLAY_TEST_FILTERED="$filtered"
+
+plan_args=()
+if [[ -n $shard ]]; then
+  plan_args+=(--cold)
+else
+  plan_args+=(--min-files 6)
+fi
+for area in "${areas[@]}"; do plan_args+=(--area "$area"); done
+plan_file="$logs/plan"
+elixir bin/test-plan.exs "$partitions" "${plan_args[@]}" "${files[@]}" >"$plan_file" || exit $?
+if [ "${#areas[@]}" -gt 0 ]; then
+  # Area ownership selects files before loading. Keep ExUnit's include list free
+  # of area filters, since an include would override --exclude integration.
+  printf 'Area file selection: %s (integration excluded: %s)\n' "${areas[*]}" "$skip_external"
+fi
+active_partitions=$(grep -c '[^[:space:]]' "$plan_file" || true)
+vm_env=()
+if [[ -z $shard && $active_partitions -gt 1 ]]; then
+  sched=$(( (host_cpus + active_partitions - 1) / active_partitions ))
+  (( sched < 2 )) && sched=2
+  vm_env+=(ERL_FLAGS="${ERL_FLAGS:+$ERL_FLAGS }+S ${sched}:${sched}")
+  if ! "$has_max_cases"; then
+    flags+=(--max-cases 4)
+  fi
+fi
+
+p=0
+while IFS= read -r line; do
+  p=$((p + 1))
+  if [[ -n $shard && $p != "$shard" ]]; then continue; fi
+  [ -z "$line" ] && continue
+  partition_tmp="$logs/tmp-$p"
+  mkdir -p "$partition_tmp" || exit 1
+  # shellcheck disable=SC2086
+  run "exunit-$p" env "${vm_env[@]}" TMPDIR="$partition_tmp" MIX_TEST_PARTITION="$p" mix test "${timing[@]}" "${flags[@]}" $line
+done <"$plan_file"
+
+if ! "$skip_external" && [[ -z $shard || $shard == 0 ]]; then
+  suites=$(elixir bin/test-plan.exs --suites "${areas[@]}") || exit $?
+  for suite in $suites; do
+    case "$suite" in
+      viewer) run viewer make viewer-unit ;;
+      plugins) run plugins make plugin-tests ;;
+    esac
+  done
+fi
+
+if [[ -n $shard && ${#names[@]} == 0 ]]; then
+  echo "CI shard $shard has no work" >&2
+  exit 1
+fi
+
+# A hung partition fails the run instead of holding it open.
+limit="${TEST_LIMIT_SECONDS:-1200}"
+(
+  trap 'kill "${sleeper:-}" 2>/dev/null; exit 0' TERM
+  sleep "$limit" & sleeper=$!
+  wait "$sleeper"
+  for pid in "${pids[@]}"; do pkill -TERM -P "$pid" 2>/dev/null; kill "$pid" 2>/dev/null; done
+) >/dev/null 2>&1 &
+watchdog=$!
+
+status=0
+for i in "${!pids[@]}"; do
+  if wait "${pids[$i]}"; then result=pass; else result=FAIL; status=1; fi
+  summary=$(grep -hE "tests?, [0-9]+ failures?|passed|failed|^# (pass|fail)" "$logs/${names[$i]}.log" | tail -2 | tr '\n' ' ')
+  printf "%-10s %s  %s  %s\n" "${names[$i]}" "$result" "$(cat "$logs/${names[$i]}.seconds" 2>/dev/null || echo interrupted)" "$summary"
+done
+
+cleanup_watchdog
+elapsed=$(($(date +%s) - start))
+printf "\n%ss total. Logs: %s\n" "$elapsed" "$logs"
+if [ "${CLAY_TEST_FILTERED:-false}" != true ]; then
+  elixir bin/test-budget.exs "$elapsed" "${TEST_BUDGET_SECONDS:-900}" || status=1
+fi
+# Budget warnings and failures must be visible without opening partition logs.
+for name in "${names[@]}"; do
+  grep '^Test budget ' "$logs/$name.log" || true
+done
+if [ "$status" -ne 0 ]; then
+  for i in "${!pids[@]}"; do
+    grep -qE "^\s+[0-9]+\) (test|property)" "$logs/${names[$i]}.log" &&
+      grep -hE -A8 "^\s+[0-9]+\) (test|property)" "$logs/${names[$i]}.log"
+  done
+fi
+exit "$status"

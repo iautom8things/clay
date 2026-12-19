@@ -1,0 +1,7724 @@
+{
+ "version": 1,
+ "materials": {
+  "pla": {
+   "title": "PLA",
+   "e_mpa": 2750,
+   "strain_once": 0.02,
+   "strain_repeat": 0.012,
+   "z_frac": 0.3,
+   "mu": 0.35,
+   "mu_low": 0.25,
+   "mu_high": 0.5,
+   "uts_mpa": 50,
+   "rest_strain": 0.0025,
+   "density": 1.24
+  },
+  "petg": {
+   "title": "PETG",
+   "e_mpa": 1800,
+   "strain_once": 0.035,
+   "strain_repeat": 0.021,
+   "z_frac": 0.39,
+   "mu": 0.3,
+   "mu_low": 0.25,
+   "mu_high": 0.5,
+   "uts_mpa": 45,
+   "rest_strain": 0.005,
+   "density": 1.27
+  },
+  "abs": {
+   "title": "ABS",
+   "e_mpa": 2000,
+   "strain_once": 0.025,
+   "strain_repeat": 0.015,
+   "z_frac": 0.35,
+   "mu": 0.3,
+   "mu_low": 0.35,
+   "mu_high": 0.6,
+   "uts_mpa": 40,
+   "rest_strain": 0.005,
+   "density": 1.04
+  },
+  "pla_matte": {
+   "title": "Bambu PLA Matte",
+   "e_mpa": 2110,
+   "strain_once": 0.02,
+   "strain_repeat": 0.012,
+   "z_frac": 0.55,
+   "mu": 0.35,
+   "mu_low": 0,
+   "mu_high": 0.5,
+   "uts_mpa": 30,
+   "rest_strain": 0.0025,
+   "density": 1.31,
+   "source": "https://store.bblcdn.eu/s8/default/82bab351a9494e318ab485f7c31a01b3/Bambu_PLA_Matte_Technical_Data_Sheet.pdf",
+   "assumptions": "Matte bending modulus uses 2110 MPa, the lower end of 2360 +/- 250 MPa from annealed, solid Bambu specimens. mu_low=0 is a frictionless retention bound, not measured matte friction. Elastic strain, repeat/fatigue, creep and insertion friction remain provisional PLA assumptions; print a coupon before claiming retention."
+  }
+ },
+ "practice": [
+  "Fewer parts and fasteners is better (Boothroyd's DFA): a piece earns its own part only when it moves, is a different material, must come apart for service, or can't print as one.",
+  "Use printed features (snap fits, dovetails, pins, hooks) for light loads and few assemblies; use hardware for real loads, outdoor use, or parts that come apart often.",
+  "Threading into plastic: tap into PLA for a few assemblies; heat-set inserts when it comes apart often or carries load; a nut trap when the far side is reachable.",
+  "Engagement: at least 2 d into a tap hole, 2.5 d for a wood screw into PLA, the insert's full length, or a nut plus one pitch past it.",
+  "Walls: at least 1.6 mm (four perimeters) around an insert, 1.2 mm around other holes. A boss around an insert is at least twice the insert's diameter.",
+  "Holes print round when vertical. Horizontal holes get teardrops (Clay does this from print.rotate), or are drilled out after printing. Inserts and captive magnets go in from the top of the print.",
+  "Layers are weakest in Z. Never let a screw's clamp pull layers apart; lay flexing beams flat, so the layers run along the beam.",
+  "Printed fits per side: sliding 0.2 to 0.3 mm, free running 0.4, press 0.05 to 0.1; snap catches 0.1 to 0.2 beyond the undercut.",
+  "Exact constraint: hold each part in all six directions, each once. Three points on a plane, two on a line, one on a point; two press fits fighting each other bind or crack.",
+  "A slide is guided along at least 1.5 times its width, or it jams like a sticky drawer.",
+  "Every moving part: how it moves, what stops it at both ends, and what holds it still when nobody is moving it.",
+  "Assemble in one direction if you can, top down, with room for the tool."
+ ],
+ "items": [
+  {
+   "id": "m2_shcs",
+   "kind": "screw",
+   "title": "M2 socket head cap screw",
+   "short": "M2 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M2",
+   "d": 2.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA149",
+       "title": "M2x4 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511331976",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA150",
+       "title": "M2x5 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511364744",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA022",
+       "title": "M2x6 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511397512",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA023",
+       "title": "M2x8 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511430280",
+       "pack": 20,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA151",
+       "title": "M2x10 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511463048",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA024",
+       "title": "M2x12 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511495816",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA025",
+       "title": "M2x16 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511561352",
+       "pack": 20,
+       "price_usd": 1.07,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA026",
+       "title": "M2x20 SHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-socket-head-cap-machine-screws-shcs?id=42341511626888",
+       "pack": 10,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 8,
+   "dims": {
+    "head_d": 3.8,
+    "head_h": 2,
+    "core_d": 1.6,
+    "pitch": 0.4,
+    "key": 1.5
+   },
+   "mass_g_per_mm": 0.025,
+   "buy": "M2 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "1.5 mm hex key",
+    "d": 4.8,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.0,
+     "core_d": 1.6,
+     "head": "socket",
+     "head_d": 3.8,
+     "head_h": 2,
+     "key": 1.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 2.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 1.7,
+     "extra": 1.0,
+     "min_engage": 4,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 2.5,
+     "head_d": 4.4,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m2_button",
+   "kind": "screw",
+   "title": "M2 button head screw",
+   "short": "M2 button head",
+   "standard": "ISO 7380",
+   "size": "M2",
+   "d": 2.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA162",
+       "title": "M2x4 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200478856",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA163",
+       "title": "M2x5 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200577160",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA043",
+       "title": "M2x6 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200642696",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA044",
+       "title": "M2x8 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200675464",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA164",
+       "title": "M2x10 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200741000",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA045",
+       "title": "M2x12 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200806536",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA046",
+       "title": "M2x16 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328200904840",
+       "pack": 20,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA047",
+       "title": "M2x20 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-button-head-cap-machine-screws-bhcs?id=42328201003144",
+       "pack": 10,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 8,
+   "dims": {
+    "head_d": 3.5,
+    "head_h": 1.3,
+    "core_d": 1.6,
+    "pitch": 0.4,
+    "key": 1.3
+   },
+   "mass_g_per_mm": 0.025,
+   "buy": "M2 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "1.3 mm hex key",
+    "d": 4.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.0,
+     "core_d": 1.6,
+     "head": "button",
+     "head_d": 3.5,
+     "head_h": 1.3,
+     "key": 1.3
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 2.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 1.7,
+     "extra": 1.0,
+     "min_engage": 4,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 2.5,
+     "head_d": 4.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m2_flat",
+   "kind": "screw",
+   "title": "M2 flat head countersunk screw",
+   "short": "M2 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M2",
+   "d": 2.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA178",
+       "title": "M2x4 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs-1?id=42376307900552",
+       "pack": 20,
+       "price_usd": 1.01,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA179",
+       "title": "M2x5 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs-1?id=42376307933320",
+       "pack": 20,
+       "price_usd": 1.01,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA009",
+       "title": "M2x6 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs?id=42102775644296",
+       "pack": 20,
+       "price_usd": 1.09,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA011",
+       "title": "M2x8 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs?id=42102775677064",
+       "pack": 20,
+       "price_usd": 1.09,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA007",
+       "title": "M2x10 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs?id=42102775709832",
+       "pack": 20,
+       "price_usd": 1.64,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA015",
+       "title": "M2x12 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs?id=42102775742600",
+       "pack": 20,
+       "price_usd": 1.64,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA074",
+       "title": "M2x16 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs-1?id=42376308129928",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA075",
+       "title": "M2x20 FHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-flat-head-cap-machine-screws-fhcs-1?id=42376308195464",
+       "pack": 10,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 8,
+   "dims": {
+    "head_d": 4.4,
+    "head_h": 1.2,
+    "core_d": 1.6,
+    "pitch": 0.4,
+    "key": 1.3
+   },
+   "mass_g_per_mm": 0.025,
+   "buy": "M2 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "1.3 mm hex key",
+    "d": 5.4,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.0,
+     "core_d": 1.6,
+     "head": "flat",
+     "head_d": 4.4,
+     "head_h": 1.2,
+     "key": 1.3
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 2.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 1.7,
+     "extra": 1.0,
+     "min_engage": 4,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 2.5,
+     "head_d": 4.8,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m2_5_shcs",
+   "kind": "screw",
+   "title": "M2.5 socket head cap screw",
+   "short": "M2.5 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M2.5",
+   "d": 2.5,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA154",
+       "title": "M2.5x5 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341509857416",
+       "pack": 20,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA029",
+       "title": "M2.5x6 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341509890184",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA030",
+       "title": "M2.5x8 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341509922952",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA005",
+       "title": "M2.5x10 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs?id=42102636773512",
+       "pack": 20,
+       "price_usd": 2.19,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA031",
+       "title": "M2.5x12 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341509988488",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA032",
+       "title": "M2.5x16 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341510054024",
+       "pack": 20,
+       "price_usd": 1.16,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA033",
+       "title": "M2.5x20 SHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341510119560",
+       "pack": 10,
+       "price_usd": 1.14,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA034",
+       "title": "M2.5x25 SHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-socket-head-cap-machine-screws-shcs-1?id=42341510152328",
+       "pack": 10,
+       "price_usd": 1.14,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 10,
+   "dims": {
+    "head_d": 4.5,
+    "head_h": 2.5,
+    "core_d": 2.0,
+    "pitch": 0.45,
+    "key": 2.0
+   },
+   "mass_g_per_mm": 0.039,
+   "buy": "M2.5 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "2 mm hex key",
+    "d": 5.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.5,
+     "core_d": 2.0,
+     "head": "socket",
+     "head_d": 4.5,
+     "head_h": 2.5,
+     "key": 2.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.8,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.1,
+     "extra": 1.0,
+     "min_engage": 5,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 3,
+     "head_d": 5.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m2_5_button",
+   "kind": "screw",
+   "title": "M2.5 button head screw",
+   "short": "M2.5 button head",
+   "standard": "ISO 7380",
+   "size": "M2.5",
+   "d": 2.5,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA167",
+       "title": "M2.5x5 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643673224",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA013",
+       "title": "M2.5x6 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs?id=42102774661256",
+       "pack": 20,
+       "price_usd": 1.64,
+       "material": "stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA051",
+       "title": "M2.5x8 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643738760",
+       "pack": 20,
+       "price_usd": 1.04,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA168",
+       "title": "M2.5x10 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643771528",
+       "pack": 20,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA052",
+       "title": "M2.5x12 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643804296",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA053",
+       "title": "M2.5x16 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643869832",
+       "pack": 20,
+       "price_usd": 1.07,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA054",
+       "title": "M2.5x20 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643935368",
+       "pack": 10,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA055",
+       "title": "M2.5x25 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1?id=42338643968136",
+       "pack": 10,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 10,
+   "dims": {
+    "head_d": 4.7,
+    "head_h": 1.5,
+    "core_d": 2.0,
+    "pitch": 0.45,
+    "key": 1.5
+   },
+   "mass_g_per_mm": 0.039,
+   "buy": "M2.5 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "1.5 mm hex key",
+    "d": 5.7,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.5,
+     "core_d": 2.0,
+     "head": "button",
+     "head_d": 4.7,
+     "head_h": 1.5,
+     "key": 1.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.8,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.1,
+     "extra": 1.0,
+     "min_engage": 5,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 3,
+     "head_d": 5.7,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m2_5_flat",
+   "kind": "screw",
+   "title": "M2.5 flat head countersunk screw",
+   "short": "M2.5 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M2.5",
+   "d": 2.5,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA183",
+       "title": "M2.5x5 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309178504",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA078",
+       "title": "M2.5x6 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309211272",
+       "pack": 20,
+       "price_usd": 1.04,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA079",
+       "title": "M2.5x8 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309244040",
+       "pack": 20,
+       "price_usd": 1.02,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA184",
+       "title": "M2.5x10 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309276808",
+       "pack": 20,
+       "price_usd": 1.04,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA080",
+       "title": "M2.5x12 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309309576",
+       "pack": 20,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA081",
+       "title": "M2.5x16 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309375112",
+       "pack": 20,
+       "price_usd": 1.14,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA082",
+       "title": "M2.5x20 FHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309440648",
+       "pack": 10,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA083",
+       "title": "M2.5x25 FHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m2-5-flat-head-cap-machine-screws-fhcs-1?id=42376309473416",
+       "pack": 10,
+       "price_usd": 1.04,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    }
+   ],
+   "length_default": 10,
+   "dims": {
+    "head_d": 5.5,
+    "head_h": 1.5,
+    "core_d": 2.0,
+    "pitch": 0.45,
+    "key": 1.5
+   },
+   "mass_g_per_mm": 0.039,
+   "buy": "M2.5 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "1.5 mm hex key",
+    "d": 6.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 2.5,
+     "core_d": 2.0,
+     "head": "flat",
+     "head_d": 5.5,
+     "head_h": 1.5,
+     "key": 1.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 2.8,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.1,
+     "extra": 1.0,
+     "min_engage": 5,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 3,
+     "head_d": 5.9,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m3_shcs",
+   "kind": "screw",
+   "title": "M3 socket head cap screw",
+   "short": "M3 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M3",
+   "d": 3.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA158",
+       "title": "M3x5 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746542216",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      },
+      {
+       "vendor": "mcmaster",
+       "code": "91292A110",
+       "url": "https://www.mcmaster.com/91292A110/",
+       "pack": null,
+       "material": "18-8 stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA036",
+       "title": "M3x6 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746574984",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA037",
+       "title": "M3x8 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746607752",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      },
+      {
+       "vendor": "mcmaster",
+       "code": "91292A112",
+       "url": "https://www.mcmaster.com/91292A112/",
+       "pack": null,
+       "material": "18-8 stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA159",
+       "title": "M3x10 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746640520",
+       "pack": 20,
+       "price_usd": 1.17,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA038",
+       "title": "M3x12 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746673288",
+       "pack": 20,
+       "price_usd": 1.18,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 14,
+     "label": "14 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA160",
+       "title": "M3x14 SHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746706056",
+       "pack": 20,
+       "price_usd": 1.18,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA039",
+       "title": "M3x16 SHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746738824",
+       "pack": 10,
+       "price_usd": 1.14,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA040",
+       "title": "M3x20 SHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746804360",
+       "pack": 10,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA041",
+       "title": "M3x25 SHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746837128",
+       "pack": 5,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA042",
+       "title": "M3x30 SHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-socket-head-cap-machine-screws-shcs-1?id=42334746869896",
+       "pack": 5,
+       "price_usd": 1.08,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 12,
+   "dims": {
+    "head_d": 5.5,
+    "head_h": 3,
+    "core_d": 2.4,
+    "pitch": 0.5,
+    "key": 2.5
+   },
+   "mass_g_per_mm": 0.055,
+   "buy": "M3 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "2.5 mm hex key",
+    "d": 6.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 3.0,
+     "core_d": 2.4,
+     "head": "socket",
+     "head_d": 5.5,
+     "head_h": 3,
+     "key": 2.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 3.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 3.0,
+     "pitch": 0.5,
+     "extra": 1.0,
+     "min_engage": 4.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 3.5,
+     "head_d": 6.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m3_button",
+   "kind": "screw",
+   "title": "M3 button head screw",
+   "short": "M3 button head",
+   "standard": "ISO 7380",
+   "size": "M3",
+   "d": 3.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA171",
+       "title": "M3x5 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644721800",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA057",
+       "title": "M3x6 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644754568",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA058",
+       "title": "M3x8 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644787336",
+       "pack": 20,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA172",
+       "title": "M3x10 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644820104",
+       "pack": 20,
+       "price_usd": 1.08,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA059",
+       "title": "M3x12 BHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644852872",
+       "pack": 20,
+       "price_usd": 1.09,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 14,
+     "label": "14 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA173",
+       "title": "M3x14 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644885640",
+       "pack": 10,
+       "price_usd": 1.04,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA060",
+       "title": "M3x16 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644918408",
+       "pack": 10,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA061",
+       "title": "M3x20 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338644983944",
+       "pack": 10,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA062",
+       "title": "M3x25 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338645016712",
+       "pack": 5,
+       "price_usd": 1.01,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA063",
+       "title": "M3x30 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs?id=42338645049480",
+       "pack": 5,
+       "price_usd": 1.03,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 12,
+   "dims": {
+    "head_d": 5.7,
+    "head_h": 1.65,
+    "core_d": 2.4,
+    "pitch": 0.5,
+    "key": 2.0
+   },
+   "mass_g_per_mm": 0.055,
+   "buy": "M3 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "2 mm hex key",
+    "d": 6.7,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 3.0,
+     "core_d": 2.4,
+     "head": "button",
+     "head_d": 5.7,
+     "head_h": 1.65,
+     "key": 2.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 3.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 3.0,
+     "pitch": 0.5,
+     "extra": 1.0,
+     "min_engage": 4.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 3.5,
+     "head_d": 6.7,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m3_flat",
+   "kind": "screw",
+   "title": "M3 flat head countersunk screw",
+   "short": "M3 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M3",
+   "d": 3.0,
+   "lengths": [
+    {
+     "mm": 4,
+     "label": "4 mm",
+     "sources": []
+    },
+    {
+     "mm": 5,
+     "label": "5 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA187",
+       "title": "M3x5 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310030472",
+       "pack": 20,
+       "price_usd": 1.16,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA085",
+       "title": "M3x6 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310063240",
+       "pack": 20,
+       "price_usd": 1.17,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA086",
+       "title": "M3x8 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310096008",
+       "pack": 20,
+       "price_usd": 1.18,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA188",
+       "title": "M3x10 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310128776",
+       "pack": 20,
+       "price_usd": 1.18,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      },
+      {
+       "vendor": "mcmaster",
+       "code": "92125A130",
+       "url": "https://www.mcmaster.com/92125A130/",
+       "pack": null,
+       "material": "18-8 stainless steel",
+       "fit": "exact",
+       "checked": "2026-10-03"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA087",
+       "title": "M3x12 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310194312",
+       "pack": 20,
+       "price_usd": 1.19,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 14,
+     "label": "14 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA189",
+       "title": "M3x14 FHCS Machine Screw (20PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310227080",
+       "pack": 20,
+       "price_usd": 1.19,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA088",
+       "title": "M3x16 FHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310259848",
+       "pack": 10,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA089",
+       "title": "M3x20 FHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310325384",
+       "pack": 10,
+       "price_usd": 1.05,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA090",
+       "title": "M3x25 FHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310358152",
+       "pack": 5,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA091",
+       "title": "M3x30 FHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs?id=42376310390920",
+       "pack": 5,
+       "price_usd": 1.07,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 12,
+   "dims": {
+    "head_d": 6.72,
+    "head_h": 1.86,
+    "core_d": 2.4,
+    "pitch": 0.5,
+    "key": 2.0
+   },
+   "mass_g_per_mm": 0.055,
+   "buy": "M3 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "2 mm hex key",
+    "d": 7.72,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 3.0,
+     "core_d": 2.4,
+     "head": "flat",
+     "head_d": 6.72,
+     "head_h": 1.86,
+     "key": 2.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3.5,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 3.3,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3.5,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 2.5,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 3.0,
+     "pitch": 0.5,
+     "extra": 1.0,
+     "min_engage": 4.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 3.5,
+     "head_d": 7.12,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m4_shcs",
+   "kind": "screw",
+   "title": "M4 socket head cap screw",
+   "short": "M4 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M4",
+   "d": 4.0,
+   "lengths": [
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": []
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 16,
+   "dims": {
+    "head_d": 7,
+    "head_h": 4,
+    "core_d": 3.2,
+    "pitch": 0.7,
+    "key": 3.0
+   },
+   "mass_g_per_mm": 0.099,
+   "buy": "M4 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "3 mm hex key",
+    "d": 8,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 4.0,
+     "core_d": 3.2,
+     "head": "socket",
+     "head_d": 7,
+     "head_h": 4,
+     "key": 3.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 4.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 4.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 4.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 3.4,
+     "extra": 1.0,
+     "min_engage": 8,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 4.0,
+     "pitch": 0.7,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 4.6,
+     "head_d": 8,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m4_button",
+   "kind": "screw",
+   "title": "M4 button head screw",
+   "short": "M4 button head",
+   "standard": "ISO 7380",
+   "size": "M4",
+   "d": 4.0,
+   "lengths": [
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA064",
+       "title": "M4x6 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836730504",
+       "pack": 10,
+       "price_usd": 1.06,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA065",
+       "title": "M4x8 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836763272",
+       "pack": 10,
+       "price_usd": 1.08,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA175",
+       "title": "M4x10 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836796040",
+       "pack": 10,
+       "price_usd": 1.09,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA066",
+       "title": "M4x12 BHCS Machine Screw (10PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836828808",
+       "pack": 10,
+       "price_usd": 1.1,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA067",
+       "title": "M4x16 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836894344",
+       "pack": 5,
+       "price_usd": 1.07,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA068",
+       "title": "M4x20 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836959880",
+       "pack": 5,
+       "price_usd": 1.07,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA069",
+       "title": "M4x25 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349836992648",
+       "pack": 5,
+       "price_usd": 1.08,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA070",
+       "title": "M4x30 BHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m4-button-head-cap-machine-screws-bhcs?id=42349837025416",
+       "pack": 5,
+       "price_usd": 1.09,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 16,
+   "dims": {
+    "head_d": 7.6,
+    "head_h": 2.2,
+    "core_d": 3.2,
+    "pitch": 0.7,
+    "key": 2.5
+   },
+   "mass_g_per_mm": 0.099,
+   "buy": "M4 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "2.5 mm hex key",
+    "d": 8.6,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 4.0,
+     "core_d": 3.2,
+     "head": "button",
+     "head_d": 7.6,
+     "head_h": 2.2,
+     "key": 2.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 4.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 4.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 4.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 3.4,
+     "extra": 1.0,
+     "min_engage": 8,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 4.0,
+     "pitch": 0.7,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 4.6,
+     "head_d": 8.6,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m4_flat",
+   "kind": "screw",
+   "title": "M4 flat head countersunk screw",
+   "short": "M4 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M4",
+   "d": 4.0,
+   "lengths": [
+    {
+     "mm": 6,
+     "label": "6 mm",
+     "sources": []
+    },
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 16,
+   "dims": {
+    "head_d": 8.96,
+    "head_h": 2.48,
+    "core_d": 3.2,
+    "pitch": 0.7,
+    "key": 2.5
+   },
+   "mass_g_per_mm": 0.099,
+   "buy": "M4 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "2.5 mm hex key",
+    "d": 9.96,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 4.0,
+     "core_d": 3.2,
+     "head": "flat",
+     "head_d": 8.96,
+     "head_h": 2.48,
+     "key": 2.5
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 4.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 4.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 4.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 3.4,
+     "extra": 1.0,
+     "min_engage": 8,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 4.0,
+     "pitch": 0.7,
+     "extra": 1.0,
+     "min_engage": 6,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 4.6,
+     "head_d": 9.36,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m5_shcs",
+   "kind": "screw",
+   "title": "M5 socket head cap screw",
+   "short": "M5 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M5",
+   "d": 5.0,
+   "lengths": [
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 20,
+   "dims": {
+    "head_d": 8.5,
+    "head_h": 5,
+    "core_d": 4.1,
+    "pitch": 0.8,
+    "key": 4.0
+   },
+   "mass_g_per_mm": 0.154,
+   "buy": "M5 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "4 mm hex key",
+    "d": 9.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 5.0,
+     "core_d": 4.1,
+     "head": "socket",
+     "head_d": 8.5,
+     "head_h": 5,
+     "key": 4.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 5.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 5.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 5.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 4.3,
+     "extra": 1.0,
+     "min_engage": 10,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 5.0,
+     "pitch": 0.8,
+     "extra": 1.0,
+     "min_engage": 7.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 5.6,
+     "head_d": 10,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m5_button",
+   "kind": "screw",
+   "title": "M5 button head screw",
+   "short": "M5 button head",
+   "standard": "ISO 7380",
+   "size": "M5",
+   "d": 5.0,
+   "lengths": [
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 20,
+   "dims": {
+    "head_d": 9.5,
+    "head_h": 2.75,
+    "core_d": 4.1,
+    "pitch": 0.8,
+    "key": 3.0
+   },
+   "mass_g_per_mm": 0.154,
+   "buy": "M5 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "3 mm hex key",
+    "d": 10.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 5.0,
+     "core_d": 4.1,
+     "head": "button",
+     "head_d": 9.5,
+     "head_h": 2.75,
+     "key": 3.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 5.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 5.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 5.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 4.3,
+     "extra": 1.0,
+     "min_engage": 10,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 5.0,
+     "pitch": 0.8,
+     "extra": 1.0,
+     "min_engage": 7.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 5.6,
+     "head_d": 10.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m5_flat",
+   "kind": "screw",
+   "title": "M5 flat head countersunk screw",
+   "short": "M5 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M5",
+   "d": 5.0,
+   "lengths": [
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 20,
+   "dims": {
+    "head_d": 11.2,
+    "head_h": 3.1,
+    "core_d": 4.1,
+    "pitch": 0.8,
+    "key": 3.0
+   },
+   "mass_g_per_mm": 0.154,
+   "buy": "M5 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "3 mm hex key",
+    "d": 12.2,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 5.0,
+     "core_d": 4.1,
+     "head": "flat",
+     "head_d": 11.2,
+     "head_h": 3.1,
+     "key": 3.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 5.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 5.4,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 5.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 4.3,
+     "extra": 1.0,
+     "min_engage": 10,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 5.0,
+     "pitch": 0.8,
+     "extra": 1.0,
+     "min_engage": 7.5,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 5.6,
+     "head_d": 11.6,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m6_shcs",
+   "kind": "screw",
+   "title": "M6 socket head cap screw",
+   "short": "M6 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M6",
+   "d": 6.0,
+   "lengths": [
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "AA225",
+       "title": "M6x35 SHCS Machine Screw (5PCS)",
+       "url": "https://us.store.bambulab.com/products/m6-carbon-steel-socket-head-cap-machine-screws-shcs?id=43170184691848",
+       "pack": 5,
+       "price_usd": 1.99,
+       "material": "carbon steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "carbon steel, not A2 stainless"
+      }
+     ]
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 25,
+   "dims": {
+    "head_d": 10,
+    "head_h": 6,
+    "core_d": 4.9,
+    "pitch": 1.0,
+    "key": 5.0
+   },
+   "mass_g_per_mm": 0.222,
+   "buy": "M6 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "5 mm hex key",
+    "d": 11,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 6.0,
+     "core_d": 4.9,
+     "head": "socket",
+     "head_d": 10,
+     "head_h": 6,
+     "key": 5.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 6.7,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 6.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 5.1,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 6.0,
+     "pitch": 1.0,
+     "extra": 1.0,
+     "min_engage": 9,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 6.7,
+     "head_d": 11,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m6_button",
+   "kind": "screw",
+   "title": "M6 button head screw",
+   "short": "M6 button head",
+   "standard": "ISO 7380",
+   "size": "M6",
+   "d": 6.0,
+   "lengths": [
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 25,
+   "dims": {
+    "head_d": 10.5,
+    "head_h": 3.3,
+    "core_d": 4.9,
+    "pitch": 1.0,
+    "key": 4.0
+   },
+   "mass_g_per_mm": 0.222,
+   "buy": "M6 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "4 mm hex key",
+    "d": 11.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 6.0,
+     "core_d": 4.9,
+     "head": "button",
+     "head_d": 10.5,
+     "head_h": 3.3,
+     "key": 4.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 6.7,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 6.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 5.1,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 6.0,
+     "pitch": 1.0,
+     "extra": 1.0,
+     "min_engage": 9,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 6.7,
+     "head_d": 11.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m6_flat",
+   "kind": "screw",
+   "title": "M6 flat head countersunk screw",
+   "short": "M6 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M6",
+   "d": 6.0,
+   "lengths": [
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 25,
+   "dims": {
+    "head_d": 13.44,
+    "head_h": 3.72,
+    "core_d": 4.9,
+    "pitch": 1.0,
+    "key": 4.0
+   },
+   "mass_g_per_mm": 0.222,
+   "buy": "M6 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "4 mm hex key",
+    "d": 14.44,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 6.0,
+     "core_d": 4.9,
+     "head": "flat",
+     "head_d": 13.44,
+     "head_h": 3.72,
+     "key": 4.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 6.7,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 6.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 5.1,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 6.0,
+     "pitch": 1.0,
+     "extra": 1.0,
+     "min_engage": 9,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 6.7,
+     "head_d": 13.84,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m8_shcs",
+   "kind": "screw",
+   "title": "M8 socket head cap screw",
+   "short": "M8 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M8",
+   "d": 8.0,
+   "lengths": [
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 45,
+     "label": "45 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 30,
+   "dims": {
+    "head_d": 13,
+    "head_h": 8,
+    "core_d": 6.5,
+    "pitch": 1.25,
+    "key": 6.0
+   },
+   "mass_g_per_mm": 0.395,
+   "buy": "M8 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "6 mm hex key",
+    "d": 14,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 8.0,
+     "core_d": 6.5,
+     "head": "socket",
+     "head_d": 13,
+     "head_h": 8,
+     "key": 6.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 9.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 8.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 9.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "min_engage": 16,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 8.0,
+     "pitch": 1.25,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 9.1,
+     "head_d": 14.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m8_button",
+   "kind": "screw",
+   "title": "M8 button head screw",
+   "short": "M8 button head",
+   "standard": "ISO 7380",
+   "size": "M8",
+   "d": 8.0,
+   "lengths": [
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 45,
+     "label": "45 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 30,
+   "dims": {
+    "head_d": 14,
+    "head_h": 4.4,
+    "core_d": 6.5,
+    "pitch": 1.25,
+    "key": 5.0
+   },
+   "mass_g_per_mm": 0.395,
+   "buy": "M8 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "5 mm hex key",
+    "d": 15,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 8.0,
+     "core_d": 6.5,
+     "head": "button",
+     "head_d": 14,
+     "head_h": 4.4,
+     "key": 5.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 9.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 8.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 9.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "min_engage": 16,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 8.0,
+     "pitch": 1.25,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 9.1,
+     "head_d": 15,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m8_flat",
+   "kind": "screw",
+   "title": "M8 flat head countersunk screw",
+   "short": "M8 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M8",
+   "d": 8.0,
+   "lengths": [
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 45,
+     "label": "45 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 30,
+   "dims": {
+    "head_d": 17.92,
+    "head_h": 4.96,
+    "core_d": 6.5,
+    "pitch": 1.25,
+    "key": 5.0
+   },
+   "mass_g_per_mm": 0.395,
+   "buy": "M8 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "5 mm hex key",
+    "d": 18.92,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 8.0,
+     "core_d": 6.5,
+     "head": "flat",
+     "head_d": 17.92,
+     "head_h": 4.96,
+     "key": 5.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 9.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 8.5,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 9.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 6.7,
+     "extra": 1.0,
+     "min_engage": 16,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 8.0,
+     "pitch": 1.25,
+     "extra": 1.0,
+     "min_engage": 12,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 9.1,
+     "head_d": 18.32,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m10_shcs",
+   "kind": "screw",
+   "title": "M10 socket head cap screw",
+   "short": "M10 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M10",
+   "d": 10.0,
+   "lengths": [
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 35,
+   "dims": {
+    "head_d": 16,
+    "head_h": 10,
+    "core_d": 8.2,
+    "pitch": 1.5,
+    "key": 8.0
+   },
+   "mass_g_per_mm": 0.617,
+   "buy": "M10 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "8 mm hex key",
+    "d": 17,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 10.0,
+     "core_d": 8.2,
+     "head": "socket",
+     "head_d": 16,
+     "head_h": 10,
+     "key": 8.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 11.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 10.6,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 11.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 8.4,
+     "extra": 1.0,
+     "min_engage": 20,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 10.0,
+     "pitch": 1.5,
+     "extra": 1.0,
+     "min_engage": 15,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 11.1,
+     "head_d": 17.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m10_button",
+   "kind": "screw",
+   "title": "M10 button head screw",
+   "short": "M10 button head",
+   "standard": "ISO 7380",
+   "size": "M10",
+   "d": 10.0,
+   "lengths": [
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 35,
+   "dims": {
+    "head_d": 17.5,
+    "head_h": 5.5,
+    "core_d": 8.2,
+    "pitch": 1.5,
+    "key": 6.0
+   },
+   "mass_g_per_mm": 0.617,
+   "buy": "M10 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "6 mm hex key",
+    "d": 18.5,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 10.0,
+     "core_d": 8.2,
+     "head": "button",
+     "head_d": 17.5,
+     "head_h": 5.5,
+     "key": 6.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 11.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 10.6,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 11.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 8.4,
+     "extra": 1.0,
+     "min_engage": 20,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 10.0,
+     "pitch": 1.5,
+     "extra": 1.0,
+     "min_engage": 15,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 11.1,
+     "head_d": 18.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m10_flat",
+   "kind": "screw",
+   "title": "M10 flat head countersunk screw",
+   "short": "M10 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M10",
+   "d": 10.0,
+   "lengths": [
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 35,
+   "dims": {
+    "head_d": 22.4,
+    "head_h": 6.2,
+    "core_d": 8.2,
+    "pitch": 1.5,
+    "key": 6.0
+   },
+   "mass_g_per_mm": 0.617,
+   "buy": "M10 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "6 mm hex key",
+    "d": 23.4,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 10.0,
+     "core_d": 8.2,
+     "head": "flat",
+     "head_d": 22.4,
+     "head_h": 6.2,
+     "key": 6.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 11.1,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 10.6,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 11.1,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 8.4,
+     "extra": 1.0,
+     "min_engage": 20,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 10.0,
+     "pitch": 1.5,
+     "extra": 1.0,
+     "min_engage": 15,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 11.1,
+     "head_d": 22.8,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "m12_shcs",
+   "kind": "screw",
+   "title": "M12 socket head cap screw",
+   "short": "M12 SHCS",
+   "standard": "ISO 4762 / DIN 912",
+   "size": "M12",
+   "d": 12.0,
+   "lengths": [
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    },
+    {
+     "mm": 100,
+     "label": "100 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 40,
+   "dims": {
+    "head_d": 18,
+    "head_h": 12,
+    "core_d": 9.9,
+    "pitch": 1.75,
+    "key": 10.0
+   },
+   "mass_g_per_mm": 0.888,
+   "buy": "M12 x {label} socket head cap screw, ISO 4762 / DIN 912, A2 stainless",
+   "tool": {
+    "name": "10 mm hex key",
+    "d": 19,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 12.0,
+     "core_d": 9.9,
+     "head": "socket",
+     "head_d": 18,
+     "head_h": 12,
+     "key": 10.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 13.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 13.1,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 13.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 10.1,
+     "extra": 1.0,
+     "min_engage": 24,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 12.0,
+     "pitch": 1.75,
+     "extra": 1.0,
+     "min_engage": 18,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 13.6,
+     "head_d": 19.5,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m12_button",
+   "kind": "screw",
+   "title": "M12 button head screw",
+   "short": "M12 button head",
+   "standard": "ISO 7380",
+   "size": "M12",
+   "d": 12.0,
+   "lengths": [
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    },
+    {
+     "mm": 100,
+     "label": "100 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 40,
+   "dims": {
+    "head_d": 21,
+    "head_h": 6.6,
+    "core_d": 9.9,
+    "pitch": 1.75,
+    "key": 8.0
+   },
+   "mass_g_per_mm": 0.888,
+   "buy": "M12 x {label} button head screw, ISO 7380, A2 stainless",
+   "tool": {
+    "name": "8 mm hex key",
+    "d": 22,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 12.0,
+     "core_d": 9.9,
+     "head": "button",
+     "head_d": 21,
+     "head_h": 6.6,
+     "key": 8.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 13.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 13.1,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 13.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 10.1,
+     "extra": 1.0,
+     "min_engage": 24,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 12.0,
+     "pitch": 1.75,
+     "extra": 1.0,
+     "min_engage": 18,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 13.6,
+     "head_d": 22,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "tap"
+   ]
+  },
+  {
+   "id": "m12_flat",
+   "kind": "screw",
+   "title": "M12 flat head countersunk screw",
+   "short": "M12 flat head",
+   "standard": "ISO 10642 / DIN 7991",
+   "size": "M12",
+   "d": 12.0,
+   "lengths": [
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 35,
+     "label": "35 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    },
+    {
+     "mm": 70,
+     "label": "70 mm",
+     "sources": []
+    },
+    {
+     "mm": 80,
+     "label": "80 mm",
+     "sources": []
+    },
+    {
+     "mm": 100,
+     "label": "100 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 40,
+   "dims": {
+    "head_d": 26.88,
+    "head_h": 7.44,
+    "core_d": 9.9,
+    "pitch": 1.75,
+    "key": 8.0
+   },
+   "mass_g_per_mm": 0.888,
+   "buy": "M12 x {label} flat head countersunk screw, ISO 10642 / DIN 7991, A2 stainless",
+   "tool": {
+    "name": "8 mm hex key",
+    "d": 27.88,
+    "length": 80
+   },
+   "color": "#cbd5e1",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 12.0,
+     "core_d": 9.9,
+     "head": "flat",
+     "head_d": 26.88,
+     "head_h": 7.44,
+     "key": 8.0
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 13.6,
+     "note": "passes freely (ISO 273 medium + 0.1 for printing)"
+    },
+    "close": {
+     "type": "through",
+     "d": 13.1,
+     "note": "locates the part, little play"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 13.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip: below an insert, or a part the screw only passes into"
+    },
+    "tap": {
+     "type": "blind",
+     "d": 10.1,
+     "extra": 1.0,
+     "min_engage": 24,
+     "note": "threads straight into PLA; fine for a few assemblies"
+    },
+    "thread": {
+     "type": "thread",
+     "d": 12.0,
+     "pitch": 1.75,
+     "extra": 1.0,
+     "min_engage": 18,
+     "note": "a modelled thread for this screw, cut with BOSL2; best from M5 up"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 13.6,
+     "head_d": 27.28,
+     "angle": 90,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "tap"
+   ]
+  },
+  {
+   "id": "wood6_flat",
+   "kind": "wood_screw",
+   "title": "#6 flat head wood screw",
+   "short": "#6 flat wood screw",
+   "standard": "ASME B18.6.1",
+   "size": "#6",
+   "d": 3.5,
+   "lengths": [
+    {
+     "mm": 12.7,
+     "label": "1/2 in",
+     "sources": []
+    },
+    {
+     "mm": 15.875,
+     "label": "5/8 in",
+     "sources": []
+    },
+    {
+     "mm": 19.05,
+     "label": "3/4 in",
+     "sources": []
+    },
+    {
+     "mm": 25.4,
+     "label": "1 in",
+     "sources": []
+    },
+    {
+     "mm": 31.75,
+     "label": "1-1/4 in",
+     "sources": []
+    },
+    {
+     "mm": 38.1,
+     "label": "1-1/2 in",
+     "sources": []
+    }
+   ],
+   "length_default": 19.05,
+   "dims": {
+    "head_d": 6.9,
+    "head_h": 1.956,
+    "core_d": 2.4,
+    "pitch": 1.814
+   },
+   "mass_g_per_mm": 0.076,
+   "buy": "#6 x {label} flat head wood screw",
+   "tool": {
+    "name": "#2 Phillips screwdriver",
+    "d": 7,
+    "length": 100
+   },
+   "color": "#a8a29e",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 3.5,
+     "core_d": 2.4,
+     "head": "flat",
+     "head_d": 6.9,
+     "head_h": 1.956,
+     "key": 0,
+     "angle": 82,
+     "point": true
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3.9,
+     "note": "passes freely"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3.9,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip"
+    },
+    "pilot": {
+     "type": "blind",
+     "d": 2.6,
+     "extra": 1.0,
+     "min_engage": 8.75,
+     "note": "the screw cuts its own thread in PLA; into the user's wood it needs no hole"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 3.9,
+     "head_d": 7.3,
+     "angle": 82,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "pilot"
+   ]
+  },
+  {
+   "id": "wood6_pan",
+   "kind": "wood_screw",
+   "title": "#6 pan head wood screw",
+   "short": "#6 pan wood screw",
+   "standard": "ASME B18.6.1",
+   "size": "#6",
+   "d": 3.5,
+   "lengths": [
+    {
+     "mm": 12.7,
+     "label": "1/2 in",
+     "sources": []
+    },
+    {
+     "mm": 15.875,
+     "label": "5/8 in",
+     "sources": []
+    },
+    {
+     "mm": 19.05,
+     "label": "3/4 in",
+     "sources": []
+    },
+    {
+     "mm": 25.4,
+     "label": "1 in",
+     "sources": []
+    },
+    {
+     "mm": 31.75,
+     "label": "1-1/4 in",
+     "sources": []
+    },
+    {
+     "mm": 38.1,
+     "label": "1-1/2 in",
+     "sources": []
+    }
+   ],
+   "length_default": 19.05,
+   "dims": {
+    "head_d": 6.7,
+    "head_h": 2.4,
+    "core_d": 2.4,
+    "pitch": 1.814
+   },
+   "mass_g_per_mm": 0.076,
+   "buy": "#6 x {label} pan head wood screw",
+   "tool": {
+    "name": "#2 Phillips screwdriver",
+    "d": 7,
+    "length": 100
+   },
+   "color": "#a8a29e",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 3.5,
+     "core_d": 2.4,
+     "head": "pan",
+     "head_d": 6.7,
+     "head_h": 2.4,
+     "key": 0,
+     "angle": 82,
+     "point": true
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 3.9,
+     "note": "passes freely"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 3.9,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip"
+    },
+    "pilot": {
+     "type": "blind",
+     "d": 2.6,
+     "extra": 1.0,
+     "min_engage": 8.75,
+     "note": "the screw cuts its own thread in PLA; into the user's wood it needs no hole"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 3.9,
+     "head_d": 7.7,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "pilot"
+   ]
+  },
+  {
+   "id": "wood8_flat",
+   "kind": "wood_screw",
+   "title": "#8 flat head wood screw",
+   "short": "#8 flat wood screw",
+   "standard": "ASME B18.6.1",
+   "size": "#8",
+   "d": 4.2,
+   "lengths": [
+    {
+     "mm": 15.875,
+     "label": "5/8 in",
+     "sources": []
+    },
+    {
+     "mm": 19.05,
+     "label": "3/4 in",
+     "sources": []
+    },
+    {
+     "mm": 25.4,
+     "label": "1 in",
+     "sources": []
+    },
+    {
+     "mm": 31.75,
+     "label": "1-1/4 in",
+     "sources": []
+    },
+    {
+     "mm": 38.1,
+     "label": "1-1/2 in",
+     "sources": []
+    },
+    {
+     "mm": 50.8,
+     "label": "2 in",
+     "sources": []
+    }
+   ],
+   "length_default": 31.75,
+   "dims": {
+    "head_d": 8.2,
+    "head_h": 2.301,
+    "core_d": 2.9,
+    "pitch": 2.117
+   },
+   "mass_g_per_mm": 0.109,
+   "buy": "#8 x {label} flat head wood screw",
+   "tool": {
+    "name": "#2 Phillips screwdriver",
+    "d": 7,
+    "length": 100
+   },
+   "color": "#a8a29e",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 4.2,
+     "core_d": 2.9,
+     "head": "flat",
+     "head_d": 8.2,
+     "head_h": 2.301,
+     "key": 0,
+     "angle": 82,
+     "point": true
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 4.6,
+     "note": "passes freely"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 4.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip"
+    },
+    "pilot": {
+     "type": "blind",
+     "d": 3.2,
+     "extra": 1.0,
+     "min_engage": 10.5,
+     "note": "the screw cuts its own thread in PLA; into the user's wood it needs no hole"
+    },
+    "countersink": {
+     "type": "countersink",
+     "d": 4.6,
+     "head_d": 8.6,
+     "angle": 82,
+     "note": "head flush with the surface; anchor the screw at the surface"
+    }
+   },
+   "default_holes": [
+    "countersink",
+    "pilot"
+   ]
+  },
+  {
+   "id": "wood8_pan",
+   "kind": "wood_screw",
+   "title": "#8 pan head wood screw",
+   "short": "#8 pan wood screw",
+   "standard": "ASME B18.6.1",
+   "size": "#8",
+   "d": 4.2,
+   "lengths": [
+    {
+     "mm": 15.875,
+     "label": "5/8 in",
+     "sources": []
+    },
+    {
+     "mm": 19.05,
+     "label": "3/4 in",
+     "sources": []
+    },
+    {
+     "mm": 25.4,
+     "label": "1 in",
+     "sources": []
+    },
+    {
+     "mm": 31.75,
+     "label": "1-1/4 in",
+     "sources": []
+    },
+    {
+     "mm": 38.1,
+     "label": "1-1/2 in",
+     "sources": []
+    },
+    {
+     "mm": 50.8,
+     "label": "2 in",
+     "sources": []
+    }
+   ],
+   "length_default": 31.75,
+   "dims": {
+    "head_d": 8,
+    "head_h": 3,
+    "core_d": 2.9,
+    "pitch": 2.117
+   },
+   "mass_g_per_mm": 0.109,
+   "buy": "#8 x {label} pan head wood screw",
+   "tool": {
+    "name": "#2 Phillips screwdriver",
+    "d": 7,
+    "length": 100
+   },
+   "color": "#a8a29e",
+   "render": {
+    "module": "screw",
+    "params": {
+     "d": 4.2,
+     "core_d": 2.9,
+     "head": "pan",
+     "head_d": 8,
+     "head_h": 3,
+     "key": 0,
+     "angle": 82,
+     "point": true
+    }
+   },
+   "features": {
+    "clearance": {
+     "type": "through",
+     "d": 4.6,
+     "note": "passes freely"
+    },
+    "relief": {
+     "type": "blind",
+     "d": 4.6,
+     "extra": 1.0,
+     "note": "a clearance hole that stops 1 mm past the tip"
+    },
+    "pilot": {
+     "type": "blind",
+     "d": 3.2,
+     "extra": 1.0,
+     "min_engage": 10.5,
+     "note": "the screw cuts its own thread in PLA; into the user's wood it needs no hole"
+    },
+    "counterbore": {
+     "type": "counterbore",
+     "d": 4.6,
+     "head_d": 9,
+     "note": "head sits below the surface; anchor the screw at the counterbore floor"
+    }
+   },
+   "default_holes": [
+    "counterbore",
+    "pilot"
+   ]
+  },
+  {
+   "id": "m2_insert",
+   "kind": "insert",
+   "title": "M2 heat-set insert",
+   "short": "M2 insert",
+   "standard": "ruthex / CNC Kitchen",
+   "size": "M2",
+   "d": 2.0,
+   "dims": {
+    "hole_d": 3.2,
+    "length": 4.0,
+    "od": 3.8,
+    "pitch": 0.4
+   },
+   "mass_g": 0.279,
+   "buy": "M2 heat-set insert, 4 mm long, for a 3.2 mm hole (check the bag)",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 4.0,
+     "d": 2.0,
+     "od": 3.8,
+     "core_d": 1.6
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 3.2,
+     "depth": 5,
+     "note": "goes in from the top of the print with a soldering iron; 1 mm extra depth for melt; 1.6 mm wall around it"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m2_5_insert",
+   "kind": "insert",
+   "title": "M2.5 heat-set insert",
+   "short": "M2.5 insert",
+   "standard": "ruthex / CNC Kitchen",
+   "size": "M2.5",
+   "d": 2.5,
+   "dims": {
+    "hole_d": 3.6,
+    "length": 5.7,
+    "od": 4.2,
+    "pitch": 0.45
+   },
+   "mass_g": 0.433,
+   "buy": "M2.5 heat-set insert, 5.7 mm long, for a 3.6 mm hole (check the bag)",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 5.7,
+     "d": 2.5,
+     "od": 4.2,
+     "core_d": 2.0
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 3.6,
+     "depth": 6.7,
+     "note": "goes in from the top of the print with a soldering iron; 1 mm extra depth for melt; 1.6 mm wall around it"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m3_insert",
+   "kind": "insert",
+   "title": "M3 heat-set insert",
+   "short": "M3 insert",
+   "standard": "ruthex / CNC Kitchen",
+   "size": "M3",
+   "d": 3.0,
+   "dims": {
+    "hole_d": 4.0,
+    "length": 5.7,
+    "od": 4.6,
+    "pitch": 0.5
+   },
+   "mass_g": 0.463,
+   "buy": "M3 heat-set insert, 5.7 mm long, for a 4.0 mm hole (check the bag)",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 5.7,
+     "d": 3.0,
+     "od": 4.6,
+     "core_d": 2.4
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 4.0,
+     "depth": 6.7,
+     "note": "goes in from the top of the print with a soldering iron; 1 mm extra depth for melt; 1.6 mm wall around it"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": [
+    {
+     "vendor": "mcmaster",
+     "code": "94459A140",
+     "url": "https://www.mcmaster.com/94459A140/",
+     "pack": null,
+     "material": "brass",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m4_insert",
+   "kind": "insert",
+   "title": "M4 heat-set insert",
+   "short": "M4 insert",
+   "standard": "ruthex / CNC Kitchen",
+   "size": "M4",
+   "d": 4.0,
+   "dims": {
+    "hole_d": 5.6,
+    "length": 8.1,
+    "od": 6.2,
+    "pitch": 0.7
+   },
+   "mass_g": 1.213,
+   "buy": "M4 heat-set insert, 8.1 mm long, for a 5.6 mm hole (check the bag)",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 8.1,
+     "d": 4.0,
+     "od": 6.2,
+     "core_d": 3.2
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 5.6,
+     "depth": 9.1,
+     "note": "goes in from the top of the print with a soldering iron; 1 mm extra depth for melt; 1.6 mm wall around it"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m5_insert",
+   "kind": "insert",
+   "title": "M5 heat-set insert",
+   "short": "M5 insert",
+   "standard": "ruthex / CNC Kitchen",
+   "size": "M5",
+   "d": 5.0,
+   "dims": {
+    "hole_d": 6.4,
+    "length": 9.5,
+    "od": 7,
+    "pitch": 0.8
+   },
+   "mass_g": 1.522,
+   "buy": "M5 heat-set insert, 9.5 mm long, for a 6.4 mm hole (check the bag)",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 9.5,
+     "d": 5.0,
+     "od": 7,
+     "core_d": 4.1
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 6.4,
+     "depth": 10.5,
+     "note": "goes in from the top of the print with a soldering iron; 1 mm extra depth for melt; 1.6 mm wall around it"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m2_bambu_insert",
+   "kind": "insert",
+   "title": "M2 Bambu heat-set insert",
+   "short": "M2 Bambu insert",
+   "standard": "Bambu Lab Maker's Supply round threaded brass insert",
+   "size": "M2",
+   "d": 2.0,
+   "dims": {
+    "hole_d": 3.4,
+    "length": 4.0,
+    "od": 4.0,
+    "pitch": 0.4
+   },
+   "hole_tested": false,
+   "mass_g": 0.32,
+   "buy": "M2 heat-set insert, Bambu Lab AB009, 4 mm OD x 4 mm long",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 4.0,
+     "d": 2.0,
+     "od": 4.0,
+     "core_d": 1.6
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 3.4,
+     "depth": 5,
+     "note": "Bambu gives no hole size: 3.4 mm (OD - 0.6) is untested, so print a test coupon first; 1 mm extra depth for melt"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB009",
+     "title": "M2x3.5x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-threaded-brass-heat-insert-nut?id=42410687430792",
+     "pack": 20,
+     "price_usd": 1.49,
+     "material": "brass",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m2_5_bambu_insert",
+   "kind": "insert",
+   "title": "M2.5 Bambu heat-set insert",
+   "short": "M2.5 Bambu insert",
+   "standard": "Bambu Lab Maker's Supply round threaded brass insert",
+   "size": "M2.5",
+   "d": 2.5,
+   "dims": {
+    "hole_d": 3.4,
+    "length": 4.0,
+    "od": 4.0,
+    "pitch": 0.45
+   },
+   "hole_tested": false,
+   "mass_g": 0.26,
+   "buy": "M2.5 heat-set insert, Bambu Lab AB011, 4 mm OD x 4 mm long",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 4.0,
+     "d": 2.5,
+     "od": 4.0,
+     "core_d": 2.0
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 3.4,
+     "depth": 5,
+     "note": "Bambu gives no hole size: 3.4 mm (OD - 0.6) is untested, so print a test coupon first; 1 mm extra depth for melt"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB011",
+     "title": "M2.5x4x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-threaded-brass-heat-insert-nut?id=42410687496328",
+     "pack": 20,
+     "price_usd": 1.54,
+     "material": "brass",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m3_bambu_insert",
+   "kind": "insert",
+   "title": "M3 Bambu heat-set insert",
+   "short": "M3 Bambu insert",
+   "standard": "Bambu Lab Maker's Supply round threaded brass insert",
+   "size": "M3",
+   "d": 3.0,
+   "dims": {
+    "hole_d": 4.4,
+    "length": 4.0,
+    "od": 5.0,
+    "pitch": 0.5
+   },
+   "hole_tested": false,
+   "mass_g": 0.427,
+   "buy": "M3 heat-set insert, Bambu Lab AB012, 5 mm OD x 4 mm long",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 4.0,
+     "d": 3.0,
+     "od": 5.0,
+     "core_d": 2.4
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 4.4,
+     "depth": 5,
+     "note": "Bambu gives no hole size: 4.4 mm (OD - 0.6) is untested, so print a test coupon first; 1 mm extra depth for melt"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB012",
+     "title": "M3x5x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-threaded-brass-heat-insert-nut?id=42410687529096",
+     "pack": 20,
+     "price_usd": 1.56,
+     "material": "brass",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m4_bambu_insert",
+   "kind": "insert",
+   "title": "M4 Bambu heat-set insert",
+   "short": "M4 Bambu insert",
+   "standard": "Bambu Lab Maker's Supply round threaded brass insert",
+   "size": "M4",
+   "d": 4.0,
+   "dims": {
+    "hole_d": 5.4,
+    "length": 6.0,
+    "od": 6.0,
+    "pitch": 0.7
+   },
+   "hole_tested": false,
+   "mass_g": 0.801,
+   "buy": "M4 heat-set insert, Bambu Lab AB016, 6 mm OD x 6 mm long",
+   "tool": {
+    "name": "soldering iron with an insert tip",
+    "d": 12,
+    "length": 120
+   },
+   "install": "Soldering iron at about 220 \u00b0C for PLA; press it in square and flush, let it cool for a minute.",
+   "color": "#c8a24a",
+   "render": {
+    "module": "insert",
+    "params": {
+     "length": 6.0,
+     "d": 4.0,
+     "od": 6.0,
+     "core_d": 3.2
+    }
+   },
+   "features": {
+    "insert": {
+     "type": "insert",
+     "d": 5.4,
+     "depth": 7,
+     "note": "Bambu gives no hole size: 5.4 mm (OD - 0.6) is untested, so print a test coupon first; 1 mm extra depth for melt"
+    }
+   },
+   "default_holes": [
+    "insert"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB016",
+     "title": "M4x6x6 Round Threaded Brass Heat-Insert Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-threaded-brass-heat-insert-nut?id=42410687561864",
+     "pack": 20,
+     "price_usd": 1.58,
+     "material": "brass",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m2_nut",
+   "kind": "nut",
+   "title": "M2 hex nut",
+   "short": "M2 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M2",
+   "d": 2.0,
+   "dims": {
+    "s": 4.0,
+    "m": 1.6,
+    "pitch": 0.4,
+    "core_d": 1.6
+   },
+   "mass_g": 0.135,
+   "buy": "M2 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 2.0,
+     "s": 4.0,
+     "m": 1.6
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 4.3,
+     "h": 1.9,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 4.3,
+     "h": 1.9,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB003",
+     "title": "M2 Carbon Steel Hex Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/hex-nut?id=42410683957384",
+     "pack": 20,
+     "price_usd": 1.08,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless"
+    }
+   ]
+  },
+  {
+   "id": "m2_washer",
+   "kind": "washer",
+   "title": "M2 washer",
+   "short": "M2 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M2",
+   "d": 2.0,
+   "dims": {
+    "id": 2.2,
+    "od": 5.0,
+    "t": 0.3
+   },
+   "mass_g": 0.037,
+   "buy": "M2 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 2.2,
+     "od": 5.0,
+     "t": 0.3
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 5.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AC002",
+     "title": "M2x5x0.5 Carbon Steel Flat Washer (100PCS)",
+     "url": "https://us.store.bambulab.com/products/m2-m3-carbon-steel-flat-washer?id=42379106648200",
+     "pack": 100,
+     "price_usd": 1.61,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless"
+    }
+   ]
+  },
+  {
+   "id": "m2_5_nut",
+   "kind": "nut",
+   "title": "M2.5 hex nut",
+   "short": "M2.5 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M2.5",
+   "d": 2.5,
+   "dims": {
+    "s": 5.0,
+    "m": 2.0,
+    "pitch": 0.45,
+    "core_d": 2.0
+   },
+   "mass_g": 0.263,
+   "buy": "M2.5 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 2.5,
+     "s": 5.0,
+     "m": 2.0
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 5.3,
+     "h": 2.3,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 5.3,
+     "h": 2.3,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB001",
+     "title": "M2.5 Stainless Steel Hex Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/m2-5-stainless-steel-hex-nut?id=42102811590792",
+     "pack": 20,
+     "price_usd": 1.64,
+     "material": "stainless steel",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "m2_5_washer",
+   "kind": "washer",
+   "title": "M2.5 washer",
+   "short": "M2.5 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M2.5",
+   "d": 2.5,
+   "dims": {
+    "id": 2.7,
+    "od": 6.0,
+    "t": 0.5
+   },
+   "mass_g": 0.089,
+   "buy": "M2.5 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 2.7,
+     "od": 6.0,
+     "t": 0.5
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 6.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AC001",
+     "title": "M2.5x5x0.5 Stainless Steel Flat Washer (100PCS)",
+     "url": "https://us.store.bambulab.com/products/m2-5-stainless-steel-flat-washer?id=42102888923272",
+     "pack": 100,
+     "price_usd": 2.74,
+     "material": "stainless steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "5 mm across, not 6"
+    }
+   ]
+  },
+  {
+   "id": "m3_nut",
+   "kind": "nut",
+   "title": "M3 hex nut",
+   "short": "M3 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M3",
+   "d": 3.0,
+   "dims": {
+    "s": 5.5,
+    "m": 2.4,
+    "pitch": 0.5,
+    "core_d": 2.4
+   },
+   "mass_g": 0.36,
+   "buy": "M3 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 3.0,
+     "s": 5.5,
+     "m": 2.4
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 5.8,
+     "h": 2.7,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 5.8,
+     "h": 2.7,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB005",
+     "title": "M3 Carbon Steel Hex Nut (20PCS)",
+     "url": "https://us.store.bambulab.com/products/hex-nut?id=42410684022920",
+     "pack": 20,
+     "price_usd": 1.1,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless"
+    }
+   ]
+  },
+  {
+   "id": "m3_washer",
+   "kind": "washer",
+   "title": "M3 washer",
+   "short": "M3 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M3",
+   "d": 3.0,
+   "dims": {
+    "id": 3.2,
+    "od": 7.0,
+    "t": 0.5
+   },
+   "mass_g": 0.119,
+   "buy": "M3 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 3.2,
+     "od": 7.0,
+     "t": 0.5
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 7.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AC004",
+     "title": "M3x6x0.5 Carbon Steel Flat Washer (100PCS)",
+     "url": "https://us.store.bambulab.com/products/m2-m3-carbon-steel-flat-washer?id=42379106713736",
+     "pack": 100,
+     "price_usd": 1.65,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless; 6 mm across, not 7"
+    }
+   ]
+  },
+  {
+   "id": "m4_nut",
+   "kind": "nut",
+   "title": "M4 hex nut",
+   "short": "M4 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M4",
+   "d": 4.0,
+   "dims": {
+    "s": 7.0,
+    "m": 3.2,
+    "pitch": 0.7,
+    "core_d": 3.2
+   },
+   "mass_g": 0.75,
+   "buy": "M4 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 4.0,
+     "s": 7.0,
+     "m": 3.2
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 7.3,
+     "h": 3.5,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 7.3,
+     "h": 3.5,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AB028",
+     "title": "M4 Carbon Steel Hex Nut (10PCS)",
+     "url": "https://us.store.bambulab.com/products/hex-nut?id=571552032283873282",
+     "pack": 10,
+     "price_usd": 1.36,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless"
+    }
+   ]
+  },
+  {
+   "id": "m4_washer",
+   "kind": "washer",
+   "title": "M4 washer",
+   "short": "M4 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M4",
+   "d": 4.0,
+   "dims": {
+    "id": 4.3,
+    "od": 9.0,
+    "t": 0.8
+   },
+   "mass_g": 0.308,
+   "buy": "M4 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 4.3,
+     "od": 9.0,
+     "t": 0.8
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 9.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": []
+  },
+  {
+   "id": "m5_nut",
+   "kind": "nut",
+   "title": "M5 hex nut",
+   "short": "M5 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M5",
+   "d": 5.0,
+   "dims": {
+    "s": 8.0,
+    "m": 4.7,
+    "pitch": 0.8,
+    "core_d": 4.1
+   },
+   "mass_g": 1.32,
+   "buy": "M5 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 5.0,
+     "s": 8.0,
+     "m": 4.7
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 8.3,
+     "h": 5.0,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 8.3,
+     "h": 5.0,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m5_washer",
+   "kind": "washer",
+   "title": "M5 washer",
+   "short": "M5 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M5",
+   "d": 5.0,
+   "dims": {
+    "id": 5.3,
+    "od": 10.0,
+    "t": 1.0
+   },
+   "mass_g": 0.443,
+   "buy": "M5 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 5.3,
+     "od": 10.0,
+     "t": 1.0
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 10.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": []
+  },
+  {
+   "id": "m6_nut",
+   "kind": "nut",
+   "title": "M6 hex nut",
+   "short": "M6 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M6",
+   "d": 6.0,
+   "dims": {
+    "s": 10.0,
+    "m": 5.2,
+    "pitch": 1.0,
+    "core_d": 4.9
+   },
+   "mass_g": 2.381,
+   "buy": "M6 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 6.0,
+     "s": 10.0,
+     "m": 5.2
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 10.3,
+     "h": 5.5,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 10.3,
+     "h": 5.5,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m6_washer",
+   "kind": "washer",
+   "title": "M6 washer",
+   "short": "M6 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M6",
+   "d": 6.0,
+   "dims": {
+    "id": 6.4,
+    "od": 12.0,
+    "t": 1.6
+   },
+   "mass_g": 1.016,
+   "buy": "M6 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 6.4,
+     "od": 12.0,
+     "t": 1.6
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 12.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "AC005",
+     "title": "M6x12x1.6 Carbon Steel Flat Washer (10PCS)",
+     "url": "https://us.store.bambulab.com/products/m2-m3-carbon-steel-flat-washer?id=43158242459784",
+     "pack": 10,
+     "price_usd": 1.31,
+     "material": "carbon steel",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "carbon steel, not A2 stainless"
+    }
+   ]
+  },
+  {
+   "id": "m8_nut",
+   "kind": "nut",
+   "title": "M8 hex nut",
+   "short": "M8 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M8",
+   "d": 8.0,
+   "dims": {
+    "s": 13.0,
+    "m": 6.8,
+    "pitch": 1.25,
+    "core_d": 6.5
+   },
+   "mass_g": 5.129,
+   "buy": "M8 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 8.0,
+     "s": 13.0,
+     "m": 6.8
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 13.3,
+     "h": 7.1,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 13.3,
+     "h": 7.1,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m8_washer",
+   "kind": "washer",
+   "title": "M8 washer",
+   "short": "M8 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M8",
+   "d": 8.0,
+   "dims": {
+    "id": 8.4,
+    "od": 16.0,
+    "t": 1.6
+   },
+   "mass_g": 1.829,
+   "buy": "M8 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 8.4,
+     "od": 16.0,
+     "t": 1.6
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 16.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": []
+  },
+  {
+   "id": "m10_nut",
+   "kind": "nut",
+   "title": "M10 hex nut",
+   "short": "M10 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M10",
+   "d": 10.0,
+   "dims": {
+    "s": 16.0,
+    "m": 8.4,
+    "pitch": 1.5,
+    "core_d": 8.2
+   },
+   "mass_g": 9.44,
+   "buy": "M10 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 10.0,
+     "s": 16.0,
+     "m": 8.4
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 16.3,
+     "h": 8.7,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 16.3,
+     "h": 8.7,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m10_washer",
+   "kind": "washer",
+   "title": "M10 washer",
+   "short": "M10 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M10",
+   "d": 10.0,
+   "dims": {
+    "id": 10.5,
+    "od": 20.0,
+    "t": 2.0
+   },
+   "mass_g": 3.573,
+   "buy": "M10 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 10.5,
+     "od": 20.0,
+     "t": 2.0
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 20.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": []
+  },
+  {
+   "id": "m12_nut",
+   "kind": "nut",
+   "title": "M12 hex nut",
+   "short": "M12 nut",
+   "standard": "ISO 4032 / DIN 934",
+   "size": "M12",
+   "d": 12.0,
+   "dims": {
+    "s": 18.0,
+    "m": 10.8,
+    "pitch": 1.75,
+    "core_d": 9.9
+   },
+   "mass_g": 14.2,
+   "buy": "M12 hex nut, ISO 4032 / DIN 934, A2 stainless",
+   "tool": null,
+   "install": "Drop it in its trap; pull it home by tightening the screw.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "nut",
+    "params": {
+     "d": 12.0,
+     "s": 18.0,
+     "m": 10.8
+    }
+   },
+   "features": {
+    "trap": {
+     "type": "trap",
+     "s": 18.3,
+     "h": 11.1,
+     "note": "hex pocket open on the far side; the nut bears on its roof"
+    },
+    "slot": {
+     "type": "slot",
+     "s": 18.3,
+     "h": 11.1,
+     "note": "the nut slides in from the side (+X of the nut's frame)"
+    }
+   },
+   "default_holes": [
+    "trap"
+   ],
+   "sources": []
+  },
+  {
+   "id": "m12_washer",
+   "kind": "washer",
+   "title": "M12 washer",
+   "short": "M12 washer",
+   "standard": "ISO 7089 / DIN 125",
+   "size": "M12",
+   "d": 12.0,
+   "dims": {
+    "id": 13.0,
+    "od": 24.0,
+    "t": 2.5
+   },
+   "mass_g": 6.273,
+   "buy": "M12 flat washer, ISO 7089 / DIN 125, A2 stainless",
+   "tool": null,
+   "color": "#cbd5e1",
+   "render": {
+    "module": "washer",
+    "params": {
+     "id": 13.0,
+     "od": 24.0,
+     "t": 2.5
+    }
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": 24.4,
+     "depth": 0,
+     "note": "a seat for the washer, flush with its face"
+    }
+   },
+   "default_holes": [],
+   "sources": []
+  },
+  {
+   "id": "magnet_6x2",
+   "kind": "magnet",
+   "title": "6 x 2 mm disc magnet",
+   "short": "6x2 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "6x2",
+   "d": 6,
+   "dims": {
+    "d": 6,
+    "t": 2,
+    "cover": 0.6
+   },
+   "pull_n": 6,
+   "mass_g": 0.424,
+   "buy": "6 x 2 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 6,
+     "t": 2
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 6.2,
+     "depth": 2.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 6.05,
+     "depth": 2.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 6.3,
+     "depth": 2.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA004",
+     "title": "D6x2 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42424856379528",
+     "pack": 20,
+     "price_usd": 2.29,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "magnet_6x3",
+   "kind": "magnet",
+   "title": "6 x 3 mm disc magnet",
+   "short": "6x3 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "6x3",
+   "d": 6,
+   "dims": {
+    "d": 6,
+    "t": 3,
+    "cover": 0.6
+   },
+   "pull_n": 8,
+   "mass_g": 0.636,
+   "buy": "6 x 3 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 6,
+     "t": 3
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 6.2,
+     "depth": 3.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 6.05,
+     "depth": 3.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 6.3,
+     "depth": 3.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA007",
+     "title": "D6x3 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42424856412296",
+     "pack": 20,
+     "price_usd": 2.57,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "magnet_8x3",
+   "kind": "magnet",
+   "title": "8 x 3 mm disc magnet",
+   "short": "8x3 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "8x3",
+   "d": 8,
+   "dims": {
+    "d": 8,
+    "t": 3,
+    "cover": 0.6
+   },
+   "pull_n": 12,
+   "mass_g": 1.131,
+   "buy": "8 x 3 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 8,
+     "t": 3
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 8.2,
+     "depth": 3.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 8.05,
+     "depth": 3.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 8.3,
+     "depth": 3.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA008",
+     "title": "D8x3 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42424856510600",
+     "pack": 20,
+     "price_usd": 2.92,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "magnet_10x2",
+   "kind": "magnet",
+   "title": "10 x 2 mm disc magnet",
+   "short": "10x2 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "10x2",
+   "d": 10,
+   "dims": {
+    "d": 10,
+    "t": 2,
+    "cover": 0.6
+   },
+   "pull_n": 13,
+   "mass_g": 1.178,
+   "buy": "10 x 2 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 10,
+     "t": 2
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 10.2,
+     "depth": 2.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 10.05,
+     "depth": 2.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 10.3,
+     "depth": 2.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA016",
+     "title": "D10x2 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42844510027912",
+     "pack": 20,
+     "price_usd": 3.29,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03",
+     "in_stock": false
+    }
+   ]
+  },
+  {
+   "id": "magnet_10x3",
+   "kind": "magnet",
+   "title": "10 x 3 mm disc magnet",
+   "short": "10x3 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "10x3",
+   "d": 10,
+   "dims": {
+    "d": 10,
+    "t": 3,
+    "cover": 0.6
+   },
+   "pull_n": 19,
+   "mass_g": 1.767,
+   "buy": "10 x 3 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 10,
+     "t": 3
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 10.2,
+     "depth": 3.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 10.05,
+     "depth": 3.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 10.3,
+     "depth": 3.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA009",
+     "title": "D10x3 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42424856543368",
+     "pack": 20,
+     "price_usd": 3.84,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03",
+     "in_stock": false
+    }
+   ]
+  },
+  {
+   "id": "magnet_12x3",
+   "kind": "magnet",
+   "title": "12 x 3 mm disc magnet",
+   "short": "12x3 magnet",
+   "standard": "N35 neodymium, axially magnetized",
+   "size": "12x3",
+   "d": 12,
+   "dims": {
+    "d": 12,
+    "t": 3,
+    "cover": 0.6
+   },
+   "pull_n": 25,
+   "mass_g": 2.545,
+   "buy": "12 x 3 mm neodymium disc magnet, N35, axially magnetized",
+   "tool": null,
+   "install": "Mark the face that attracts its partner before you glue or press it; two that attract go in with opposite faces up.",
+   "color": "#6b7280",
+   "render": {
+    "module": "magnet",
+    "params": {
+     "d": 12,
+     "t": 3
+    }
+   },
+   "features": {
+    "glue": {
+     "type": "pocket",
+     "d": 12.2,
+     "depth": 3.2,
+     "note": "glued in with a drop of CA"
+    },
+    "press": {
+     "type": "pocket",
+     "d": 12.05,
+     "depth": 3.1,
+     "note": "pressed in; holds without glue in PLA"
+    },
+    "captive": {
+     "type": "captive",
+     "d": 12.3,
+     "depth": 3.2,
+     "note": "sealed in by printing over it: place the magnet's face 0.6 mm below the surface; the export pauses the print above its pocket"
+    }
+   },
+   "default_holes": [
+    "glue"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "CA010",
+     "title": "D12x3 mm Round Magnet (20PCS)",
+     "url": "https://us.store.bambulab.com/products/round-magnet?id=42424856576136",
+     "pack": 20,
+     "price_usd": 3.99,
+     "material": "N35 neodymium",
+     "fit": "exact",
+     "checked": "2026-10-03"
+    }
+   ]
+  },
+  {
+   "id": "bearing_608",
+   "kind": "bearing",
+   "title": "608 ball bearing",
+   "short": "608 bearing",
+   "standard": "ISO 15 deep groove ball bearing",
+   "size": "608",
+   "d": 22,
+   "dims": {
+    "od": 22,
+    "id": 8,
+    "w": 7
+   },
+   "mass_g": 10.876,
+   "buy": "608-2RS ball bearing, 8 x 22 x 7 mm",
+   "tool": null,
+   "install": "Press it in square with a flat block, not by the inner ring.",
+   "color": "#94a3b8",
+   "render": {
+    "module": "bearing",
+    "params": {
+     "od": 22,
+     "id": 8,
+     "w": 7
+    }
+   },
+   "features": {
+    "press": {
+     "type": "pocket",
+     "d": 22.1,
+     "depth": 0,
+     "note": "housing press fit; the bearing seats on the pocket floor"
+    },
+    "slip": {
+     "type": "pocket",
+     "d": 22.25,
+     "depth": 0,
+     "note": "slip fit: drops in, held by a shoulder or cap"
+    }
+   },
+   "default_holes": [
+    "press"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "EA027",
+     "title": "608ZZ (2PCS)",
+     "url": "https://us.store.bambulab.com/products/micro-steel-deep-groove-ball-bearings?id=42504745025672",
+     "pack": 2,
+     "price_usd": 1.8,
+     "material": "steel, ZZ metal shields",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "ZZ metal shields, not 2RS rubber seals"
+    }
+   ]
+  },
+  {
+   "id": "bearing_625",
+   "kind": "bearing",
+   "title": "625 ball bearing",
+   "short": "625 bearing",
+   "standard": "ISO 15 deep groove ball bearing",
+   "size": "625",
+   "d": 16,
+   "dims": {
+    "od": 16,
+    "id": 5,
+    "w": 5
+   },
+   "mass_g": 4.273,
+   "buy": "625-2RS ball bearing, 5 x 16 x 5 mm",
+   "tool": null,
+   "install": "Press it in square with a flat block, not by the inner ring.",
+   "color": "#94a3b8",
+   "render": {
+    "module": "bearing",
+    "params": {
+     "od": 16,
+     "id": 5,
+     "w": 5
+    }
+   },
+   "features": {
+    "press": {
+     "type": "pocket",
+     "d": 16.1,
+     "depth": 0,
+     "note": "housing press fit; the bearing seats on the pocket floor"
+    },
+    "slip": {
+     "type": "pocket",
+     "d": 16.25,
+     "depth": 0,
+     "note": "slip fit: drops in, held by a shoulder or cap"
+    }
+   },
+   "default_holes": [
+    "press"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "EA016",
+     "title": "625ZZ (4PCS)",
+     "url": "https://us.store.bambulab.com/products/micro-steel-deep-groove-ball-bearings?id=42504744665224",
+     "pack": 4,
+     "price_usd": 2.37,
+     "material": "steel, ZZ metal shields",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "ZZ metal shields, not 2RS rubber seals"
+    }
+   ]
+  },
+  {
+   "id": "bearing_623",
+   "kind": "bearing",
+   "title": "623 ball bearing",
+   "short": "623 bearing",
+   "standard": "ISO 15 deep groove ball bearing",
+   "size": "623",
+   "d": 10,
+   "dims": {
+    "od": 10,
+    "id": 3,
+    "w": 4
+   },
+   "mass_g": 1.347,
+   "buy": "623-2RS ball bearing, 3 x 10 x 4 mm",
+   "tool": null,
+   "install": "Press it in square with a flat block, not by the inner ring.",
+   "color": "#94a3b8",
+   "render": {
+    "module": "bearing",
+    "params": {
+     "od": 10,
+     "id": 3,
+     "w": 4
+    }
+   },
+   "features": {
+    "press": {
+     "type": "pocket",
+     "d": 10.1,
+     "depth": 0,
+     "note": "housing press fit; the bearing seats on the pocket floor"
+    },
+    "slip": {
+     "type": "pocket",
+     "d": 10.25,
+     "depth": 0,
+     "note": "slip fit: drops in, held by a shoulder or cap"
+    }
+   },
+   "default_holes": [
+    "press"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "EA008",
+     "title": "623ZZ (6PCS)",
+     "url": "https://us.store.bambulab.com/products/micro-steel-deep-groove-ball-bearings?id=42504744403080",
+     "pack": 6,
+     "price_usd": 2.73,
+     "material": "steel, ZZ metal shields",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "ZZ metal shields, not 2RS rubber seals"
+    }
+   ]
+  },
+  {
+   "id": "bearing_688",
+   "kind": "bearing",
+   "title": "688 ball bearing",
+   "short": "688 bearing",
+   "standard": "ISO 15 deep groove ball bearing",
+   "size": "688",
+   "d": 16,
+   "dims": {
+    "od": 16,
+    "id": 8,
+    "w": 5
+   },
+   "mass_g": 3.551,
+   "buy": "688-2RS ball bearing, 8 x 16 x 5 mm",
+   "tool": null,
+   "install": "Press it in square with a flat block, not by the inner ring.",
+   "color": "#94a3b8",
+   "render": {
+    "module": "bearing",
+    "params": {
+     "od": 16,
+     "id": 8,
+     "w": 5
+    }
+   },
+   "features": {
+    "press": {
+     "type": "pocket",
+     "d": 16.1,
+     "depth": 0,
+     "note": "housing press fit; the bearing seats on the pocket floor"
+    },
+    "slip": {
+     "type": "pocket",
+     "d": 16.25,
+     "depth": 0,
+     "note": "slip fit: drops in, held by a shoulder or cap"
+    }
+   },
+   "default_holes": [
+    "press"
+   ],
+   "sources": [
+    {
+     "vendor": "bambu",
+     "code": "EA026",
+     "title": "688ZZ (4PCS)",
+     "url": "https://us.store.bambulab.com/products/micro-steel-deep-groove-ball-bearings?id=42504744992904",
+     "pack": 4,
+     "price_usd": 2.19,
+     "material": "steel, ZZ metal shields",
+     "fit": "close",
+     "checked": "2026-10-03",
+     "differs": "ZZ metal shields, not 2RS rubber seals"
+    }
+   ]
+  },
+  {
+   "id": "dowel_3",
+   "kind": "pin",
+   "title": "3 mm dowel pin",
+   "short": "3 mm dowel",
+   "standard": "ISO 8734 hardened",
+   "size": "3 mm",
+   "d": 3,
+   "lengths": [
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA017",
+       "title": "3x8 mm Stainless Steel Dowel Pins (20PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435747976",
+       "pack": 20,
+       "price_usd": 1.43,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA038",
+       "title": "3x10 mm Stainless Steel Dowel Pins (20PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435780744",
+       "pack": 20,
+       "price_usd": 1.43,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA018",
+       "title": "3x12 mm Stainless Steel Dowel Pins (20PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435813512",
+       "pack": 20,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA019",
+       "title": "3x16 mm Stainless Steel Dowel Pins (20PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435846280",
+       "pack": 20,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA020",
+       "title": "3x20 mm Stainless Steel Dowel Pins (20PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435879048",
+       "pack": 20,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA021",
+       "title": "3x25 mm Stainless Steel Dowel Pins (10PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435911816",
+       "pack": 10,
+       "price_usd": 1.43,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA022",
+       "title": "3x30 mm Stainless Steel Dowel Pins (10PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394435944584",
+       "pack": 10,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA024",
+       "title": "3x40 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d3-stainless-steel-dowel-pin?id=42394436010120",
+       "pack": 5,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    }
+   ],
+   "length_default": 12,
+   "dims": {
+    "d": 3
+   },
+   "mass_g_per_mm": 0.055,
+   "buy": "3 x {label} dowel pin, ISO 8734, hardened steel",
+   "tool": null,
+   "install": "Press it in with a vise or a mallet; it seats halfway.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "pin",
+    "params": {
+     "d": 3
+    }
+   },
+   "features": {
+    "press": {
+     "type": "bore",
+     "d": 3.05,
+     "extra": 0.5,
+     "note": "press fit: the pin stays in this part"
+    },
+    "slip": {
+     "type": "bore",
+     "d": 3.25,
+     "extra": 0.5,
+     "note": "slip fit: the part slides or turns on the pin"
+    }
+   },
+   "default_holes": [
+    "press",
+    "slip"
+   ]
+  },
+  {
+   "id": "dowel_4",
+   "kind": "pin",
+   "title": "4 mm dowel pin",
+   "short": "4 mm dowel",
+   "standard": "ISO 8734 hardened",
+   "size": "4 mm",
+   "d": 4,
+   "lengths": [
+    {
+     "mm": 8,
+     "label": "8 mm",
+     "sources": []
+    },
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 16,
+   "dims": {
+    "d": 4
+   },
+   "mass_g_per_mm": 0.099,
+   "buy": "4 x {label} dowel pin, ISO 8734, hardened steel",
+   "tool": null,
+   "install": "Press it in with a vise or a mallet; it seats halfway.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "pin",
+    "params": {
+     "d": 4
+    }
+   },
+   "features": {
+    "press": {
+     "type": "bore",
+     "d": 4.05,
+     "extra": 0.5,
+     "note": "press fit: the pin stays in this part"
+    },
+    "slip": {
+     "type": "bore",
+     "d": 4.25,
+     "extra": 0.5,
+     "note": "slip fit: the part slides or turns on the pin"
+    }
+   },
+   "default_holes": [
+    "press",
+    "slip"
+   ]
+  },
+  {
+   "id": "dowel_5",
+   "kind": "pin",
+   "title": "5 mm dowel pin",
+   "short": "5 mm dowel",
+   "standard": "ISO 8734 hardened",
+   "size": "5 mm",
+   "d": 5,
+   "lengths": [
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA028",
+       "title": "5x10 mm Stainless Steel Dowel Pins (10PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439024776",
+       "pack": 10,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA029",
+       "title": "5x12 mm Stainless Steel Dowel Pins (10PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439057544",
+       "pack": 10,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA030",
+       "title": "5x16 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439090312",
+       "pack": 5,
+       "price_usd": 1.43,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA031",
+       "title": "5x20 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439123080",
+       "pack": 5,
+       "price_usd": 1.43,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA032",
+       "title": "5x25 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439155848",
+       "pack": 5,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA033",
+       "title": "5x30 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439188616",
+       "pack": 5,
+       "price_usd": 1.54,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": [
+      {
+       "vendor": "bambu",
+       "code": "DA035",
+       "title": "5x40 mm Stainless Steel Dowel Pins (5PCS)",
+       "url": "https://us.store.bambulab.com/products/d5-stainless-steel-dowel-pin?id=42394439254152",
+       "pack": 5,
+       "price_usd": 1.65,
+       "material": "stainless steel",
+       "fit": "close",
+       "checked": "2026-10-03",
+       "differs": "stainless steel, not hardened steel"
+      }
+     ]
+    }
+   ],
+   "length_default": 20,
+   "dims": {
+    "d": 5
+   },
+   "mass_g_per_mm": 0.154,
+   "buy": "5 x {label} dowel pin, ISO 8734, hardened steel",
+   "tool": null,
+   "install": "Press it in with a vise or a mallet; it seats halfway.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "pin",
+    "params": {
+     "d": 5
+    }
+   },
+   "features": {
+    "press": {
+     "type": "bore",
+     "d": 5.05,
+     "extra": 0.5,
+     "note": "press fit: the pin stays in this part"
+    },
+    "slip": {
+     "type": "bore",
+     "d": 5.25,
+     "extra": 0.5,
+     "note": "slip fit: the part slides or turns on the pin"
+    }
+   },
+   "default_holes": [
+    "press",
+    "slip"
+   ]
+  },
+  {
+   "id": "dowel_6",
+   "kind": "pin",
+   "title": "6 mm dowel pin",
+   "short": "6 mm dowel",
+   "standard": "ISO 8734 hardened",
+   "size": "6 mm",
+   "d": 6,
+   "lengths": [
+    {
+     "mm": 12,
+     "label": "12 mm",
+     "sources": []
+    },
+    {
+     "mm": 16,
+     "label": "16 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 16,
+   "dims": {
+    "d": 6
+   },
+   "mass_g_per_mm": 0.222,
+   "buy": "6 x {label} dowel pin, ISO 8734, hardened steel",
+   "tool": null,
+   "install": "Press it in with a vise or a mallet; it seats halfway.",
+   "color": "#cbd5e1",
+   "render": {
+    "module": "pin",
+    "params": {
+     "d": 6
+    }
+   },
+   "features": {
+    "press": {
+     "type": "bore",
+     "d": 6.05,
+     "extra": 0.5,
+     "note": "press fit: the pin stays in this part"
+    },
+    "slip": {
+     "type": "bore",
+     "d": 6.25,
+     "extra": 0.5,
+     "note": "slip fit: the part slides or turns on the pin"
+    }
+   },
+   "default_holes": [
+    "press",
+    "slip"
+   ]
+  },
+  {
+   "id": "filament_pin",
+   "kind": "pin",
+   "title": "1.75 mm filament pin",
+   "short": "filament pin",
+   "standard": "a length of 1.75 mm filament",
+   "size": "1.75 mm",
+   "d": 1.75,
+   "lengths": [
+    {
+     "mm": 10,
+     "label": "10 mm",
+     "sources": []
+    },
+    {
+     "mm": 15,
+     "label": "15 mm",
+     "sources": []
+    },
+    {
+     "mm": 20,
+     "label": "20 mm",
+     "sources": []
+    },
+    {
+     "mm": 25,
+     "label": "25 mm",
+     "sources": []
+    },
+    {
+     "mm": 30,
+     "label": "30 mm",
+     "sources": []
+    },
+    {
+     "mm": 40,
+     "label": "40 mm",
+     "sources": []
+    },
+    {
+     "mm": 50,
+     "label": "50 mm",
+     "sources": []
+    },
+    {
+     "mm": 60,
+     "label": "60 mm",
+     "sources": []
+    }
+   ],
+   "length_default": 20,
+   "dims": {
+    "d": 1.75
+   },
+   "mass_g_per_mm": 0.003,
+   "buy": "1.75 mm filament, cut to {label} (costs nothing)",
+   "tool": null,
+   "install": "Cut it square, push it through, and melt or bend the ends so it can't walk out.",
+   "color": "#e5e7eb",
+   "render": {
+    "module": "pin",
+    "params": {
+     "d": 1.75
+    }
+   },
+   "features": {
+    "press": {
+     "type": "bore",
+     "d": 1.8,
+     "extra": 0.5,
+     "note": "tight: the pin stays put"
+    },
+    "free": {
+     "type": "bore",
+     "d": 2.0,
+     "extra": 0.5,
+     "note": "the part turns on the pin: a hinge"
+    }
+   },
+   "default_holes": [
+    "press",
+    "free"
+   ]
+  },
+  {
+   "id": "spring_compression",
+   "kind": "spring",
+   "title": "compression spring",
+   "short": "spring",
+   "standard": "music wire, closed and ground ends",
+   "size": null,
+   "d": null,
+   "params": {
+    "od": {
+     "default": 6,
+     "description": "outside diameter, mm"
+    },
+    "wire": {
+     "default": 0.6,
+     "description": "wire diameter, mm"
+    },
+    "free_length": {
+     "default": 15,
+     "description": "length unloaded, mm"
+    },
+    "coils": {
+     "default": 6,
+     "description": "active coils"
+    }
+   },
+   "dims": {},
+   "mass_g": 0.5,
+   "buy": "compression spring, {od} mm OD x {wire} mm wire x {free_length} mm free length, about {coils} active coils",
+   "tool": null,
+   "color": "#9ca3af",
+   "render": {
+    "module": "spring",
+    "params": {}
+   },
+   "features": {
+    "pocket": {
+     "type": "pocket",
+     "d": {
+      "param": "od",
+      "add": 0.6
+     },
+     "depth": 0,
+     "note": "the spring's seat and guide bore; the spring stands on its floor"
+    }
+   },
+   "default_holes": [
+    "pocket"
+   ],
+   "sources": []
+  }
+ ]
+}

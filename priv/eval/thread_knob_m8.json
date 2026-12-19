@@ -1,0 +1,39 @@
+{
+  "name": "thread_knob_m8",
+  "title": "An M8 thread in a scanned knob",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "knob",
+          "name": "Knob",
+          "role": "part",
+          "source": {"type": "mesh", "file": "knob_scan.stl"},
+          "color": "#f59e0b"
+        }
+      ]
+    },
+    "files": {"knob_scan.stl": "priv/eval/files/knob_scan.stl"}
+  },
+  "turns": [
+    "This is a scan of a knob. Add an M8 thread up through the middle from the bottom, so it screws onto an M8 bolt."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "through|blind|depth|deep|how far", "reply": "Blind, as deep as the knob allows."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 4,
+  "expect": {
+    "parts": {"min": 1},
+    "plugin_ran": [{"plugin": "thread", "object": "knob", "params": {"size": "M8", "kind": "internal"}}],
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 400},
+    "provenance": true,
+    "undo_restores": true,
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run"],
+    "max_minutes": 15
+  }
+}

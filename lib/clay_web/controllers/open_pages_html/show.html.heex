@@ -1,0 +1,24 @@
+<Layouts.app flash={@flash}>
+  <AccountComponents.frame
+    title={if @closed?, do: "This page closed", else: "Clay is open in #{@max} other pages"}
+    subtitle={
+      if @closed?,
+        do: "You opened another page, and your account keeps #{@max} open.",
+        else: "Your account keeps #{@max} pages open across tabs and devices."
+    }
+  >
+    <.form for={%{}} as={:open} id="open-here-form" action={~p"/open-pages"} class="space-y-3">
+      <input type="hidden" name="return_to" value={@return_to} />
+      <.button id="open-here" type="submit" variant="filled" size="lg" block>
+        Open here
+      </.button>
+      <p class="text-footnote text-label-2">The page you opened first closes.</p>
+    </.form>
+    <:footer :if={!@closed?}>
+      Closed one?
+      <.button id="open-pages-retry" href={@return_to} variant="plain" size="sm">
+        Try again
+      </.button>
+    </:footer>
+  </AccountComponents.frame>
+</Layouts.app>

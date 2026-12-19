@@ -1,0 +1,61 @@
+{
+  "name": "tweak_one_number",
+  "title": "Change one box dimension",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "box",
+          "name": "Box",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "box"
+            }
+          },
+          "color": "#94a3b8"
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "lid"
+            }
+          },
+          "parent": "box",
+          "anchor": "lid",
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {
+      "box.scad": "priv/eval/files/box.scad"
+    }
+  },
+  "turns": [
+    "Make the walls of the box 3 mm thick."
+  ],
+  "answers": [
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 4,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "max_minutes": 3,
+    "tweak_through_draft": true,
+    "tool_calls_max": 7,
+    "copy_only_named": true
+  }
+}

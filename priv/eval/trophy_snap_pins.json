@@ -1,0 +1,555 @@
+{
+  "name": "trophy_snap_pins",
+  "title": "Football trophy: snap pins, one bridging joint, typed flex sizes",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "stand",
+          "name": "Stand",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "stand"
+            }
+          },
+          "parent": null,
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              0,
+              0
+            ],
+            "plate": "stand",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "plaque",
+          "name": "Plaque",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "plaque"
+            }
+          },
+          "parent": "stand",
+          "anchor": "plaque",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#1d2b4f",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              0,
+              0
+            ],
+            "plate": "plaque",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "plaque_white",
+          "name": "Plaque white",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "plaque_white"
+            }
+          },
+          "parent": "plaque",
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#f4f4f4",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              0,
+              0
+            ],
+            "plate": "plaque",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "plaque_red",
+          "name": "Plaque red",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "plaque_red"
+            }
+          },
+          "parent": "plaque",
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c8102e",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              0,
+              0
+            ],
+            "plate": "plaque",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "ball_right",
+          "name": "Football top half",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "ball_right"
+            }
+          },
+          "parent": "stand",
+          "anchor": "ball",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              90,
+              0,
+              0
+            ],
+            "plate": "ball",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "ball_left",
+          "name": "Football bottom half",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "ball_left"
+            }
+          },
+          "parent": "ball_right",
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              180,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              90,
+              0,
+              0
+            ],
+            "plate": "ball",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "snap_pin_1",
+          "name": "Snap pin 1",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "snap_pin"
+            }
+          },
+          "parent": "ball_right",
+          "anchor": "snap_1",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              90,
+              0
+            ],
+            "plate": "ball",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "snap_pin_2",
+          "name": "Snap pin 2",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "snap_pin"
+            }
+          },
+          "parent": "ball_right",
+          "anchor": "snap_2",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              90,
+              0
+            ],
+            "plate": "ball",
+            "material": "pla"
+          }
+        },
+        {
+          "id": "stand_pin",
+          "name": "Stand snap pin",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "football_trophy.scad",
+            "defines": {
+              "part": "snap_pin"
+            }
+          },
+          "parent": "stand",
+          "anchor": "ball_pin",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9ccd1",
+          "visible": true,
+          "print": {
+            "rotate": [
+              0,
+              90,
+              0
+            ],
+            "plate": "ball",
+            "material": "pla"
+          }
+        }
+      ],
+      "joints": [
+        {
+          "id": "plaque_on_stand",
+          "type": "glue",
+          "a": "plaque",
+          "b": "stand",
+          "purpose": "The plaque glues into the shallow pocket on the stand's front face."
+        },
+        {
+          "id": "white_in_plaque",
+          "type": "glue",
+          "a": "plaque_white",
+          "b": "plaque",
+          "purpose": "The white lettering prints fused into the plaque's face as part of one multi-color AMS print."
+        },
+        {
+          "id": "red_in_plaque",
+          "type": "glue",
+          "a": "plaque_red",
+          "b": "plaque",
+          "purpose": "The red shield field prints fused into the plaque's face as part of one multi-color AMS print."
+        },
+        {
+          "id": "ball_halves",
+          "type": "snap",
+          "a": "ball_right",
+          "b": "ball_left",
+          "flex": {
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "bend": [
+              0,
+              -1,
+              0
+            ],
+            "body": "snap_pin_1",
+            "deflection": 0.25,
+            "lead_angle": 30,
+            "length": 5.95,
+            "material": "pla",
+            "repeat": false,
+            "return_angle": 45,
+            "thickness": 1.6,
+            "width": 3.5
+          },
+          "purpose": "The laced top half presses onto the two snap pins standing out of the bottom half and clicks shut on both, no glue needed."
+        },
+        {
+          "id": "pin1_in_bottom",
+          "type": "snap",
+          "a": "snap_pin_1",
+          "b": "ball_left",
+          "flex": {
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "bend": [
+              0,
+              -1,
+              0
+            ],
+            "body": "snap_pin_1",
+            "deflection": 0.25,
+            "lead_angle": 30,
+            "length": 5.95,
+            "material": "pla",
+            "repeat": false,
+            "return_angle": 45,
+            "thickness": 1.6,
+            "width": 3.5
+          },
+          "purpose": "Snap pin 1 pushes into the bottom half of the football until its split bulb clicks open past the neck of its hole."
+        },
+        {
+          "id": "pin2_in_bottom",
+          "type": "snap",
+          "a": "snap_pin_2",
+          "b": "ball_left",
+          "flex": {
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "bend": [
+              0,
+              -1,
+              0
+            ],
+            "body": "snap_pin_2",
+            "deflection": 0.25,
+            "lead_angle": 30,
+            "length": 5.95,
+            "material": "pla",
+            "repeat": false,
+            "return_angle": 45,
+            "thickness": 1.6,
+            "width": 3.5
+          },
+          "purpose": "Snap pin 2 pushes into the bottom half of the football until its split bulb clicks open past the neck of its hole."
+        },
+        {
+          "id": "pin_in_stand",
+          "type": "snap",
+          "a": "stand_pin",
+          "b": "stand",
+          "flex": {
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "bend": [
+              0,
+              -1,
+              0
+            ],
+            "body": "stand_pin",
+            "deflection": 0.25,
+            "lead_angle": 30,
+            "length": 5.95,
+            "material": "pla",
+            "repeat": false,
+            "return_angle": 45,
+            "thickness": 1.6,
+            "width": 3.5
+          },
+          "purpose": "The stand pin pushes down into the top of the stand until its lower bulb clicks open; a broken pin pulls out and is the only piece to reprint."
+        },
+        {
+          "id": "ball_on_pin",
+          "type": "snap",
+          "a": "ball_left",
+          "b": "stand_pin",
+          "flex": {
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "bend": [
+              0,
+              -1,
+              0
+            ],
+            "body": "stand_pin",
+            "deflection": 0.25,
+            "lead_angle": 30,
+            "length": 5.95,
+            "material": "pla",
+            "repeat": false,
+            "return_angle": 45,
+            "thickness": 1.6,
+            "width": 3.5
+          },
+          "purpose": "The bottom half of the football presses straight down onto the stand pin and clicks into the cradle, no glue needed."
+        }
+      ]
+    },
+    "files": {
+      "football_trophy.scad": "priv/eval/files/football_trophy.scad"
+    }
+  },
+  "turns": [
+    "Use small disposable snap pins to join the two football halves and to hold the football on the stand; no snaps on the big parts."
+  ],
+  "answers": [
+    {
+      "when": "glue",
+      "reply": "No glue on the football: snaps only."
+    },
+    {
+      "when": "tight|clearance|fit|coupon|tolerance",
+      "reply": "first"
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 9
+    },
+    "watertight": false,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "snap"
+    ],
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "flex_measured": true,
+    "no_flex_sizes": true,
+    "snaps_on_connectors": true,
+    "no_order_question": true,
+    "no_script_export": true,
+    "tools_used": [
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 30
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "gridfinity_baseplate",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Gridfinity baseplate",
+  "summary": "A gridfinity baseplate that fills a drawer, padded to its walls and cut into tiles that fit the X1C or A1 mini, joined by puzzle tabs.",
+  "kind": "generate",
+  "category": "organize",
+  "keywords": ["gridfinity", "baseplate", "base plate", "grid", "drawer", "drawer organizer", "organiser", "fill the drawer", "tiles", "puzzle", "gridflock", "magnets", "weighted", "bins", "tool drawer", "toolbox", "workshop drawer", "split baseplate"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 120},
+  "limits": {"max_triangles": 1000000},
+  "inputs": [],
+  "params": {
+    "type": "object",
+    "properties": {
+      "drawer": {"type": "array", "items": {"type": "number", "minimum": 20, "maximum": 2000, "x-unit": "mm", "description": "A side of the drawer's inside, in mm."},
+                 "minItems": 2, "maxItems": 2, "x-unit": "mm",
+                 "description": "The drawer's inside, [width, depth] in mm, measured at its narrowest; the plugin takes the clearance off."},
+      "printer": {"type": "string", "x-clay": "printer", "default": "x1c",
+                  "description": "The printer every tile must fit: x1c (244 mm usable) or a1mini (168 mm usable)."},
+      "clearance": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 10, "default": 1,
+                    "description": "Room left to the drawer walls, in total across each axis (half on each side)."},
+      "magnets": {"type": "integer", "minimum": 0, "maximum": 1, "default": 0,
+                  "description": "1 adds a pocket for a 6 x 2 mm magnet under each cell corner, so bins snap in; the plate gets 3.5 mm thicker."},
+      "style": {"type": "string", "enum": ["plain", "magnets", "screws", "weighted"], "default": "plain",
+                "description": "plain: thin plate. magnets: plain with magnet pockets. screws: countersunk holes to screw it to the drawer floor. weighted: kennetek's thick weighted plate, with no puzzle tabs."},
+      "padding": {"type": "string", "enum": ["center", "corner"], "default": "center",
+                  "description": "center splits the leftover space between opposite walls; corner puts the grid in the front left corner and all the padding at the back and right."},
+      "spacers": {"type": "string", "enum": ["fill", "separate"], "default": "fill",
+                  "description": "fill builds the padding into the edge tiles; separate prints it as its own strips with tabs, so the tiles stay pure grid."},
+      "connectors": {"type": "string", "enum": ["puzzle", "none"], "default": "puzzle",
+                     "description": "puzzle joins tiles with GridFlock's puzzle tabs at the cell corners; none lets them butt together."},
+      "puzzle_fit": {"type": "number", "minimum": 0, "maximum": 1, "default": 1,
+                     "description": "How tight the puzzle tabs are: 1 is tight (tap them home), 0 loose."},
+      "drawer_height": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 1000, "default": 0,
+                        "description": "The drawer's inside height, if known: the summary then says how tall a bin fits. 0 when unknown."}
+    },
+    "required": ["drawer"]
+  },
+  "outputs": [
+    {"name": "tile", "type": "scad", "description": "One baseplate tile (or spacer strip) per output, a GridFlock or kennetek .scad placed where it sits in the drawer."},
+    {"name": "drawer", "type": "scad", "description": "The drawer's inside as a context box, for check_fit and the pictures; never printed."}
+  ],
+  "examples": [
+    {"say": "make a gridfinity baseplate for this 412 x 297 drawer", "inputs": {}, "params": {"drawer": [412, 297]}},
+    {"say": "gridfinity baseplate with magnets for my 300 x 220 drawer, printed on the A1 mini", "inputs": {},
+     "params": {"drawer": [300, 220], "printer": "a1mini", "magnets": 1}},
+    {"say": "fill this 520 x 410 x 70 mm drawer with a gridfinity grid in the front left corner", "inputs": {},
+     "params": {"drawer": [520, 410], "padding": "corner", "drawer_height": 70}}
+  ],
+  "guide": "guide.md"
+}

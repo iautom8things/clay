@@ -1,0 +1,218 @@
+{
+  "id": "tolerance",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Tolerance test",
+  "summary": "Makes a small test print that measures the user's fits (slip, press, hinge, hole and thread), then records what fits so every part uses it.",
+  "kind": "generate",
+  "category": "fit",
+  "keywords": [
+    "tolerance",
+    "tolerance test",
+    "clearance",
+    "fit",
+    "fit test",
+    "calibration",
+    "calibrate",
+    "slop",
+    "press fit",
+    "slip fit",
+    "loose",
+    "tight",
+    "peg",
+    "hole size",
+    "test print",
+    "coupon",
+    "gauge",
+    "measure fit",
+    "print in place",
+    "hinge gap"
+  ],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {
+    "env": "clay-py",
+    "entry": "main.py",
+    "timeout_s": 60
+  },
+  "inputs": [],
+  "params": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "make",
+          "record"
+        ],
+        "default": "make",
+        "description": "make adds the coupon to the project; record saves what the user read off it."
+      },
+      "printer": {
+        "type": "string",
+        "x-clay": "printer",
+        "default": "x1c",
+        "description": "The printer the coupon is for and the fit belongs to."
+      },
+      "material": {
+        "type": "string",
+        "enum": [
+          "pla",
+          "petg",
+          "abs"
+        ],
+        "default": "pla",
+        "description": "The filament the coupon prints in and the fit belongs to."
+      },
+      "nominal": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 3,
+        "maximum": 12,
+        "default": 6,
+        "description": "make: the peg diameter; holes are this plus twice each clearance."
+      },
+      "pieces": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "holes",
+            "hinges",
+            "thread"
+          ]
+        },
+        "minItems": 1,
+        "maxItems": 3,
+        "default": [
+          "holes",
+          "hinges",
+          "thread"
+        ],
+        "description": "make: which samples to print: holes (with the peg) for slip, press and hole; hinges for free; thread (with the bolt) for slop."
+      },
+      "press": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 1,
+        "default": -1,
+        "description": "record: the label of the tightest upright hole the peg can be pressed into. -1 keeps the saved value."
+      },
+      "slip": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 1,
+        "default": -1,
+        "description": "record: the label of the tightest upright hole the peg slides into by hand. -1 keeps the saved value."
+      },
+      "free": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 1,
+        "default": -1,
+        "description": "record: the tightest hinge gap that turns freely once broken loose. -1 keeps the saved value."
+      },
+      "hole": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 0.5,
+        "default": -1,
+        "description": "record: mm added to every catalog hole's diameter (-0.3 to 0.5). -1 keeps the saved value; steel works it out."
+      },
+      "slop": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 1,
+        "default": -1,
+        "description": "record: the label of the tightest thread hole the bolt turns into by hand (BOSL2 $slop). -1 keeps the saved value."
+      },
+      "steel": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": -1,
+        "maximum": 1,
+        "default": -1,
+        "description": "record: the label of the tightest upright hole a real steel dowel (or drill shank) of the nominal size slides into; sets hole. -1: not tried."
+      },
+      "note": {
+        "type": "string",
+        "default": "",
+        "description": "record: anything worth keeping with the fit, in the user's words."
+      }
+    },
+    "required": []
+  },
+  "outputs": [
+    {
+      "name": "holes",
+      "type": "scad",
+      "description": "The hole ladder: upright holes in a plate and lying-down teardrops through its wall."
+    },
+    {
+      "name": "pegs",
+      "type": "scad",
+      "description": "The peg to try in each hole."
+    },
+    {
+      "name": "hinges",
+      "type": "scad",
+      "description": "Three print-in-place hinges at 0.2, 0.3 and 0.4 mm."
+    },
+    {
+      "name": "thread",
+      "type": "scad",
+      "description": "Three M8 tapped holes at $slop 0.10, 0.15 and 0.20 (needs the bosl2 plugin)."
+    },
+    {
+      "name": "bolt",
+      "type": "scad",
+      "description": "The M8 bolt to try in them."
+    }
+  ],
+  "examples": [
+    {
+      "say": "print a tolerance test for my A1 mini in PETG",
+      "inputs": {},
+      "params": {
+        "mode": "make",
+        "printer": "a1mini",
+        "material": "petg"
+      }
+    },
+    {
+      "say": "I only need the slip fit, print just the hole test",
+      "inputs": {},
+      "params": {
+        "mode": "make",
+        "pieces": [
+          "holes"
+        ]
+      }
+    },
+    {
+      "say": "the peg slides into .15, presses into .05, the 0.3 hinge turns and the .15 thread turns by hand",
+      "inputs": {},
+      "params": {
+        "mode": "record",
+        "slip": 0.15,
+        "press": 0.05,
+        "free": 0.3,
+        "slop": 0.15
+      }
+    },
+    {
+      "say": "a 6 mm steel dowel slides into the .10 hole",
+      "inputs": {},
+      "params": {
+        "mode": "record",
+        "steel": 0.1
+      }
+    }
+  ],
+  "guide": "guide.md"
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+export LD_LIBRARY_PATH="/opt/openscad/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+for arg in "$@"; do
+    case "$arg" in
+        --backend|--backend=*) exec /opt/openscad/usr/bin/openscad "$@" ;;
+    esac
+done
+exec /opt/openscad/usr/bin/openscad --backend=manifold "$@"

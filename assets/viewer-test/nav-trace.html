@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- No page zoom: a pinch on the phone must reach the recorder, not the browser. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Navigation trace</title>
+  <link rel="stylesheet" href="bundle.css">
+  <style>
+    html,body{margin:0;height:100%;background:var(--k-canvas);color:var(--k-label);font:var(--k-footnote)/var(--k-footnote-lh) var(--k-font-text)}
+    body{display:flex;flex-direction:column;overscroll-behavior:none}
+    #bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k-gap);padding:calc(var(--k-safe-t) + var(--k-gap)) var(--k-gutter) var(--k-gap);background:var(--k-surface);border-bottom:var(--k-hairline) solid var(--k-separator)}
+    #bar label{display:flex;align-items:center;gap:var(--k-gap);color:var(--k-label-2)}
+    #bar input,#bar select,#bar button{min-height:var(--k-control);padding:0 var(--k-gutter);border:0;border-radius:var(--k-r-capsule);background:var(--k-fill-2);color:var(--k-label);font:inherit}
+    #bar button{background:var(--k-fill)}
+    #bar #trace-download{background:var(--k-tint);color:var(--k-on-tint)}
+    #trace-count{color:var(--k-label-2);font-variant-numeric:tabular-nums}
+    #trace-where{flex-basis:100%;margin:0;color:var(--k-label-3)}
+    /* The recording area: the canvas's size and its touch rules, so the browser keeps nothing. */
+    #trace-area{flex:1;margin:var(--k-gutter);border:var(--k-hairline) dashed var(--k-separator);border-radius:var(--k-r-card);background:var(--k-canvas-bottom);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <label>Label <input id="trace-label" placeholder="MX Master, ratchet, Chrome" size="24"></label>
+    <label>Gesture
+      <select id="trace-expect">
+        <option value="">wheel or mixed</option>
+        <option>orbit</option>
+        <option>pan</option>
+        <option>pinch</option>
+        <option>twist</option>
+        <option>double-tap</option>
+        <option>double-tap-drag</option>
+        <option>two-finger-tap</option>
+        <option>double-tap-empty</option>
+        <option>flick-tap</option>
+        <option>none</option>
+      </select>
+    </label>
+    <label>Browser zoom
+      <select id="trace-zoom">
+        <option>90</option>
+        <option selected>100</option>
+        <option>110</option>
+        <option>125</option>
+      </select>
+    </label>
+    <button id="trace-clear" type="button">Clear</button>
+    <button id="trace-download" type="button">Download JSON</button>
+    <span id="trace-count">0 events</span>
+    <p id="trace-where">Scroll, pinch, rotate or touch inside the box. Save mouse and trackpad traces in assets/viewer-test/wheel-traces/ and phone traces in touch-traces/.</p>
+  </div>
+  <div id="trace-area"></div>
+  <script type="module" src="nav-trace.js"></script>
+</body>
+</html>

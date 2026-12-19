@@ -1,0 +1,544 @@
+/* Registered so the Toast hook reads a resolved length (56px), not the calc text. */
+@property --k-toast-lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+/*
+  Shell area styles (owner: the shell builder): the project page frame, the
+  header, the sheet and panel placement, the activity pills, the projects page.
+  DESIGN.md sections 4 and 7.1. Values come from tokens.css.
+*/
+
+/* The keyboard covers the home indicator (the Viewport hook sets data-keyboard). Unlayered,
+   like the token it overrides. */
+:root[data-keyboard] { --k-safe-b: 0px; }
+
+/* The composer agent chip stays visible alongside activity pills. */
+
+@layer components {
+  /* ---- The project frame ------------------------------------------------- */
+  /* As tall as what you can see (the keyboard hook sets --k-vvh). Layout containment makes
+     it the box that fixed children (the sheets, toasts) position in, so they sit above the
+     keyboard too. */
+  .shell {
+    position: fixed; inset: 0 0 auto 0; height: var(--k-vvh, 100dvh);
+    overflow: hidden; contain: layout paint; background: var(--k-canvas); color: var(--k-label);
+  }
+  .shell, .k-sheet.shell-probe {
+    --k-sheet-peek: max(calc(150px + var(--k-safe-b)), var(--k-shell-peek-content, 0px));
+    --k-sheet-top: var(--k-shell-header-clearance, calc(max(8px, var(--k-safe-t)) + 56px));
+  }
+  .shell-canvas { position: absolute; inset: 0; touch-action: none; }
+  /* With the sheet at large, the strip above it turns to canvas, so the header reads on a
+     calm ground instead of over a sliver of the model. */
+  .shell::before {
+    content: ""; position: absolute; z-index: var(--k-z-sheet); inset: 0 0 auto 0; height: var(--k-sheet-top);
+    background: var(--k-canvas); opacity: 0; pointer-events: none;
+    transition: opacity var(--k-dur-sheet) var(--k-ease-out);
+  }
+  .shell:has(.shell-sheet[data-detent=large])::before { opacity: 1; }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) { .shell::before { display: none; } }
+  .k-sheet.shell-probe {
+    position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; transition: none;
+  }
+
+  /* ---- Header: glass controls and a plain title over the canvas ------------- */
+  .shell-header {
+    position: absolute; z-index: var(--k-z-header);
+    top: max(8px, var(--k-safe-t)); left: max(12px, var(--k-safe-l)); right: max(12px, var(--k-safe-r));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; pointer-events: none;
+  }
+  .shell-header > * { pointer-events: auto; }
+  /* A saved or system theme can resolve after WebKit has styled the controls. */
+  [data-phx-session]:not(.phx-connected) .shell :is(.k-btn, .k-icon-btn) { transition: none; }
+  .shell-areas {
+    flex-basis: 100%; display: flex; gap: calc(var(--k-gutter) / 2); overflow-x: auto;
+    min-width: 0; max-width: 100%; scrollbar-width: none;
+  }
+  .shell-areas > * { flex-shrink: 0; max-width: none; }
+  .shell-title { flex: 1; min-width: 0; text-align: center; user-select: none; }
+  .shell-title-name {
+    font-size: var(--k-headline); line-height: var(--k-headline-lh); font-weight: 600;
+    letter-spacing: var(--k-headline-tr); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .shell-status {
+    display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0;
+    font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2);
+  }
+  .shell-status > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shell-status-now { display: inline-flex; align-items: center; gap: 6px; }
+  .shell-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--k-tint); flex: none; }
+  /* On a phone the status line only shows when there is something to say. */
+  .shell-status[data-quiet=true] { display: none; }
+  .shell-status-offline { display: none; }
+  .phx-client-error .shell-status, .phx-server-error .shell-status { display: flex; }
+  .phx-client-error .shell-status-now, .phx-server-error .shell-status-now { display: none; }
+  .phx-client-error .shell-status-offline, .phx-server-error .shell-status-offline { display: inline; }
+  /* The header menu hangs from the top of the screen, so keep it compact and scrollable on 900px displays. */
+  .shell-menu { max-height: min(calc(var(--k-vvh, 100dvh) - 88px - var(--k-safe-t)), 580px); overflow-y: auto; overscroll-behavior: contain; }
+  /* Taller than that, it scrolls. While more of it sits below, its bottom edge fades over the
+     rows, and the fade goes as the end comes into view. A menu that fits has no scroll
+     timeline, so the fade stays off, as it does where scroll timelines are missing. */
+  .shell-menu::after {
+    content: ""; position: sticky; bottom: 0; display: block; height: 32px; margin: -32px -6px 0;
+    background: linear-gradient(to bottom, transparent, var(--k-glass-strong)); pointer-events: none;
+    opacity: 0; animation: shell-menu-more linear both; animation-timeline: scroll(nearest block);
+  }
+  .shell-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+  .shell-cad-controls { display: inline-flex; align-items: center; gap: 6px; }
+  /* Hardware-keyboard cheatsheet and undo/redo stay out of the narrow phone header; reachable in ⋯ menu & palette. */
+  @media (max-width: 639px) {
+    #shortcuts-button,
+    #undo-button,
+    #redo-button { display: none; }
+  }
+
+  /* ---- Activity: one pill per job, top center of the visible canvas -------- */
+  .shell-activity {
+    position: absolute; z-index: var(--k-z-header);
+    top: calc(var(--k-inset-top, calc(max(8px, var(--k-safe-t)) + 48px)) + 6px);
+    left: 12px; right: calc(var(--k-inset-right, 0px) + 12px);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  }
+  .shell-activity > * { pointer-events: auto; max-width: 100%; }
+  .shell-activity:empty { display: none; }
+  .shell-job { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  /* A failed job's reason, under its pill after Why? */
+  .shell-why {
+    max-width: min(100%, 360px); padding: 8px 14px; border-radius: var(--k-r-control);
+    font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label);
+    overflow-wrap: anywhere;
+  }
+  .shell-why[hidden] { display: none; }
+
+  /* ---- The sheet: segmented control on top, the tab's own scrolling inside --- */
+  .shell-tabs { padding: 2px var(--k-gutter) 8px; }
+  @media (width < 640px), (width < 1024px) and (orientation: portrait) { .shell-sheet[data-detent=peek] .shell-tabs { display: none; } }
+  @media (width < 640px), (width < 1024px) and (orientation: portrait) { .shell-sheet[data-detent=peek] #quick-prompts { display: none; } }
+  .shell-sheet-body { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .shell-sheet-body > .k-sheet-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* Over a modal sheet (Print, History, ...) a toast sits at the bottom of the screen, the
+     free spot beside a phone's sheet, not on the canvas dock it follows otherwise. A dialog
+     that ends above that dock line (a wide screen's) leaves the toast on it: the Toast hook
+     sets --k-toast-over-sheet then. !important beats the hook's inline bottom. A flash toast
+     renders outside .shell, so the rule starts at the root. */
+  :root:has(.shell .k-sheet-root[data-modal=true]:not([hidden])) .k-toast-place[data-place=float] {
+    bottom: var(--k-toast-over-sheet, calc(max(16px, var(--k-safe-b)) + 8px)) !important;
+  }
+
+  /* Floating toasts stack upward and never cover each other (DESIGN.md 5.5): the shell's
+     #toast nearest the edge, then an error flash, then an info flash, each a toast's 48 px
+     and 8 px above the one below. The Toast hook reads the lift to keep clear of a dialog. */
+  .k-toast-place[data-place=float] {
+    translate: 0 calc(-1 * var(--k-toast-lift, 0px));
+    transition: translate var(--k-dur-base) var(--k-ease-smooth);
+  }
+  :root:has(.shell #toast) :is(#flash-error, #flash-info),
+  :root:has(#flash-error) #flash-info { --k-toast-lift: calc(48px + 8px); }
+  :root:has(.shell #toast):has(#flash-error) #flash-info { --k-toast-lift: calc(2 * (48px + 8px)); }
+
+  /* ---- Notices over the canvas -------------------------------------------- */
+  .shell-connection {
+    position: fixed; z-index: var(--k-z-toast);
+    top: calc(var(--k-inset-top, calc(max(8px, var(--k-safe-t)) + 48px)) + 8px);
+    left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 24px);
+    box-shadow: var(--k-shadow-float);
+  }
+  /* The project header says it in its status line already. */
+  .shell .shell-connection { display: none; }
+
+  /* ---- Wide: the inset panel on the trailing edge (DESIGN.md 3.3: 1024 px and up, or a
+     landscape window from 640 px, such as a phone on its side) --------------------- */
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .shell {
+      --k-shell-panel-inset: calc(var(--k-shell-panel-width) + max(12px, var(--k-safe-r)));
+    }
+    .shell-header { right: calc(var(--k-inset-right, var(--k-shell-panel-inset)) + 12px); top: max(12px, var(--k-safe-t)); }
+    .shell-title { text-align: left; }
+    .shell-status { justify-content: flex-start; }
+    .shell-status[data-quiet=true] { display: flex; }
+    /* The pills share the header row, centered on the canvas; while one shows, a long title
+       truncates before it. */
+    .shell-activity { top: calc(max(12px, var(--k-safe-t)) + 2px); left: 0; right: var(--k-inset-right, 0px); }
+    .shell-activity > * { max-width: 380px; }
+    .shell:has(.shell-activity > *) .shell-title { max-width: calc(50% - 254px); }
+    .shell-tabs { padding: 12px 12px 8px; }
+    /* Toasts, flash toasts outside the shell too, sit at the bottom center of the
+       canvas beside Talk, above the toolbar. */
+    .shell [data-place=float],
+    :root:has(.shell) .k-toast-place[data-place=float] { right: var(--k-inset-right, 0px); bottom: calc(var(--k-safe-b) + 84px); }
+  }
+
+  /* ---- Projects page (7.1) ------------------------------------------------ */
+  .projects { padding-bottom: calc(var(--k-safe-b) + 96px); }
+  /* The grid fades out under the make bar instead of running into it. */
+  .projects::after {
+    content: ""; position: fixed; z-index: var(--k-z-sheet); inset: auto 0 0 0; height: calc(var(--k-safe-b) + 96px);
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--k-canvas) 0%, transparent), var(--k-canvas) 72%);
+    pointer-events: none;
+  }
+  .projects-page {
+    display: flex; flex-direction: column; gap: 16px; max-width: 1280px; margin: 0 auto;
+    padding: max(8px, var(--k-safe-t)) max(var(--k-gutter), var(--k-safe-r)) 0 max(var(--k-gutter), var(--k-safe-l));
+  }
+  .projects-head {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px;
+    grid-template-areas: "title settings" "nav nav" "search search";
+  }
+  .projects-nav {
+    grid-area: nav; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .projects-nav::-webkit-scrollbar { display: none; }
+  .projects-mark {
+    grid-area: mark; display: none; align-items: center; gap: 10px; user-select: none;
+    font-family: var(--k-font-display); font-size: var(--k-title-3); font-weight: 700; letter-spacing: var(--k-title-3-tr);
+  }
+  .projects-logo {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+    background: var(--k-tint); color: var(--k-on-tint);
+  }
+  .projects-title {
+    grid-area: title; font-family: var(--k-font-display); font-size: var(--k-large-title);
+    line-height: var(--k-large-title-lh); font-weight: 700; letter-spacing: var(--k-large-title-tr);
+  }
+  .projects-settings { grid-area: settings; justify-self: end; }
+  .projects-search {
+    grid-area: search; position: sticky; top: max(8px, var(--k-safe-t)); z-index: var(--k-z-header);
+    display: flex; align-items: center;
+  }
+  .projects-search > :first-child { flex: 1; }
+  .projects-search-key { display: none; }
+
+  .projects-hero { display: contents; }
+  .projects-hero-title, .projects-hero-sub, .projects-ideas { display: none; }
+  /* On a phone the make bar is a glass capsule pinned over the bottom of the page. */
+  .projects-make {
+    position: fixed; z-index: var(--k-z-header); left: 12px; right: 12px;
+    bottom: calc(max(12px, var(--k-safe-b)) + var(--k-kb, 0px));
+    display: flex; flex-direction: column; padding: 0 6px 0 4px;
+    border-radius: var(--k-r-capsule);
+    background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+    box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+    transition: box-shadow var(--k-dur-fast) var(--k-ease-out);
+  }
+  .projects-make-row { display: flex; align-items: center; gap: 4px; height: var(--k-control-lg); }
+  /* Files waiting to go open the capsule into a card, their chips on top. */
+  .projects-make:has(.projects-make-tray) { border-radius: var(--k-r-card); padding-top: 8px; }
+  .projects-make-tray { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 2px; }
+  .projects:has(.projects-make-tray) { padding-bottom: calc(var(--k-safe-b) + 150px); }
+  /* A toast floats above the bar once its chips raise it. */
+  @media (max-width: 1023.98px) {
+    html:has(.projects-make-tray) { --k-inset-bottom: calc(var(--k-safe-b) + 118px); }
+  }
+  .projects-make[data-dropping] { box-shadow: var(--k-glass-edge), var(--k-shadow-overlay), inset 0 0 0 2px var(--k-tint); }
+  .projects-make-attach {
+    position: relative; flex: none; display: grid; place-items: center;
+    width: var(--k-tap); height: var(--k-tap); border-radius: var(--k-r-capsule); color: var(--k-label); cursor: pointer;
+    transition: transform var(--k-dur-base) var(--k-ease-snappy), background-color var(--k-dur-fast);
+  }
+  .projects-make-attach:active { transform: scale(var(--k-press-scale)); background: var(--k-fill-2); transition-duration: var(--k-dur-instant); }
+  @media (hover: hover) { .projects-make-attach:hover { background: var(--k-fill-3); } }
+  .projects-make-attach:has(input:focus-visible) { outline: 2px solid var(--k-tint); outline-offset: 2px; }
+  .projects-make-input {
+    flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--k-label);
+    font-size: var(--k-body); line-height: var(--k-body-lh);
+  }
+  .projects-make-input::placeholder { color: var(--k-label-2); }
+  .projects-make:not(:has(.projects-make-tray)):has(.projects-make-input:placeholder-shown) .projects-make-send { opacity: 0.35; }
+
+  .projects-continue { display: block; border-radius: var(--k-r-card); text-decoration: none; color: inherit; }
+  .projects-continue-media { padding: 0; }
+  .projects-sect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; margin-top: 8px; }
+  #projects[data-searching] .projects-sect { display: none; }
+  .projects-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .projects-sect-title {
+    font-size: var(--k-title-3); line-height: var(--k-title-3-lh); font-weight: 600; letter-spacing: var(--k-title-3-tr);
+  }
+  .projects-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .projects-tile-wrap { position: relative; min-width: 0; }
+  .projects-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--k-r-card); }
+  .projects-tile .projects-thumb { margin-bottom: 6px; transition: transform var(--k-dur-instant) var(--k-ease-out); }
+  .projects-tile:active .projects-thumb { transform: scale(var(--k-press-scale)); }
+  .projects-tile-first { display: none; }
+  .projects-tile-menu { position: absolute; top: 8px; right: 8px; z-index: 2; opacity: 0; transition: opacity var(--k-dur-fast) var(--k-ease-out); }
+  .projects-tile-wrap:hover .projects-tile-menu,
+  .projects-tile-wrap:focus-within .projects-tile-menu,
+  .projects-tile-menu:has([popover]:popover-open) { opacity: 1; }
+  @media (hover: none) { .projects-tile-menu { opacity: 0.9; } }
+  .projects-tile-name {
+    font-size: var(--k-subhead); line-height: var(--k-subhead-lh); font-weight: 600;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .projects-tile-meta { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); font-variant-numeric: tabular-nums; }
+  .projects-none { display: none; padding: 24px 0; text-align: center; color: var(--k-label-2); font-size: var(--k-subhead); }
+  .projects-empty { margin-top: 10vh; }
+
+  /* The model pictures are drawn on a flat near-white. The #studio-key filter turns that
+     white transparent, so the model stands on the studio backdrop in both themes, and a
+     mask fades the axis glyph in the bottom-left corner. Photos fill the frame as they are. */
+  .projects-thumb > img {
+    inset: 0; width: 100%; height: 100%; object-fit: contain; scale: 1.08;
+    filter: url(#studio-key);
+    mask-image: linear-gradient(45deg, transparent 17%, black 25%);
+  }
+  /* A square picture in a wide frame: the mask follows the picture, not the frame. */
+  .projects-thumb[data-aspect="16:10"] > img { mask-size: 62.5% 100%; mask-position: center; mask-repeat: no-repeat; }
+  .projects-thumb[data-photo] > img { object-fit: cover; scale: 1; filter: none; mask-image: none; }
+
+  .projects-thumb:focus-visible, .projects-tile:focus-visible, .projects-continue:focus-visible {
+    outline: 2px solid var(--k-tint); outline-offset: 2px;
+  }
+
+  @media (min-width: 640px) {
+    .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .projects-make { left: 50%; right: auto; width: min(600px, calc(100% - 24px)); translate: -50% 0; }
+  }
+
+  /* Wide: a top bar with the mark, search and settings; the make field is the hero. */
+  @media (min-width: 1024px) {
+    .projects, .projects:has(.projects-make-tray) { padding-bottom: 48px; }
+    .projects::after { display: none; }
+    .projects-page { gap: 20px; padding-top: max(20px, var(--k-safe-t)); padding-inline: 28px; }
+    .projects-head { grid-template-columns: auto auto 1fr auto; grid-template-areas: "mark nav search settings"; gap: 8px 20px; }
+    .projects-mark { display: flex; }
+    .projects-title { display: none; }
+    .projects-nav { gap: 2px; }
+    .projects-search { position: relative; top: auto; justify-self: end; width: 280px; }
+    .projects-search-key { display: inline-flex; position: absolute; right: 12px; pointer-events: none; }
+    .projects-search:has(input:not(:placeholder-shown)) .projects-search-key { display: none; }
+    .projects-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 0 28px; text-align: center; }
+    .projects-hero-title {
+      display: block; font-family: var(--k-font-display); font-size: var(--k-large-title);
+      line-height: var(--k-large-title-lh); font-weight: 700; letter-spacing: var(--k-large-title-tr);
+    }
+    .projects-hero-sub { display: block; color: var(--k-label-2); font-size: var(--k-subhead); line-height: var(--k-subhead-lh); }
+    .projects-make {
+      position: relative; left: auto; bottom: auto; translate: none; width: min(680px, 100%); margin-top: 18px;
+      padding: 0 8px 0 10px; background: var(--k-surface); box-shadow: var(--k-shadow-float);
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    .projects-make-row { height: 60px; gap: 8px; }
+    .projects-make:has(.projects-make-tray) { padding-top: 10px; }
+    .projects-make[data-dropping] { box-shadow: var(--k-shadow-float), inset 0 0 0 2px var(--k-tint); }
+    .projects-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+    .projects-continue { display: none; }
+    .projects-fit { width: min(680px, 100%); margin-inline: auto; }
+    .projects-tile-first { display: block; }
+    .projects-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px 16px; }
+  }
+}
+
+/* Floating studio geometry. The stage fills the frame behind these independent objects. */
+@layer components {
+  .shell-place { display: flex; align-items: center; gap: 0; border-radius: var(--k-r-panel); max-width: min(50%, 360px); padding: 4px; }
+  /* A phone gives the title the room: Print and Cut keep their icon, and the word stays their
+     accessible name. */
+  @media (width < 640px) {
+    .shell-place { flex: 1 1 auto; max-width: none; min-width: 0; }
+    .shell-actions .k-btn:has(> .shell-action-word) { width: var(--k-tap); padding: 0; }
+    .shell-action-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  /* The startup line (Stage.stage/1) stands where the viewer's status pill will, in its look.
+     Once the viewer's dock exists that pill speaks for it, so one shows at a time. */
+  .shell-startup {
+    position: absolute; left: calc((100% - var(--k-inset-right, 0px)) / 2); bottom: calc(var(--k-inset-bottom, 0px) + 12px);
+    translate: -50% 0; width: max-content; max-width: calc(100% - var(--k-inset-right, 0px) - 24px);
+    display: inline-flex; align-items: center; min-height: 36px; padding: 6px 16px; border-radius: var(--k-r-capsule);
+    background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+    box-shadow: var(--k-glass-edge), var(--k-shadow-overlay); color: var(--k-label);
+    font-size: var(--k-subhead); line-height: var(--k-subhead-lh); font-weight: 500;
+  }
+  /* Before the shell's JS writes the insets, the line keeps clear of where the sheet
+     first paints: medium on a phone, the inset panel on a wide screen. */
+  @media (width < 640px), (width < 1024px) and (orientation: portrait) {
+    .shell-startup { bottom: calc(var(--k-inset-bottom, calc(var(--k-vvh, 100dvh) * 0.52)) + 12px); }
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .shell-startup {
+      left: calc((100% - var(--k-inset-right, var(--k-shell-panel-inset))) / 2);
+      max-width: calc(100% - var(--k-inset-right, var(--k-shell-panel-inset)) - 24px);
+    }
+  }
+  .cv-root:has(.cv-dock) .shell-startup { display: none; }
+  .shell-place .k-icon-btn { flex: none; }
+  .shell-title { position: relative; text-align: left; min-width: 0; padding: 0 24px 0 4px; cursor: pointer; }
+  .shell-title > .k-glyph { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
+  .shell-title-name { font-size: var(--k-subhead); line-height: var(--k-subhead-lh); }
+  .shell-status, .shell-status[data-quiet=true] { display: flex; justify-content: flex-start; }
+  .shell-header { flex-wrap: nowrap; align-items: flex-start; }
+  .shell-places { position: fixed; inset: 76px auto auto max(12px, var(--k-safe-l)); margin: 0; padding: 8px; border: 0; border-radius: var(--k-r-panel); width: min(340px, calc(100vw - 24px)); max-height: calc(var(--k-vvh, 100dvh) - 96px); overflow-y: auto; }
+  .shell-places:popover-open { display: flex; flex-direction: column; gap: 4px; }
+  .shell-places .k-chip { min-height: var(--k-tap); flex: none; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; }
+  .shell-tab-row { flex: 1; min-width: 0; }
+  .shell-tabs { display: flex; align-items: center; padding: 0 8px 8px 12px; }
+  .shell-collapse { order: 2; }
+  .shell-sheet .k-sheet-grabber { height: 24px; min-height: 24px; }
+  .shell-sheet { background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur); box-shadow: var(--k-glass-edge), var(--k-shadow-overlay); }
+  /* Talk is part of the initial layout. Only sheets the user opens slide in. */
+  @starting-style { #project-sheet .shell-sheet { transform: none; } }
+  .shell[data-collapsed] #project-sheet { visibility: hidden; pointer-events: none; }
+  .shell-talk-pill { position: absolute; z-index: var(--k-z-header); right: max(12px, var(--k-safe-r)); bottom: calc(var(--k-safe-b) + var(--k-tap) + 28px); }
+  .shell-parts-sections { display: flex; flex: none; flex-wrap: wrap; padding: 0 12px 8px; gap: 4px; }
+  .shell-composer-meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .shell-composer-agent-row { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+  .shell-composer-agent-row > .k-btn {
+    max-width: 100%; min-height: 32px; padding: 4px 10px; border-radius: var(--k-r-capsule);
+    background: var(--k-fill-3); font-size: var(--k-footnote); font-weight: 500; color: var(--k-label-2);
+  }
+  .shell-agent-dot { flex: none; width: 7px; height: 7px; border-radius: var(--k-r-capsule); background: var(--k-agent); }
+  .shell-live-dot {
+    flex: none; width: 7px; height: 7px; border-radius: var(--k-r-capsule); background: var(--k-live-mark);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-live-mark) 45%, transparent);
+    animation: shell-live-pulse 1.6s ease-out infinite;
+  }
+  .studio-draft-frame {
+    position: absolute; inset: 6px; z-index: var(--k-z-canvas-chrome);
+    border-radius: 22px; pointer-events: none;
+    box-shadow: inset 0 0 0 1.5px var(--k-agent);
+    opacity: 0; transition: opacity var(--k-dur-base) var(--k-ease-out);
+  }
+  .studio-draft-frame[data-active=true] { opacity: 1; }
+  @media (max-width: 760px) {
+    .studio-draft-frame { inset: 5px; border-radius: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shell-live-dot { animation: none; }
+    .studio-draft-frame { transition: none; }
+  }
+  .shell-job-signal { z-index: var(--k-z-header); position: absolute; left: 12px; bottom: calc(var(--k-inset-bottom, 0px) + 12px); width: fit-content; max-width: calc(100% - 24px); padding-inline: 12px; }
+  /* Clear the 44 px tools, their 8 px padding and an 8 px gap on phones. */
+  #job-failures { bottom: calc(max(var(--k-inset-bottom, 0px), var(--k-safe-b)) + var(--k-tap) + 28px); }
+  .shell-operation-entries { flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .shell-operation-entries:empty { display: none; }
+  .shell-earlier-exports > summary {
+    cursor: pointer; line-height: var(--k-tap); color: var(--k-label-2); font-size: var(--k-footnote);
+  }
+  .shell-job { padding: 10px 14px; border-radius: var(--k-r-card); align-items: stretch; font-size: var(--k-footnote); max-height: 30vh; overflow-y: auto; }
+  .shell-job-heading { display: flex; justify-content: space-between; gap: 12px; }
+  .shell-why { padding: 8px 0 0; scroll-margin-block: var(--k-body-lh); }
+  .shell-why[hidden], .shell [hidden] { display: none; }
+  .shell-checks { flex: 1; min-height: 0; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; overscroll-behavior: contain; }
+  .shell-finding { padding: 12px 16px; font-size: var(--k-subhead); display: flex; flex-direction: column; gap: 8px; }
+  .shell-commands { position: fixed; inset: max(80px, var(--k-safe-t)) auto auto 50%; translate: -50% 0; margin: 0; padding: 20px; border: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(var(--k-vvh, 100dvh) - 120px); border-radius: var(--k-r-panel); color: var(--k-label); overflow: hidden; }
+  .shell-commands:popover-open { display: flex; flex-direction: column; gap: 12px; }
+  .shell-shortcuts {
+    position: fixed; inset: max(32px, var(--k-safe-t)) auto auto 50%; translate: -50% 0;
+    margin: 0; padding: 20px; border: 0; width: min(720px, calc(100vw - 24px));
+    max-height: calc(var(--k-vvh, 100dvh) - 64px); border-radius: var(--k-r-panel);
+    color: var(--k-label); overflow: hidden;
+    box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+  }
+  .shell-shortcuts::backdrop { background: var(--k-scrim); }
+  .shell-shortcuts:popover-open { display: flex; flex-direction: column; gap: 16px; }
+  .shell-shortcuts-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; }
+  .shell-shortcuts-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 20px;
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 16px 0;
+  }
+  .shell-shortcuts-group {
+    display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+    border-radius: var(--k-r-card); background: var(--k-fill-3);
+  }
+  .shell-shortcuts-title {
+    font-size: var(--k-footnote); line-height: var(--k-footnote-lh); font-weight: 700;
+    letter-spacing: 0.02em; text-transform: uppercase; color: var(--k-label-2);
+  }
+  .shell-shortcuts-list { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .shell-shortcuts-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: var(--k-subhead); line-height: var(--k-subhead-lh);
+  }
+  .shell-shortcuts-row dt { color: var(--k-label); }
+  .shell-shortcuts-keys { display: inline-flex; align-items: center; gap: 3px; flex: none; margin: 0; }
+  .shell-shortcuts-sep { font-size: var(--k-caption); color: var(--k-label-2); padding: 0 1px; }
+  .shell-shortcuts-foot { flex: none; display: flex; align-items: center; gap: 6px; }
+  .shell-command-results { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  .shell-command-results > .k-btn { min-height: var(--k-tap); flex: none; justify-content: flex-start; white-space: normal; }
+  .shell-reconnecting, .shell-watchdog { position: absolute; z-index: var(--k-z-toast); left: 12px; right: calc(var(--k-inset-right, 0px) + 12px); top: calc(var(--k-inset-top, 0px) + 12px); width: fit-content; max-width: calc(100% - 24px); }
+  .shell-watchdog { top: auto; bottom: calc(var(--k-inset-bottom, 0px) + 12px); border-radius: var(--k-r-card); padding: 12px 16px; font-size: var(--k-footnote); }
+  .shell [data-pressed] { transform: scale(var(--k-press-scale)); background-color: var(--k-fill-2); }
+  .shell [data-reconnect-disabled] { opacity: var(--k-pending-opacity); }
+  .shell input, .shell textarea, .shell select { font-size: max(16px, 1em); }
+  .shell .k-seg-opt { min-height: var(--k-tap); }
+  /* Shell tabs are already a full tap tall; the library's extra halo would cover the row below. */
+  .shell .k-seg-opt::after { inset: 0; }
+  /* On a phone the model line shows at large, where you type; at rest the feed needs the room.
+     Model and effort stays in the header menu. */
+  @media (width < 640px), (width < 1024px) and (orientation: portrait) { .shell-sheet:is([data-detent=peek], [data-detent=medium]) .shell-composer-meta { display: none; } }
+  .shell-sheet .kc-dock { flex-shrink: 0; max-height: calc(var(--k-vvh, 100dvh) - 160px); overflow-y: auto; }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .shell #project-sheet { top: max(12px, var(--k-safe-t)); right: max(12px, var(--k-safe-r)); bottom: max(12px, var(--k-safe-b)); width: var(--k-shell-panel-width); }
+    .shell-tabs { padding-top: 12px; }
+    .shell-talk-pill { top: max(12px, var(--k-safe-t)); bottom: auto; }
+    .shell[data-collapsed] .shell-header { right: 112px; }
+    .shell-job-signal { bottom: 12px; }
+    #job-failures { bottom: 12px; }
+  }
+  @media (prefers-reduced-transparency: reduce) { .shell .shell-sheet, .shell .glass, .shell .glass-strong { background: var(--k-surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+}
+/* The viewer's area stylesheet is unlayered. Keep these placement overrides unlayered too. */
+.shell .cv-bar { position: absolute; top: auto; left: auto; right: calc(var(--cv-inset-r) + 12px); bottom: calc(var(--cv-inset-b) + 12px); flex-direction: row; }
+.shell .cv-dock > .cv-bar { position: relative; right: auto; bottom: auto; align-self: flex-end; }
+.shell .cv-root.cv-compact .cv-dock { right: calc(var(--cv-inset-r) + 12px); }
+.shell .shell-stage-tool { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; min-height: var(--k-tap); font-size: var(--k-footnote); }
+.shell .shell-stage-tool > .cv-glyph { width: 18px; height: 18px; }
+@media (width < 640px), (width < 1024px) and (orientation: portrait) {
+  /* Notices rise by 12 px on arrival; keep that motion clear of the pills too. */
+  .shell:has(#job-failures) .cv-status { margin-bottom: calc(var(--k-safe-b) + var(--k-tap) + 20px); }
+}
+.shell [phx-click].phx-click-loading { pointer-events: none; background-size: 200% 100%; animation: k-pending var(--k-dur-spin) linear var(--k-dur-pending) infinite; }
+@layer components {
+  .shell-sheet .kc-dock { flex: 0 1 auto; min-height: 0; overflow: hidden; max-height: none; }
+  .shell-sheet .kc-question { flex: 0 1 auto; min-height: 0; }
+  .shell-composer-meta { flex: none; }
+}
+@layer components { .shell-commands > .k-input { flex: none; } }
+@layer components {
+  .shell button:not([data-sheet-grabber]), .shell a.k-icon-btn { min-height: var(--k-tap); }
+  .shell .k-icon-btn { min-width: var(--k-tap); }
+}
+
+@layer components {
+  .shell-sheet .kc-scroll-wrap { overflow: hidden; }
+  .shell-sheet .kc-scroll { display: flex; flex-direction: column; }
+  .shell-sheet .kc-scroll > * { flex: none; }
+  .shell-sheet .kc-log { margin-top: auto; }
+  .shell-sheet .kc-dock { flex: none; max-height: calc(100% - min(112px, 25%)); }
+  .shell-sheet .kc-question { flex: 1 1 auto; }
+  /* The suggestion row shows only chips that fit whole: the rest wrap onto a second row it
+     clips. A chip here is a full tap tall. */
+  .shell-sheet .kc-suggestions { flex-wrap: wrap; max-height: calc(var(--k-tap) + 4px); overflow: hidden; mask-image: none; }
+  .shell-sheet .kc-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 16px; }
+}
+
+@media (width < 640px), (width < 1024px) and (orientation: portrait) {
+  .shell-sheet[data-detent=peek] :is(.studio-talk-history, #comparison-details) { display: none; }
+  .shell .studio-talk-history { padding-block: 0; }
+  /* Open Round details: the dock keeps its height, so the composer stays whole, the details
+     shrink to what is left (their summary always shows) and scroll, and the feed, which adds
+     nothing to the column's size, takes any room beyond that. */
+  .shell-sheet:has(#comparison-details[open]) .kc-scroll-wrap { contain: size; }
+  .shell-sheet:has(#comparison-details[open]) .kc-panel { flex: 1 0 auto; }
+  .shell-sheet:has(#comparison-details[open]) .kc-dock { max-height: none; }
+  .shell-sheet .mc-details[open] { flex: 0 1 auto; min-height: calc(var(--k-tap) + var(--k-gutter)); }
+  .shell-sheet[data-detent=peek] .kc-dock { max-height: none; }
+  /* Keep the inline input height for expansion; pending attachments determine the sheet floor. */
+  .shell-sheet[data-detent=peek] .kc-field textarea { height: auto !important; }
+}
+
+/* On a phone's side, spend the height on the question rather than row padding. */
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 480px) {
+  .shell-tabs, .shell .studio-talk-history { padding-block: 0; }
+  .shell-sheet .kc-dock { max-height: calc(100% - 64px); overflow-y: auto; }
+  .shell-sheet .kc-question { min-height: calc(var(--k-tap) + 2 * var(--k-gutter)); }
+  .shell-sheet .kc-field textarea { height: auto !important; }
+}
+
+/* Leave room for the attachment removal button's 44 px hit area. */
+.shell-sheet .kc-attachments { padding: 4px; }
+
+@keyframes shell-menu-more { from, 85% { opacity: 1; } to { opacity: 0; } }
+@keyframes shell-live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-live-mark) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--k-live-mark) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-live-mark) 0%, transparent); }
+}

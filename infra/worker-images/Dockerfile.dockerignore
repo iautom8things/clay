@@ -1,0 +1,16 @@
+**
+!py/
+!py/**
+!plugins/
+!plugins/**
+!infra/
+!infra/worker-images/
+!infra/worker-images/**
+!priv/
+!priv/agent/
+!priv/agent/codex.json
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/tests
+**/.git

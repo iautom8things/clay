@@ -1,0 +1,32 @@
+{
+  "name": "gridfinity_bits",
+  "title": "Gridfinity bin for a hex key set and a pencil",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": []
+    }
+  },
+  "turns": [
+    "Make a gridfinity bin for my folding hex key set and my carpenter's pencil, the smallest that fits. Use your library models, no mat photo."
+  ],
+  "answers": [
+    {"when": "\\bmat\\b|photo|trac", "reply": "No photo, use the library models."},
+    {"when": "magnet", "reply": "No magnets, it sits in a drawer."},
+    {"when": "(size|long|length|thick|wide|width|dimension|measure).*(hex|key|pencil)|(hex|key|pencil).*(size|long|length|thick|wide|width|dimension|measure)", "reply": "The hex key set is 110 x 30 mm and 28 mm thick. The pencil is a standard 7 in carpenter's pencil."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {"min": 1},
+    "fixtures_include": ["hex_key_set", "pencil"],
+    "fit": "ok",
+    "held": {"max_proud_mm": 0},
+    "watertight": true,
+    "thin_walls": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 2000, "try_rotations": true},
+    "uses_negative": true,
+    "tools_used": ["check_fit", "printability"],
+    "max_minutes": 15
+  }
+}

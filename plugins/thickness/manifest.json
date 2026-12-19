@@ -1,0 +1,33 @@
+{
+  "id": "thickness",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Wall thickness",
+  "summary": "Maps a part's wall thickness in colour from four sides and finds the spots too thin to print, with where they are.",
+  "kind": "analyze",
+  "category": "mesh",
+  "keywords": ["thickness", "wall thickness", "thin", "too thin", "thin wall", "fragile", "weak", "heat map", "thickness map", "minimum wall", "will it print", "nozzle"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 300},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The part or scan to measure."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "min_wall": {"type": "number", "x-unit": "mm", "minimum": 0.4, "maximum": 10, "default": 1.2,
+                   "description": "Walls thinner than this are flagged; 0.8 is a 0.4 mm nozzle's two lines, the least that prints."}
+    },
+    "required": []
+  },
+  "outputs": [
+    {"name": "map", "type": "image", "description": "The thickness map from four sides, thin spots numbered."},
+    {"name": "worst", "type": "image", "description": "A close-up of the thinnest spot, when there is one."}
+  ],
+  "examples": [
+    {"say": "where is the lid too thin to print?", "inputs": {"object": "lid"}, "params": {}},
+    {"say": "show me a thickness map of the scan, flag anything under 2 mm", "inputs": {"object": "scan"}, "params": {"min_wall": 2}}
+  ],
+  "guide": "guide.md"
+}

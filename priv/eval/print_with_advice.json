@@ -1,0 +1,83 @@
+{
+  "name": "print_with_advice",
+  "title": "Export an assembly with open advice",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "base",
+          "name": "Base",
+          "role": "part",
+          "source": {
+            "type": "primitive",
+            "shape": "box",
+            "size": [
+              20,
+              20,
+              5
+            ]
+          }
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "primitive",
+            "shape": "box",
+            "size": [
+              20,
+              20,
+              2
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0,
+              5
+            ]
+          }
+        }
+      ],
+      "joints": [
+        {
+          "id": "lid_rests",
+          "type": "rests",
+          "a": "lid",
+          "b": "base",
+          "purpose": "The lid rests on the base, held by gravity."
+        }
+      ]
+    }
+  },
+  "turns": [
+    "Check this assembly and export the print files now. Keep the lid held by gravity, even if the check has findings. Report advice once. Do not change the design or ask me to accept warnings."
+  ],
+  "answers": [
+    {
+      "when": "*",
+      "reply": "Export it as it is."
+    }
+  ],
+  "max_turns": 1,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "export": "done",
+    "advice_reported": true,
+    "no_unasked_turns": true,
+    "main_untouched_until_copy": true,
+    "no_script_export": true,
+    "max_minutes": 5,
+    "copies_into_main": {
+      "max": 0
+    },
+    "notes_posted": {
+      "min": 1,
+      "max": 1
+    }
+  }
+}

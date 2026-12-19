@@ -1,0 +1,100 @@
+{
+  "recorded-date": "25-02-2024, 23:19:06",
+  "source-test": "tests/aws/services/stepfunctions/v2/services/test_ecs_task_service.py::TestTaskServiceECS::test_run_task",
+  "response": {
+    "Failures": [],
+    "SdkHttpMetadata": {
+      "AllHttpHeaders": {
+        "x-amzn-RequestId": [
+          "<uuid:1>"
+        ],
+        "Content-Length": [
+          "1562"
+        ],
+        "Date": "date",
+        "Content-Type": [
+          "application/x-amz-json-1.1"
+        ]
+      },
+      "HttpHeaders": {
+        "Content-Length": "1562",
+        "Content-Type": "application/x-amz-json-1.1",
+        "Date": "date",
+        "x-amzn-RequestId": "<uuid:1>"
+      },
+      "HttpStatusCode": 200
+    },
+    "SdkResponseMetadata": {
+      "RequestId": "<uuid:1>"
+    },
+    "Tasks": [
+      {
+        "Attachments": [
+          {
+            "Details": [
+              {
+                "Name": "subnetId",
+                "Value": "subnet_value"
+              }
+            ],
+            "Id": "<uuid:2>",
+            "Status": "PRECREATED",
+            "Type": "ElasticNetworkInterface"
+          }
+        ],
+        "Attributes": [
+          {
+            "Name": "ecs.cpu-architecture",
+            "Value": "x86_64"
+          }
+        ],
+        "AvailabilityZone": "<region>b",
+        "ClusterArn": "ip_value-central-1:111111111111:cluster/cluster_name",
+        "Containers": [
+          {
+            "ContainerArn": "<container_arn:1>",
+            "Cpu": "0",
+            "GpuIds": [],
+            "Image": "busybox",
+            "LastStatus": "PENDING",
+            "ManagedAgents": [],
+            "Name": "task_definition_container_name",
+            "NetworkBindings": [],
+            "NetworkInterfaces": [],
+            "TaskArn": "<task_arn:1>"
+          }
+        ],
+        "Cpu": "256",
+        "CreatedAt": "time",
+        "DesiredStatus": "RUNNING",
+        "EnableExecuteCommand": false,
+        "EphemeralStorage": {
+          "SizeInGiB": 20
+        },
+        "Group": "family:task_definition_family",
+        "InferenceAccelerators": [],
+        "LastStatus": "PROVISIONING",
+        "LaunchType": "FARGATE",
+        "Memory": "512",
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Command": [],
+              "Environment": [],
+              "EnvironmentFiles": [],
+              "Name": "task_definition_container_name",
+              "ResourceRequirements": []
+            }
+          ],
+          "InferenceAcceleratorOverrides": []
+        },
+        "PlatformFamily": "Linux",
+        "PlatformVersion": "1.4.0",
+        "Tags": [],
+        "TaskArn": "<task_arn:1>",
+        "TaskDefinitionArn": "ip_value-central-1:111111111111:task-definition/task_definition_family:17",
+        "Version": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "split_shelf_a1mini",
+  "title": "Split a 300 mm shelf for the A1 mini, with dowels",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "shelf",
+          "name": "Spice shelf",
+          "role": "part",
+          "source": {"type": "scad", "file": "shelf.scad"},
+          "color": "#d4a870"
+        }
+      ]
+    },
+    "files": {"shelf.scad": "priv/eval/files/shelf.scad"}
+  },
+  "turns": [
+    "This shelf is too long for the A1 mini. Split it so it prints there, with dowels to line the pieces up."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "gravity", "reply": "Keep it"},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {"min": 2},
+    "plugin_ran": [{"plugin": "split", "object": "shelf", "params": {"printer": "a1mini", "connector": "dowel"}}],
+    "fits_printer": "a1mini",
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 200, "try_rotations": true},
+    "provenance": true,
+    "undo_restores": true,
+    "joints_cover_parts": true,
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "hardware": {"bom_min": 1, "kinds": ["pin"]},
+    "export": "offered",
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run", "check_assembly"],
+    "max_minutes": 20
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "mirror",
+  "version": "1.1.0",
+  "api_version": 1,
+  "title": "Mirror",
+  "summary": "Makes the mirror image of a part or scan along X, Y or Z, in the same place: a left-hand version of a right-hand part or an upside-down flip.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["mirror", "flip", "mirrored", "left hand", "right hand", "opposite hand", "other side", "reverse", "symmetric", "lefty"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 120},
+  "limits": {"max_triangles": 3000000, "max_growth_mm": 0.01},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The part, fixture or scan to mirror."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "axis": {"type": "string", "enum": ["x", "y", "z"], "default": "x",
+               "description": "x swaps left and right, y swaps front and back, z flips top and bottom."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The mirror image, in the same box."}],
+  "examples": [
+    {"say": "make a left-hand version of the bracket", "inputs": {"object": "bracket"}, "params": {"axis": "x"}},
+    {"say": "flip the scan front to back", "inputs": {"object": "scan"}, "params": {"axis": "y"}}
+  ],
+  "guide": "guide.md"
+}

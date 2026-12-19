@@ -1,0 +1,342 @@
+{
+  "provisional": false,
+  "source": "Recorded agy acp 1.5.1, honest Clay client, 2026-11-05. Private paths and identifiers normalized.",
+  "schema_only": [
+    "agent_thought_chunk",
+    "usage_update"
+  ],
+  "initialize": {
+    "agentCapabilities": {
+      "_meta": {
+        "antigravity": {
+          "systemPrompt": {
+            "append": true
+          },
+          "tier": true
+        }
+      },
+      "auth": {
+        "logout": {}
+      },
+      "loadSession": true,
+      "load_session": true,
+      "mcpCapabilities": {
+        "http": true
+      },
+      "mcp_capabilities": {
+        "http": true
+      },
+      "promptCapabilities": {
+        "audio": false,
+        "embeddedContext": true,
+        "image": true
+      },
+      "sessionCapabilities": {
+        "additionalDirectories": {},
+        "close": {},
+        "list": {},
+        "load": {},
+        "resume": {}
+      },
+      "session_capabilities": {
+        "additionalDirectories": {},
+        "close": {},
+        "list": {},
+        "load": {},
+        "resume": {}
+      }
+    },
+    "agentInfo": {
+      "name": "Antigravity ACP Server",
+      "version": "1.5.1"
+    },
+    "authMethods": [
+      {
+        "description": "Log in with your Google account",
+        "id": "oauth-personal",
+        "name": "Log in with Google"
+      },
+      {
+        "description": "Log in with your Gemini Enterprise account",
+        "id": "oauth-business",
+        "name": "Log in with Gemini Enterprise"
+      },
+      {
+        "description": "Use an API key with Gemini Developer API",
+        "id": "gemini-api-key",
+        "name": "Gemini API key"
+      },
+      {
+        "description": "Use Gemini Enterprise Agent Platform (formerly Vertex AI) with Application Default Credentials",
+        "id": "agent-platform",
+        "name": "Gemini Enterprise Agent Platform"
+      }
+    ],
+    "protocolVersion": 1
+  },
+  "session": {
+    "sessionId": "fake-session",
+    "configOptions": [
+      {
+        "category": "model",
+        "currentValue": "gemini-4-argon",
+        "id": "model",
+        "name": "Model",
+        "options": [
+          {
+            "name": "Gemini 4 Argon",
+            "value": "gemini-4-argon"
+          },
+          {
+            "name": "Gemini 3.8 Flash",
+            "value": "gemini-3.8-flash"
+          },
+          {
+            "name": "Claude Opus 5.5",
+            "value": "claude-opus-5-5"
+          },
+          {
+            "name": "Claude Sonnet 5.5",
+            "value": "claude-sonnet-5-5"
+          },
+          {
+            "name": "GPT-OSS 120B (Medium)",
+            "value": "gpt-oss-120b-medium"
+          }
+        ],
+        "type": "select"
+      },
+      {
+        "category": "thought_level",
+        "currentValue": "medium",
+        "id": "thought_level",
+        "name": "Thinking Level",
+        "options": [
+          {
+            "name": "Low",
+            "value": "low"
+          },
+          {
+            "name": "Medium",
+            "value": "medium"
+          },
+          {
+            "name": "High",
+            "value": "high"
+          }
+        ],
+        "type": "select"
+      },
+      {
+        "category": "mode",
+        "currentValue": "default",
+        "id": "mode",
+        "name": "Mode",
+        "options": [
+          {
+            "description": "Ask before edits and commands, per your permission settings.",
+            "name": "Default",
+            "value": "default"
+          },
+          {
+            "description": "Approve file edits in the workspace without asking.",
+            "name": "Accept edits",
+            "value": "accept-edits"
+          },
+          {
+            "description": "Plan carefully before executing a task.",
+            "name": "Plan",
+            "value": "plan"
+          }
+        ],
+        "type": "select"
+      }
+    ]
+  },
+  "updates": [
+    {
+      "sessionUpdate": "agent_thought_chunk",
+      "content": {
+        "type": "text",
+        "text": "Check the draft."
+      }
+    },
+    {
+      "content": {
+        "text": "CLAY",
+        "type": "text"
+      },
+      "sessionUpdate": "agent_message_chunk"
+    },
+    {
+      "args": {
+        "toolSummary": "Inspect scene tree"
+      },
+      "kind": "other",
+      "name": "mcp_clay_scene",
+      "rawInput": {
+        "toolSummary": "Inspect scene tree"
+      },
+      "sessionUpdate": "tool_call",
+      "status": "in_progress",
+      "title": "Run mcp_clay_scene",
+      "toolCallId": "call_4277287524443091889"
+    },
+    {
+      "args": {
+        "toolSummary": "Inspect scene tree"
+      },
+      "kind": "other",
+      "name": "mcp_clay_scene",
+      "rawInput": {
+        "toolSummary": "Inspect scene tree"
+      },
+      "sessionUpdate": "tool_call_update",
+      "status": "completed",
+      "title": "Run mcp_clay_scene",
+      "toolCallId": "call_4277287524443091889"
+    },
+    {
+      "sessionUpdate": "usage_update",
+      "used": 420,
+      "size": 1048576
+    },
+    {
+      "content": {
+        "text": "_APPEND_726, red, clay.",
+        "type": "text"
+      },
+      "sessionUpdate": "agent_message_chunk"
+    }
+  ],
+  "permission": {
+    "options": [
+      {
+        "kind": "allow_once",
+        "name": "Allow",
+        "optionId": "allow"
+      },
+      {
+        "kind": "reject_once",
+        "name": "Deny",
+        "optionId": "deny"
+      }
+    ],
+    "sessionId": "fake-session",
+    "toolCall": {
+      "args": {
+        "Content": "cube(20);",
+        "Overwrite": true,
+        "Path": "/project/holder.scad"
+      },
+      "content": [
+        {
+          "newText": "cube(20);",
+          "path": "/project/holder.scad",
+          "type": "diff"
+        }
+      ],
+      "kind": "edit",
+      "locations": [
+        {
+          "path": "/project/holder.scad"
+        }
+      ],
+      "name": "write_file",
+      "rawInput": {
+        "Content": "cube(20);",
+        "Overwrite": true,
+        "Path": "/project/holder.scad"
+      },
+      "sessionUpdate": "tool_call",
+      "status": "pending",
+      "title": "File holder.scad",
+      "toolCallId": "call_9386155677708622614"
+    }
+  },
+  "write_tool": {
+    "args": {
+      "Content": "cube(20);",
+      "Overwrite": true,
+      "Path": "/project/holder.scad"
+    },
+    "kind": "edit",
+    "locations": [
+      {
+        "path": "/project/holder.scad"
+      }
+    ],
+    "name": "write_file",
+    "rawInput": {
+      "Content": "cube(20);",
+      "Overwrite": true,
+      "Path": "/project/holder.scad"
+    },
+    "sessionUpdate": "tool_call",
+    "status": "in_progress",
+    "title": "File holder.scad",
+    "toolCallId": "call_9386155677708622614"
+  },
+  "final_text": "CLAY_APPEND_726, red, clay.",
+  "expected_actions": [
+    [
+      [
+        "thought",
+        "Check the draft."
+      ]
+    ],
+    [
+      [
+        "delta",
+        "CLAY"
+      ]
+    ],
+    [
+      [
+        "tool",
+        "scene",
+        ""
+      ],
+      [
+        "tool_open",
+        "call_4277287524443091889"
+      ],
+      [
+        "call",
+        "scene",
+        {
+          "toolSummary": "Inspect scene tree"
+        }
+      ]
+    ],
+    [
+      [
+        "tool_closed",
+        "call_4277287524443091889"
+      ],
+      [
+        "result",
+        ""
+      ]
+    ],
+    [],
+    [
+      [
+        "delta",
+        "_APPEND_726, red, clay."
+      ]
+    ]
+  ],
+  "prompt_result": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 16010,
+      "outputTokens": 104,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 0,
+      "totalTokens": 16114
+    }
+  },
+  "prompt_result_source": "Recorded agy 1.5.1 ACP sandbox turn. Per-turn usage is native. usage_update is context fill and is ignored."
+}

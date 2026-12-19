@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+: "${CLAY_BAMBU_CLI:?Set the native Bambu CLI path}"
+: "${CLAY_BAMBU_PROFILES_ROOT:?Set the BBL profile directory}"
+: "${CLAY_BAMBU_VERSION:?Set the installed Bambu version}"
+test -x "$CLAY_BAMBU_CLI"
+test -d "$CLAY_BAMBU_PROFILES_ROOT/machine"
+command -v openscad >/dev/null
+
+uname -sm
+uv run --project py pytest py/tests/test_export3mf.py py/tests/test_export3mf_configuration.py -ra "$@"

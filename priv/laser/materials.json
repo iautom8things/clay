@@ -1,0 +1,330 @@
+{
+  "version": 1,
+  "machine": {
+    "id": "p3",
+    "title": "xTool P3",
+    "laser": "80 W CO2",
+    "bed": [915, 458],
+    "max_height": 220,
+    "software": "xTool Studio",
+    "notes": "Slat bed as standard (pieces under about 10 mm fall between the slats; the honeycomb panel is optional and covers half the bed). Motion accuracy 0.01 mm, camera positioning 0.2 mm. Bare metal needs the optional 5 W IR module, which Clay doesn't drive."
+  },
+  "materials": {
+    "basswood_3": {
+      "title": "Basswood plywood, 3 mm",
+      "kind": "wood",
+      "thickness": 3.0,
+      "kerf": 0.13,
+      "min_feature": 1.5,
+      "min_gap": 0.5,
+      "min_hole": 1.5,
+      "fit": {"press": 0.0, "slip": 0.1, "free": 0.25},
+      "stock": [[300, 300], [305, 508], [300, 600]],
+      "color": "#ead2a6",
+      "engrave_color": "#6b4423",
+      "waste_color": "#faf5ec",
+      "preset": "Basswood Plywood 3mm",
+      "settings": {
+        "cut": {"power": 80, "speed": 50, "passes": 1},
+        "score": {"power": 15, "speed": 200, "passes": 1},
+        "engrave": {"power": 20, "speed": 600, "lines_per_cm": 100},
+        "source": "Published xTool P3 starting points (machinesformakers.com, from xTool's data); kerf 0.134 mm measured on a P3"
+      },
+      "notes": "Nominal 3 mm sheets often measure 2.7 to 2.9 mm: measure yours. Paper masking tape keeps engraving smoke off the face."
+    },
+    "basswood_6": {
+      "title": "Basswood plywood, 6 mm",
+      "kind": "wood",
+      "thickness": 6.0,
+      "kerf": 0.18,
+      "min_feature": 3.0,
+      "min_gap": 0.6,
+      "min_hole": 3.0,
+      "fit": {"press": 0.0, "slip": 0.12, "free": 0.3},
+      "stock": [[300, 600], [300, 300]],
+      "color": "#e6cc9c",
+      "engrave_color": "#6b4423",
+      "waste_color": "#faf5ec",
+      "preset": "Basswood Plywood 6mm",
+      "settings": {
+        "cut": {"power": 80, "speed": 19, "passes": 1},
+        "score": {"power": 15, "speed": 200, "passes": 1},
+        "engrave": {"power": 20, "speed": 600, "lines_per_cm": 100},
+        "source": "Published xTool P3 starting point for 6 mm basswood (machinesformakers.com); score and engrave as for 3 mm"
+      },
+      "notes": "The beam tapers about 2° through thick stock: the top face is cut a little wider than the bottom."
+    },
+    "plywood_3": {
+      "title": "Birch plywood, 3 mm",
+      "kind": "wood",
+      "thickness": 3.0,
+      "kerf": 0.15,
+      "min_feature": 1.5,
+      "min_gap": 0.5,
+      "min_hole": 1.5,
+      "fit": {"press": 0.0, "slip": 0.1, "free": 0.25},
+      "stock": [[300, 300], [305, 508], [300, 600]],
+      "color": "#e3c99a",
+      "engrave_color": "#5a3a1f",
+      "waste_color": "#f9f3e8",
+      "preset": "Plywood 3mm",
+      "settings": {
+        "cut": {"power": 85, "speed": 35, "passes": 1},
+        "score": {"power": 15, "speed": 200, "passes": 1},
+        "engrave": {"power": 25, "speed": 600, "lines_per_cm": 100},
+        "source": "Estimated from the P3's basswood numbers: birch glue lines need more power; run Studio's material test first"
+      },
+      "notes": "Glue layers in cheap plywood can stop the cut in spots: check a corner lifts free before you move the sheet."
+    },
+    "mdf_3": {
+      "title": "MDF, 3 mm",
+      "kind": "wood",
+      "thickness": 3.0,
+      "kerf": 0.14,
+      "min_feature": 1.5,
+      "min_gap": 0.5,
+      "min_hole": 1.5,
+      "fit": {"press": 0.0, "slip": 0.1, "free": 0.25},
+      "stock": [[300, 300], [300, 600]],
+      "color": "#b98b5e",
+      "engrave_color": "#3d2b1f",
+      "waste_color": "#f3ebe2",
+      "preset": "MDF 3mm",
+      "settings": {
+        "cut": {"power": 90, "speed": 30, "passes": 1},
+        "score": {"power": 15, "speed": 200, "passes": 1},
+        "engrave": {"power": 25, "speed": 600, "lines_per_cm": 100},
+        "source": "No published P3 figure: xTool's 40 W table (90 % at 20 mm/s) scaled for 80 W; run Studio's material test first"
+      },
+      "notes": "MDF edges come out dark brown and leave soot: wipe parts before gluing."
+    },
+    "acrylic_3": {
+      "title": "Cast acrylic, 3 mm",
+      "kind": "acrylic",
+      "thickness": 3.0,
+      "kerf": 0.2,
+      "min_feature": 1.5,
+      "min_gap": 0.5,
+      "min_hole": 1.5,
+      "fit": {"press": 0.05, "slip": 0.12, "free": 0.3},
+      "stock": [[300, 300], [300, 600]],
+      "color": "#cbe7f4",
+      "engrave_color": "#f8fafc",
+      "waste_color": "#f4fafd",
+      "preset": "Clear Acrylic 3mm",
+      "settings": {
+        "cut": {"power": 80, "speed": 19, "passes": 1},
+        "score": {"power": 12, "speed": 200, "passes": 1},
+        "engrave": {"power": 18, "speed": 500, "lines_per_cm": 100},
+        "source": "Published xTool P3 starting point for 3 mm acrylic (machinesformakers.com); the M lens cuts a line about 0.20 mm wide"
+      },
+      "notes": "Cast acrylic engraves frosty white; extruded acrylic cuts with a glossier edge but engraves poorly. Acrylic doesn't squash: press fits crack it, so its press fit is a hair loose. Leave the protective film on while cutting."
+    },
+    "acrylic_5": {
+      "title": "Cast acrylic, 5 mm",
+      "kind": "acrylic",
+      "thickness": 5.0,
+      "kerf": 0.22,
+      "min_feature": 2.5,
+      "min_gap": 0.6,
+      "min_hole": 2.5,
+      "fit": {"press": 0.05, "slip": 0.15, "free": 0.3},
+      "stock": [[300, 300], [300, 600]],
+      "color": "#cbe7f4",
+      "engrave_color": "#f8fafc",
+      "waste_color": "#f4fafd",
+      "preset": "Clear Acrylic 5mm",
+      "settings": {
+        "cut": {"power": 90, "speed": 12, "passes": 1},
+        "score": {"power": 12, "speed": 200, "passes": 1},
+        "engrave": {"power": 18, "speed": 500, "lines_per_cm": 100},
+        "source": "Estimated between the P3's 3 mm (19 mm/s) and 10 mm (8 mm/s) acrylic cuts; run Studio's material test first"
+      },
+      "notes": "Leave the protective film on while cutting."
+    },
+    "chipboard_2": {
+      "title": "Chipboard (greyboard), 2 mm",
+      "kind": "paper",
+      "thickness": 2.0,
+      "kerf": 0.15,
+      "min_feature": 1.0,
+      "min_gap": 0.5,
+      "min_hole": 1.0,
+      "fit": {"press": 0.0, "slip": 0.1, "free": 0.25},
+      "stock": [[300, 300], [305, 508]],
+      "color": "#c8a97e",
+      "engrave_color": "#4b3621",
+      "waste_color": "#f6f0e7",
+      "preset": "Chipboard 2mm",
+      "settings": {
+        "cut": {"power": 60, "speed": 80, "passes": 1},
+        "score": {"power": 10, "speed": 250, "passes": 1},
+        "engrave": {"power": 15, "speed": 600, "lines_per_cm": 100},
+        "source": "Published xTool P-series starting point for 2 mm chipboard (atomm.com)"
+      },
+      "notes": "Good for prototypes of a wood design: same joints, a tenth of the price."
+    },
+    "cardstock": {
+      "title": "Cardstock, 0.3 mm",
+      "kind": "paper",
+      "thickness": 0.3,
+      "kerf": 0.1,
+      "min_feature": 0.6,
+      "min_gap": 0.4,
+      "min_hole": 0.8,
+      "fit": {"press": 0.0, "slip": 0.05, "free": 0.15},
+      "stock": [[216, 279], [305, 305]],
+      "color": "#f5f2ea",
+      "engrave_color": "#78716c",
+      "waste_color": "#fafaf9",
+      "preset": "Cardstock",
+      "settings": {
+        "cut": {"power": 20, "speed": 150, "passes": 1},
+        "score": {"power": 6, "speed": 300, "passes": 1},
+        "engrave": {"power": 8, "speed": 600, "lines_per_cm": 100},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "Hold it flat with the bed's magnets or a frame: the air assist lifts loose paper. Score is how you make fold lines."
+    },
+    "leather_2": {
+      "title": "Veg-tan leather, 2 mm",
+      "kind": "leather",
+      "thickness": 2.0,
+      "kerf": 0.15,
+      "min_feature": 1.5,
+      "min_gap": 0.5,
+      "min_hole": 1.5,
+      "fit": {"press": 0.0, "slip": 0.1, "free": 0.25},
+      "stock": [[300, 300]],
+      "color": "#a0643c",
+      "engrave_color": "#3b2414",
+      "waste_color": "#f5ede6",
+      "preset": "Leather",
+      "settings": {
+        "cut": {"power": 60, "speed": 30, "passes": 1},
+        "score": {"power": 12, "speed": 200, "passes": 1},
+        "engrave": {"power": 15, "speed": 500, "lines_per_cm": 100},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "Vegetable-tanned only: chrome-tanned leather gives off chromium compounds. The smell lingers; vent well."
+    },
+    "felt_3": {
+      "title": "Wool felt, 3 mm",
+      "kind": "fabric",
+      "thickness": 3.0,
+      "kerf": 0.2,
+      "min_feature": 2.0,
+      "min_gap": 0.6,
+      "min_hole": 2.0,
+      "fit": {"press": -0.2, "slip": 0.0, "free": 0.3},
+      "stock": [[300, 300]],
+      "color": "#9ca3af",
+      "engrave_color": "#4b5563",
+      "waste_color": "#f3f4f6",
+      "preset": "Felt",
+      "settings": {
+        "cut": {"power": 30, "speed": 60, "passes": 1},
+        "score": {"power": 8, "speed": 250, "passes": 1},
+        "engrave": {"power": 10, "speed": 600, "lines_per_cm": 100},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "Wool felt only: polyester felt melts. Felt squashes, so a press fit can be well under its thickness."
+    },
+    "pu_leather_1": {
+      "title": "PU leatherette, 1 mm",
+      "kind": "fabric",
+      "thickness": 1.0,
+      "kerf": 0.12,
+      "min_feature": 1.0,
+      "min_gap": 0.5,
+      "min_hole": 1.0,
+      "fit": {"press": 0.0, "slip": 0.05, "free": 0.2},
+      "stock": [[300, 300]],
+      "color": "#57534e",
+      "engrave_color": "#a8a29e",
+      "waste_color": "#f5f5f4",
+      "preset": "PU Leather",
+      "settings": {
+        "cut": {"power": 25, "speed": 80, "passes": 1},
+        "score": {"power": 8, "speed": 250, "passes": 1},
+        "engrave": {"power": 10, "speed": 600, "lines_per_cm": 100},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "Polyurethane only. Leatherette that is PVC (vinyl, pleather) must never go in the laser: check the label."
+    },
+    "slate": {
+      "title": "Slate (engrave only)",
+      "kind": "stone",
+      "thickness": 5.0,
+      "kerf": 0,
+      "cut": false,
+      "min_feature": 1.0,
+      "min_gap": 0.5,
+      "min_hole": 1.0,
+      "stock": [[100, 100], [300, 300]],
+      "color": "#374151",
+      "engrave_color": "#d1d5db",
+      "waste_color": "#e5e7eb",
+      "preset": "Slate",
+      "settings": {
+        "engrave": {"power": 40, "speed": 300, "lines_per_cm": 100},
+        "score": {"power": 30, "speed": 150, "passes": 1},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "A blank such as a slate coaster: only engrave and score. Set the blank's height in Studio and place the design with the camera."
+    },
+    "glass": {
+      "title": "Glass (engrave only)",
+      "kind": "glass",
+      "thickness": 3.0,
+      "kerf": 0,
+      "cut": false,
+      "min_feature": 1.0,
+      "min_gap": 0.5,
+      "min_hole": 1.0,
+      "stock": [[100, 100], [300, 300]],
+      "color": "#dbeafe",
+      "engrave_color": "#f8fafc",
+      "waste_color": "#eff6ff",
+      "preset": "Glass",
+      "settings": {
+        "engrave": {"power": 30, "speed": 300, "lines_per_cm": 100},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "Engraving frosts glass. A wet paper towel over the area gives an even frost without chips."
+    },
+    "anodized_aluminum": {
+      "title": "Anodized aluminium (engrave only)",
+      "kind": "metal",
+      "thickness": 1.0,
+      "kerf": 0,
+      "cut": false,
+      "min_feature": 0.5,
+      "min_gap": 0.3,
+      "min_hole": 0.5,
+      "stock": [[100, 100], [300, 300]],
+      "color": "#1f2937",
+      "engrave_color": "#e5e7eb",
+      "waste_color": "#e5e7eb",
+      "preset": "Anodized Aluminum",
+      "settings": {
+        "engrave": {"power": 30, "speed": 400, "lines_per_cm": 120},
+        "source": "No published P3 figure; estimated, run Studio's material test first"
+      },
+      "notes": "The CO2 beam bleaches the anodized layer white; it can't cut or mark bare metal."
+    }
+  },
+  "forbidden": {
+    "pvc": {"title": "PVC, vinyl or pleather", "why": "Burning it gives off chlorine and hydrochloric acid: toxic to breathe, and it corrodes the P3's mirrors and rails. xTool's warranty excludes the damage."},
+    "polycarbonate": {"title": "Polycarbonate (Lexan)", "why": "It soaks up the CO2 beam, turns yellow-brown and catches fire instead of cutting."},
+    "abs": {"title": "ABS", "why": "It gives off hydrogen cyanide and melts into a gooey edge."},
+    "hdpe": {"title": "HDPE (milk-jug plastic)", "why": "It melts and catches fire rather than cutting."},
+    "polystyrene_foam": {"title": "Polystyrene foam (EPS, XPS, Styrofoam)", "why": "It catches fire in an instant: the top cause of laser fires."},
+    "polypropylene_foam": {"title": "Polypropylene foam", "why": "It drips burning plastic onto the bed."},
+    "fiberglass": {"title": "Fibreglass or FR4", "why": "The epoxy gives off toxic fumes and the glass doesn't cut."},
+    "carbon_fiber": {"title": "Coated carbon fibre", "why": "The resin gives off noxious fumes and the fibres don't cut cleanly."},
+    "chrome_leather": {"title": "Chrome-tanned leather", "why": "It gives off chromium compounds; use vegetable-tanned leather."},
+    "ptfe": {"title": "PTFE (Teflon)", "why": "Burning it releases fluorine compounds that are deadly to breathe."},
+    "bare_metal": {"title": "Bare metal", "why": "It reflects the CO2 beam; marking it needs the P3's IR module, which Clay doesn't drive. Anodized or coated metal can be engraved."}
+  }
+}

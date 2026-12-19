@@ -1,0 +1,43 @@
+{
+  "id": "relief",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Image relief",
+  "summary": "Turns a photo, drawing or height map into a raised relief plaque that prints flat: a sign, a coin, a topo map.",
+  "kind": "generate",
+  "category": "surface",
+  "keywords": ["relief", "plaque", "height map", "heightmap", "bas relief", "embossed picture", "topo", "terrain", "medallion", "image to 3d", "photo plaque", "raised picture"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 180},
+  "limits": {"max_triangles": 1500000},
+  "capabilities": [],
+  "inputs": [
+    {"name": "image", "type": "image", "required": true,
+     "description": "The photo, drawing or grayscale height map (white is high), under .clay/media."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "size": {"type": "number", "x-unit": "mm", "minimum": 10, "maximum": 400, "default": 100,
+               "description": "Length of the plaque's longest side; the other follows the image."},
+      "base": {"type": "number", "x-unit": "mm", "minimum": 0.6, "maximum": 20, "default": 2,
+               "description": "Thickness of the flat plate under the relief."},
+      "depth": {"type": "number", "x-unit": "mm", "minimum": 0.2, "maximum": 30, "default": 2,
+                "description": "Height of the highest point above the base."},
+      "invert": {"type": "boolean", "default": false,
+                 "description": "Raise the dark parts instead of the bright ones (dark ink on white paper)."},
+      "smoothing": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 5, "default": 0.3,
+                    "description": "Blur before raising, so photo grain doesn't print as fuzz."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The plaque, flat on the bed."}],
+  "examples": [
+    {"say": "make a 120 mm relief plaque of this drawing, dark lines raised",
+     "inputs": {"image": ".clay/media/drawing.png"}, "params": {"size": 120, "invert": true}},
+    {"say": "print this height map as terrain, 150 mm wide and 10 mm tall",
+     "inputs": {"image": ".clay/media/terrain.png"}, "params": {"size": 150, "depth": 10, "base": 3, "smoothing": 0.6}}
+  ],
+  "guide": "guide.md"
+}

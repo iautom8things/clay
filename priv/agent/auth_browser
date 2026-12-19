@@ -1,0 +1,2 @@
+#!/bin/sh
+printf 'Open the following link to authenticate the ACP server: %s\n' "$1" >&2

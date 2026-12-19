@@ -1,0 +1,76 @@
+Third-party notices
+
+Clay is released under the MIT License (see LICENSE). It ships with the
+third-party code, fonts and models listed below, each under its own license.
+The full license text for each sits next to the vendored files.
+
+OpenSCAD libraries (plugins/*/lib)
+----------------------------------
+
+BOSL2
+  Path: plugins/bosl2/lib/BOSL2
+  License: BSD 2-Clause (plugins/bosl2/lib/BOSL2/LICENSE)
+  Copyright (c) 2017-2019, Revar Desmera
+
+threadlib
+  Path: plugins/threadlib/lib/threadlib
+  License: BSD 3-Clause (plugins/threadlib/lib/threadlib/LICENSE)
+  Copyright 2019 Adrian Schlatter and Contributors
+
+threads.scad
+  Path: plugins/threads_scad/lib/threads_scad
+  License: CC0 1.0 Universal (plugins/threads_scad/lib/threads_scad/LICENSE.txt)
+
+gridfinity-rebuilt-openscad
+  Path: plugins/gridfinity/lib/gridfinity-rebuilt-openscad
+  License: MIT (plugins/gridfinity/lib/gridfinity-rebuilt-openscad/LICENSE)
+  Copyright (c) 2023 Kenneth Hodson
+
+GridFlock
+  Path: plugins/gridfinity/lib/gridflock
+  License: MIT, plus CC-BY 4.0 for some openGrid models
+           (plugins/gridfinity/lib/gridflock/LICENSE)
+  Copyright (c) 2026 Jonas Konrad
+  Attribution: some models in opengrid/ are by DavidD
+  (https://www.printables.com/@DavidD) and mitufy
+  (https://www.printables.com/@mitufy), licensed under CC-BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
+
+Fonts
+-----
+
+Atkinson Hyperlegible
+  Path: plugins/emboss/fonts
+  License: SIL Open Font License 1.1 (plugins/emboss/fonts/OFL.txt)
+
+JavaScript
+----------
+
+topbar 3.0.0
+  Path: assets/vendor/topbar.js
+  License: MIT
+  Copyright (c) 2024 Buu Nguyen
+
+Heroicons Tailwind plugin (from the Phoenix generators)
+  Path: assets/vendor/heroicons.js
+  License: MIT
+
+Heroicons
+  Fetched by Mix from github.com/tailwindlabs/heroicons at build time.
+  License: MIT, Copyright (c) Tailwind Labs, Inc.
+
+Test fixtures
+-------------
+
+LocalStack ECS fixture
+  Path: test/fixtures/sandbox/ecs
+  License: Apache License 2.0 (test/fixtures/sandbox/ecs/LICENSE.txt)
+  Copyright (c) 2017+ LocalStack contributors, Copyright (c) 2016 Atlassian Pty Ltd
+
+Programs Clay runs but does not ship
+------------------------------------
+
+OpenSCAD, the Bambu Studio CLI, the OpenSCAD WebAssembly build
+(downloaded by mix openscad_wasm.fetch), the Claude Agent SDK (installed
+from npm) and the agent CLIs (Claude Code, Codex, Antigravity) are separate
+programs under their own licenses. Clay calls them; it does not include them.

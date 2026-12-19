@@ -1,0 +1,9 @@
+{
+  "name": "Clay",
+  "short_name": "Clay",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7fbfd",
+  "theme_color": "#f7fbfd",
+  "icons": [{"src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png"}]
+}

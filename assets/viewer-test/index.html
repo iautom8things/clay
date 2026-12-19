@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viewer test</title>
+  <link rel="stylesheet" href="bundle.css">
+  <style>
+    html,body{margin:0;height:100%;background:var(--k-canvas)}
+    #viewer{position:fixed;inset:0}
+    /* ?frame=phone mimics the project page: the viewer is the top 44dvh. ?frame=shell puts the
+       viewer in a .shell, as the studio shell does, so the stage tools carry their words. */
+    .phone #viewer{bottom:auto;height:44dvh}
+  </style>
+  <script>
+    // ?theme=dark|light, ?mode=scene (default)|legacy|none, ?scene=heavy, ?frame=phone|shell
+    const params = new URLSearchParams(location.search)
+    if (params.get("theme")) document.documentElement.dataset.theme = params.get("theme")
+    if (params.get("frame") === "phone") document.documentElement.classList.add("phone")
+  </script>
+</head>
+<body>
+  <div id="viewer" phx-hook="ModelViewer" phx-update="ignore"></div>
+  <script>
+    const el = document.getElementById("viewer")
+    if (params.get("frame") === "shell") {
+      const shell = document.createElement("div")
+      shell.className = "shell"
+      el.before(shell)
+      shell.append(el)
+    }
+    const mode = params.get("mode") || "scene"
+    if (mode === "scene") el.dataset.sceneUrl = `fixtures/${params.get("scene") || "scene"}.json`
+    if (mode === "legacy" || mode === "fallback") {
+      el.dataset.modelUrl = "fixtures/rack.stl?v=1"
+      el.dataset.refUrl = "fixtures/scan.glb?v=1"
+    }
+    // A manifest URL that 404s must fall back to the model URLs.
+    if (mode === "fallback") el.dataset.sceneUrl = "fixtures/missing.json"
+  </script>
+  <script type="module" src="build/test.js"></script>
+</body>
+</html>

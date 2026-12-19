@@ -1,0 +1,24 @@
+#!/bin/sh
+# Clay Local's entrypoint: every boot reads this machine's secrets, made on the first,
+# then migrates. Only those three come from the work volume, which a turn's agent can
+# write; every other setting is the environment compose gives the container. HOME, tmp and
+# the XDG folders are compose's tmpfs mounts, empty at every boot.
+set -eu
+umask 077
+
+# A turn can lock the volume's folders or leave a file or link in their place, which would
+# stop every boot. Each goes back to a folder only Clay's user opens; a folder keeps what
+# is in it, and a file or link there is removed.
+chmod 0700 /work
+for dir in /work/local /work/projects; do
+    if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -d "$dir" ]; }; then rm -f "$dir"; fi
+    mkdir -p "$dir"
+    chmod 0700 "$dir"
+done
+mkdir -p /work/tmp /work/home /work/cache /work/config
+
+secrets=$(/usr/local/bin/clay-local-secrets /work/local/secrets.env)
+for secret in $secrets; do export "$secret"; done
+
+/opt/clay/release/bin/clay eval 'Clay.Release.migrate()'
+exec /opt/clay/release/bin/clay start

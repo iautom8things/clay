@@ -1,0 +1,18 @@
+{
+  "id": "tag",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Tag",
+  "summary": "Stores a note on parts for the export, a test fixture for export extras.",
+  "kind": "export-extra",
+  "category": "print",
+  "keywords": ["tag", "note", "label"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "system", "entry": "main.py", "timeout_s": 30},
+  "inputs": [{"name": "objects", "type": "objects", "required": true, "description": "The parts to tag."}],
+  "params": {"type": "object", "properties": {"note": {"type": "string", "default": "hello", "description": "The note."}}, "required": []},
+  "outputs": [],
+  "extras": {"schema": {"type": "object", "properties": {"note": {"type": "string", "default": "", "description": "The note."}}, "required": []}, "hook": "main.py"},
+  "examples": [{"say": "tag the lid", "inputs": {"objects": ["lid"]}, "params": {"note": "lid"}}, {"say": "tag them", "inputs": {"objects": ["a", "b"]}}],
+  "guide": "guide.md"
+}

@@ -1,0 +1,164 @@
+{
+  "id": "thread",
+  "version": "1.1.0",
+  "api_version": 1,
+  "title": "Add a thread",
+  "summary": "Cuts a printed thread (M3 to M24, G1/2, US garden hose GHT, UNC) into a mesh part or scan, or adds a threaded stud, with a lead-in and the user's measured slop.",
+  "kind": "transform",
+  "category": "fit",
+  "keywords": [
+    "thread",
+    "threaded hole",
+    "tapped hole",
+    "m8 thread",
+    "m6",
+    "m10",
+    "screw thread",
+    "stud",
+    "threaded stud",
+    "bolt",
+    "g1/2",
+    "pipe thread",
+    "garden hose",
+    "hose thread",
+    "ght",
+    "unc",
+    "1/4-20",
+    "tripod",
+    "knob",
+    "scan",
+    "tap"
+  ],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {
+    "env": "clay-py",
+    "entry": "main.py",
+    "timeout_s": 180
+  },
+  "limits": {
+    "max_triangles": 1500000,
+    "max_growth_mm": 80
+  },
+  "capabilities": [],
+  "inputs": [
+    {
+      "name": "object",
+      "type": "object",
+      "required": true,
+      "description": "The mesh part or scan to thread. It must be a closed solid."
+    }
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "size": {
+        "type": "string",
+        "default": "M8",
+        "description": "The thread: M3 to M24 (ISO coarse), a fine metric like M8x1, or a threadlib name like G1/2 or G3/4 (BSPP), GHT (US garden hose, 3/4-11.5 NH), UNC-1/4 or 1/4-20."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "internal",
+          "external"
+        ],
+        "default": "internal",
+        "description": "internal cuts a threaded hole; external adds a threaded stud standing out of the surface."
+      },
+      "at": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "default": [],
+        "x-unit": "mm",
+        "description": "A point on the thread's axis in the object's own frame; the thread starts where that line meets the surface. [] is the middle of the part."
+      },
+      "axis": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "default": [],
+        "description": "The thread's direction: into the part for a hole, out of it for a stud. [] is straight down for a hole (from the top) and straight up for a stud."
+      },
+      "length": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 200,
+        "default": 0,
+        "description": "How long the thread is. 0 picks it: a hole 2 d deep or as deep as the part allows leaving a 1.5 mm floor; a stud 2 d long."
+      },
+      "through": {
+        "type": "boolean",
+        "default": false,
+        "description": "internal only: the hole goes all the way through the part."
+      }
+    },
+    "required": []
+  },
+  "outputs": [
+    {
+      "name": "mesh",
+      "type": "mesh",
+      "description": "The part with its thread."
+    }
+  ],
+  "examples": [
+    {
+      "say": "add an M8 thread to the scanned knob",
+      "inputs": {
+        "object": "knob"
+      },
+      "params": {
+        "size": "M8"
+      }
+    },
+    {
+      "say": "put a 1/4-20 tripod thread in the bottom of the camera mount",
+      "inputs": {
+        "object": "mount"
+      },
+      "params": {
+        "size": "UNC-1/4",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "length": 8
+      }
+    },
+    {
+      "say": "add a 20 mm M6 threaded stud on top of the handle",
+      "inputs": {
+        "object": "handle"
+      },
+      "params": {
+        "size": "M6",
+        "kind": "external",
+        "length": 20
+      }
+    },
+    {
+      "say": "cut a female garden hose thread into the bottom of the scanned sprinkler",
+      "inputs": {
+        "object": "sprinkler"
+      },
+      "params": {
+        "size": "GHT",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "length": 12
+      }
+    }
+  ],
+  "guide": "guide.md"
+}

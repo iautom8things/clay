@@ -1,0 +1,52 @@
+#!/usr/bin/env elixir
+Code.require_file("../test/support/test_areas.ex", __DIR__)
+File.cd!(Path.expand("..", __DIR__))
+
+{opts, positional, invalid} =
+  OptionParser.parse(System.argv(), strict: [integration: :boolean])
+
+base =
+  case {invalid, positional} do
+    {[], []} ->
+      "origin/main"
+
+    {[], [base]} ->
+      base
+
+    _ ->
+      IO.puts(:stderr, "Usage: bin/test-affected [base] [--integration]")
+      System.halt(2)
+  end
+
+git = fn args ->
+  case System.cmd("git", args, stderr_to_stdout: true) do
+    {out, 0} ->
+      String.split(out, <<0>>, trim: true)
+
+    {out, _} ->
+      IO.puts(:stderr, out)
+      System.halt(2)
+  end
+end
+
+paths =
+  (git.(["diff", "--name-only", "--no-renames", "-z", "#{base}...HEAD"]) ++
+     git.(["diff", "--name-only", "--no-renames", "-z", "HEAD"]) ++
+     git.(["ls-files", "--others", "--exclude-standard", "-z"]))
+  |> Enum.uniq()
+  |> Enum.sort()
+
+args =
+  case Clay.TestAreas.parallel_args(paths, integration: Keyword.get(opts, :integration, false)) do
+    {:skip, message} ->
+      IO.puts(message)
+      System.halt(0)
+
+    {:run, message, args} ->
+      IO.puts(message)
+      args
+  end
+
+IO.puts("Running bin/test-parallel #{Enum.join(args, " ")}")
+{_, rc} = System.cmd(Path.expand("bin/test-parallel"), args, into: IO.stream(), stderr_to_stdout: true)
+System.halt(rc)

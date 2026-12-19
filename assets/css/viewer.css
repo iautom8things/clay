@@ -1,0 +1,909 @@
+/*
+  Viewer area styles (owner: the viewer builder): the chrome the 3D viewer
+  draws in assets/js/viewer/*.js (DESIGN.md 5.6, 7.8). Every value comes from
+  tokens.css. The rail, toolbar, segmented controls and buttons reuse the
+  library's k-* classes (ui.css); these cv-* rules place and finish them.
+  They sit outside any layer, so they win over the library's components layer.
+*/
+
+/* ---- The canvas ------------------------------------------------------- */
+/* Zero specificity, so utility classes on the hook element (absolute, h-full...) win. */
+:where(.cv-root) { position: relative; width: 100%; height: 100%; min-height: 240px; }
+.cv-root {
+  /* The shell's insets (clay:insets, DESIGN.md 4.4) arrive as --cv-shell-*. */
+  --cv-inset-t: var(--cv-shell-t, 0px);
+  --cv-inset-r: var(--cv-shell-r, 0px);
+  --cv-inset-b: var(--cv-shell-b, 0px);
+  --cv-inset-l: var(--cv-shell-l, 0px);
+  overflow: hidden;
+  background: radial-gradient(120% 85% at 50% 30%, var(--k-canvas-top), var(--k-canvas-bottom));
+  color: var(--k-label);
+  font-family: var(--k-font-text);
+  font-size: var(--k-subhead);
+  line-height: var(--k-subhead-lh);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  /* A sideways trackpad swipe zooms nothing and must not go back a page either. */
+  overscroll-behavior-x: none;
+}
+/* The viewer owns every gesture on it: no page pan or bounce, and no pinch or
+   double-tap zoom of the page, which iOS does on any gap between two buttons. Set on
+   every element, since overflow:hidden ones would otherwise start afresh. */
+.cv-root, .cv-root * { touch-action: none; }
+.cv-root canvas { display: block; width: 100%; height: 100%; outline: none; }
+/* Never paint a full-viewport focus rectangle over the 3D scene on click. */
+.cv-root canvas:focus, .cv-root canvas:focus-visible { outline: none; }
+.cv-root [hidden] { display: none !important; }
+
+/* The pivot a turn goes about (navigation.js): a tint ring and dot with a light halo, so it
+   reads on the model and on the backdrop. It fades out in CSS, which draws no frames. */
+.cv-pivot {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-canvas-chrome); pointer-events: none;
+  width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--k-tint); box-shadow: 0 0 0 1.5px var(--k-white), inset 0 0 0 1.5px var(--k-white);
+  opacity: 0; transition: opacity var(--k-dur-fast) var(--k-ease-out);
+}
+.cv-pivot::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+  background: var(--k-tint); box-shadow: 0 0 0 1.5px var(--k-white);
+}
+.cv-pivot.cv-pivot-coarse { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+/* It appears at once with the turn and only fades on the way out. */
+.cv-pivot.cv-pivot-on { opacity: 1; transition: none; }
+/* A cancelled gesture, and reduced motion, hide it at once. */
+.cv-pivot.cv-pivot-cut { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cv-pivot { transition: none; } }
+/* In the base layer, so the library's button variants (components layer) win. */
+@layer base { .cv-root button { font: inherit; color: inherit; border: 0; background: none; padding: 0; } }
+
+/* Full screen hides the header and the sheet; only the safe areas stay clear. */
+.cv-root.cv-full {
+  position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important;
+  z-index: var(--k-z-fullscreen);
+  --cv-inset-t: env(safe-area-inset-top, 0px); --cv-inset-r: env(safe-area-inset-right, 0px);
+  --cv-inset-b: env(safe-area-inset-bottom, 0px); --cv-inset-l: env(safe-area-inset-left, 0px);
+}
+
+.cv-glyph { width: 24px; height: 24px; flex: none; display: block; }
+
+/* ---- Rail (phone) and toolbar (desktop) -------------------------------- */
+.cv-bar { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); right: calc(var(--cv-inset-r) + 12px); }
+.cv-full .cv-bar[data-axis=vertical] { top: calc(var(--cv-inset-t) + 68px); }
+.cv-root.cv-wide .cv-bar { position: relative; top: auto; right: auto; }
+.cv-root.cv-compact .k-tip { display: none; }
+.cv-btn[disabled] { pointer-events: none; }
+.cv-btn.cv-tool-dim { opacity: 0.38; cursor: default; }
+.cv-btn.cv-tool-dim:active { transform: none; }
+.cv-cad-bar .shell-stage-tool-label { display: none; }
+.cv-cad-bar .shell-stage-tool { width: var(--k-tap); padding-inline: 0; gap: 0; }
+.cv-cad-bar .cv-cmd-chip { width: auto; padding-inline: 10px; gap: 4px; }
+.cv-cad-bar .cv-cmd-chip .k-kbd { background: var(--k-fill-2); color: var(--k-label-2); font-size: 11px; border: 0; }
+.cv-tip-hint { color: var(--k-label-3); font-weight: 400; }
+/* A tool just turned on has said what it is; its tooltip would sit on the mode bar. */
+.cv-btn[aria-pressed=true] .k-tip { display: none; }
+/* Display toggles (labels, wireframe, reference, photo) press gray; tint is for modes. */
+.cv-btn[data-display][aria-pressed=true] { background: var(--k-fill); color: var(--k-label); }
+/* A mode left on under More marks More. */
+.cv-btn.cv-dot-on::after {
+  content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--k-tint); box-shadow: 0 0 0 2px var(--k-glass-strong);
+}
+
+/* ---- Popovers: Views and More ----------------------------------------- */
+.cv-pop {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-popover);
+  padding: 6px; border-radius: var(--k-r-panel);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+  animation: cv-pop var(--k-dur-base) var(--k-ease-smooth);
+}
+@keyframes cv-pop { from { opacity: 0; scale: 0.92; } }
+.cv-grid { display: grid; grid-template-columns: repeat(3, 76px); gap: 2px; }
+.cv-root.cv-wide .cv-grid { grid-template-columns: repeat(4, 76px); }
+.cv-grid .k-tool-labeled { width: 76px; height: 64px; border-radius: 20px; padding: 0 4px; }
+.cv-grid .k-tool-labeled span { text-align: center; line-height: 1.15; white-space: normal; }
+/* A short view scrolls the menu rather than clipping it. */
+.cv-menu { display: flex; flex-direction: column; min-width: 200px; max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.cv-root .cv-menu, .cv-root .cv-menu * { touch-action: pan-y; }
+.cv-menu-item {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: 44px; padding: 0 10px 0 14px; border-radius: 20px; text-align: left; cursor: pointer;
+  font-size: var(--k-callout); font-weight: 500; color: var(--k-label);
+  transition: background-color var(--k-dur-fast);
+}
+.cv-menu-item:active { background: var(--k-fill-2); }
+@media (hover: hover) { .cv-menu-item:hover { background: var(--k-fill-3); } }
+.cv-menu .k-menu-section { flex: none; padding: 8px 14px 4px; }
+.cv-menu-stack { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cv-menu-sub { font-size: var(--k-caption); font-weight: 500; color: var(--k-label-2); font-variant-numeric: tabular-nums; }
+/* Keys and the wheel setting are for a desktop pointer, as tooltips are (ui.css .k-tip). */
+@media not ((hover: hover) and (pointer: fine)) { .cv-menu .k-kbd, .cv-menu-fine { display: none; } }
+
+/* ---- The dock: notices, mode bars, the selection bar (and the desktop toolbar) ---- */
+.cv-dock {
+  position: absolute; z-index: var(--k-z-canvas-chrome);
+  left: calc(var(--cv-inset-l) + 12px); right: calc(var(--cv-inset-r) + 12px); bottom: calc(var(--cv-inset-b) + 12px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.cv-dock > * { pointer-events: auto; max-width: 100%; }
+
+.cv-status {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 16px 6px 14px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+  font-size: var(--k-subhead); font-weight: 500; font-variant-numeric: tabular-nums;
+  pointer-events: none !important; animation: cv-rise var(--k-dur-base) var(--k-ease-smooth);
+}
+.cv-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-status .cv-glyph { width: 18px; height: 18px; }
+.cv-status[data-kind=error] { color: var(--k-fail); }
+.cv-status[data-kind=ok] .cv-glyph { color: var(--k-pass); }
+/* A first-use hint (camera-nav spec 5.4) keeps its line break and wraps on a narrow view;
+   a tap dismisses it. */
+.cv-status[data-kind=hint] { pointer-events: auto !important; cursor: pointer; padding: 8px 16px; border-radius: var(--k-r-panel); }
+.cv-status[data-kind=hint] span { white-space: pre-line; text-align: center; text-wrap: balance; }
+/* On a phone, footnote size keeps it to two lines over the view. */
+.cv-root.cv-compact .cv-status[data-kind=hint] { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); }
+@keyframes cv-rise { from { opacity: 0; translate: 0 12px; } }
+
+/* The Fit chip: it rises into place without fading, so it is there from its first frame. */
+.cv-root .cv-fit-chip { height: 36px; padding: 0 16px 0 12px; gap: 6px; animation: cv-pop-up var(--k-dur-base) var(--k-ease-smooth); }
+.cv-fit-chip .cv-glyph { width: 20px; height: 20px; }
+@keyframes cv-pop-up { from { scale: 0.9; translate: 0 8px; } }
+
+/* Mode bars (DESIGN.md 7.8): glass, the mode's controls, Done on the trailing end. */
+.cv-row {
+  display: flex; align-items: center; gap: 8px; width: min(480px, 100%); min-height: 52px; box-sizing: border-box;
+  padding: 4px 4px 4px 12px; border-radius: var(--k-r-panel);
+  background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  animation: cv-rise var(--k-dur-base) var(--k-ease-smooth);
+}
+.cv-mode .cv-done { margin-left: auto; height: 44px; font-size: var(--k-callout); font-weight: 600; }
+.cv-mode-glyph { display: grid; place-items: center; width: 28px; color: var(--k-label-2); }
+.cv-mode-glyph .cv-glyph { width: 22px; height: 22px; }
+.cv-out { flex: none; min-width: 52px; text-align: right; color: var(--k-label-2); font-size: var(--k-subhead); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cv-step { min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.cv-note { flex: 1; min-width: 0; color: var(--k-label-2); font-size: var(--k-subhead); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-note b { color: var(--k-label); font-weight: 600; }
+.cv-row .cv-seg { flex: none; min-width: 132px; }
+.cv-row .k-seg-opt { height: 36px; }
+.cv-row .k-icon-btn .cv-glyph { width: 22px; height: 22px; }
+.cv-row .k-icon-btn-gray .cv-glyph { width: 18px; height: 18px; }
+/* Section: axis, position, flip and Done on one line; the slider full width under them. */
+.cv-section, .cv-motion { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
+.cv-section .cv-out { margin-left: auto; }
+.cv-section .cv-done { margin-left: 0; }
+.cv-section .cv-range, .cv-motion .cv-range { flex-basis: 100%; order: 1; margin-right: 8px; }
+.cv-motion .cv-step { flex: 1; max-width: none; color: var(--k-label); font-weight: 500; }
+.cv-motion .cv-done { margin-left: 0; }
+.cv-move .cv-note, .cv-measure .cv-note { padding-left: 2px; }
+.cv-measure .cv-clear { flex: none; }
+.cv-measure .cv-result { color: var(--k-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Drawn here rather than native so the thumb's size is known: the library's .k-range look.
+   --k is the value, 0..1; --ticks marks the detents. */
+/* The library's range (.k-range), driven natively here: the viewer's own pointer code sets it. */
+.cv-range { flex: 1; min-width: 0; width: auto; pointer-events: auto; cursor: pointer; }
+
+/* The selection bar: "● Stand ×" and Ask about it (DESIGN.md 6.4). */
+.cv-selbar { display: flex; justify-content: center; align-items: center; gap: 8px; animation: cv-rise var(--k-dur-base) var(--k-ease-smooth); }
+.cv-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; min-width: 0; padding: 0 4px 0 14px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  font-size: var(--k-subhead); font-weight: 600;
+}
+.cv-chip { flex-shrink: 1; min-width: 104px; }
+.cv-selbar .k-btn, .cv-selbar .cv-tex-pill { flex: none; }
+.cv-sel-name { min-width: 0; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+.cv-x { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--k-label-2); cursor: pointer; }
+.cv-x::after { content: ""; position: absolute; inset: -6px; }
+.cv-x:active { background: var(--k-fill-2); }
+.cv-x .cv-glyph { width: 16px; height: 16px; }
+.cv-selbar .k-btn { height: 44px; padding: 0 16px 0 14px; font-size: var(--k-subhead); }
+.cv-selbar .k-btn .cv-glyph { width: 20px; height: 20px; }
+.cv-gizmo-bar {
+  display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 3px; flex: none;
+  border-radius: var(--k-r-capsule); background: var(--k-glass);
+  -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+}
+.cv-gizmo-bar .cv-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; border-radius: 50%; }
+.cv-gizmo-bar .cv-btn .cv-glyph { width: 20px; height: 20px; }
+
+/* Instant Bambu filament swatch bar right in the selection bar (<16ms repaint). */
+.cv-swatch-bar {
+  display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 10px; flex: none;
+  border-radius: var(--k-r-capsule); background: var(--k-glass);
+  -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+}
+.cv-swatch,
+.shell button.cv-swatch {
+  position: relative; flex: none; flex-shrink: 0;
+  width: 20px; height: 20px; min-width: 20px; min-height: 20px; padding: 0;
+  aspect-ratio: 1; border-radius: 9999px; cursor: pointer;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-label) 22%, transparent);
+  transition: transform var(--k-dur-fast) var(--k-ease-snappy), box-shadow var(--k-dur-fast);
+}
+.cv-swatch:hover { transform: scale(1.16); }
+.cv-swatch:active { transform: scale(var(--k-press-scale)); }
+.cv-swatch[aria-pressed=true] {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 3.5px var(--k-tint), inset 0 0 0 1px color-mix(in srgb, var(--k-label) 22%, transparent);
+}
+.cv-swatch-custom {
+  overflow: hidden;
+  background: conic-gradient(from 0deg, var(--k-fail), var(--k-warn), var(--k-pass), var(--k-tint), var(--k-agent), var(--k-fail));
+  display: grid; place-items: center;
+}
+.cv-swatch-custom-input {
+  opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; margin: 0;
+}
+.cv-root.cv-compact .cv-swatch-bar { display: none; }
+
+/* Multi-part selection bar & Align/Distribute popover. */
+.cv-multibar { flex-wrap: wrap; row-gap: 6px; }
+.cv-multi-dots { display: inline-flex; align-items: center; }
+.cv-multi-dots .cv-dot + .cv-dot { margin-left: -4px; }
+.cv-multi-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cv-align-pop { display: grid; gap: 6px; min-width: 248px; padding: 10px; }
+.cv-align-row { display: grid; grid-template-columns: 20px repeat(3, minmax(0, 1fr)); align-items: center; gap: 4px; }
+.cv-align-axis { text-align: center; font-weight: 700; font-size: var(--k-subhead); }
+.cv-align-axis[data-axis=x] { color: var(--k-axis-x); }
+.cv-align-axis[data-axis=y] { color: var(--k-axis-y); }
+.cv-align-axis[data-axis=z] { color: var(--k-axis-z); }
+.cv-align-dist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding-top: 6px; border-top: var(--k-hairline) solid var(--k-separator); }
+.cv-align-opt {
+  height: 32px; padding: 0 8px; border-radius: var(--k-r-control); cursor: pointer;
+  background: var(--k-fill-3); color: var(--k-label); font-size: var(--k-footnote); font-weight: 600;
+  transition: background-color var(--k-dur-fast), transform var(--k-dur-instant);
+}
+.cv-align-opt:hover { background: var(--k-fill-2); }
+.cv-align-opt:active { transform: scale(var(--k-press-scale)); }
+.cv-snap .cv-note { color: var(--k-label); font-weight: 500; }
+
+/* ---- Ambient chips, full screen exit, the axis gizmo -------------------- */
+.cv-ambient { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); left: calc(var(--cv-inset-l) + 12px); right: calc(var(--cv-inset-r) + 100px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.cv-ambient > * { pointer-events: auto; }
+.cv-bed-fit {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%;
+  padding: 4px 6px 4px 12px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  border: 1px solid color-mix(in srgb, var(--k-fail) 42%, transparent);
+  color: var(--k-label); font-size: var(--k-footnote); font-weight: 600; font-variant-numeric: tabular-nums;
+  animation: cv-fade var(--k-dur-fast) var(--k-ease-out);
+}
+.cv-bed-fit-dot {
+  flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--k-fail); box-shadow: 0 0 0 3px var(--k-fail-soft);
+}
+.cv-bed-fit-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--k-fail-text); }
+.cv-bed-fit-btn {
+  flex: none; height: 26px; padding: 0 10px; border-radius: var(--k-r-capsule); cursor: pointer;
+  background: var(--k-fill-2); color: var(--k-label); font-size: var(--k-caption); font-weight: 600;
+  white-space: nowrap; transition: background-color var(--k-dur-fast) var(--k-ease-out), transform var(--k-dur-instant);
+}
+@media (max-width: 639px) {
+  .cv-bed-fit { gap: 6px; padding: 4px 5px 4px 10px; font-size: var(--k-caption); }
+  .cv-bed-fit-btn { padding: 0 8px; }
+}
+.cv-bed-fit-btn:hover { background: var(--k-fill); }
+.cv-bed-fit-btn:active { transform: scale(var(--k-press-scale)); }
+.cv-alert {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; max-width: 100%; padding: 0 14px 0 10px; border-radius: var(--k-r-capsule); cursor: pointer;
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  color: var(--k-fail); font-size: var(--k-subhead); font-weight: 600;
+}
+.cv-alert .cv-glyph { width: 18px; height: 18px; }
+.cv-alert span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-alert:active { scale: var(--k-press-scale); }
+.cv-exit { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); right: calc(var(--cv-inset-r) + 12px); }
+
+.cv-gizmo {
+  --cv-lift: 0px;
+  position: absolute; z-index: var(--k-z-canvas-chrome); left: calc(var(--cv-inset-l) + 12px); bottom: calc(var(--cv-inset-b) + 12px + var(--cv-lift));
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  transition: bottom var(--k-dur-base) var(--k-ease-smooth), scale var(--k-dur-base) var(--k-ease-snappy);
+}
+.cv-gizmo:active { scale: 0.92; transition-duration: var(--k-dur-instant); }
+.cv-gizmo svg { display: block; width: 44px; height: 44px; overflow: visible; }
+.cv-gizmo line { stroke-width: 2; stroke-linecap: round; }
+.cv-gizmo [data-axis=x] { stroke: var(--k-axis-x); fill: var(--k-axis-x); }
+.cv-gizmo [data-axis=y] { stroke: var(--k-axis-y); fill: var(--k-axis-y); }
+.cv-gizmo [data-axis=z] { stroke: var(--k-axis-z); fill: var(--k-axis-z); }
+.cv-gizmo-hub { fill: var(--k-label-2); }
+
+/* ---- On the model: name tags, the measure pill, the empty state --------- */
+.cv-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* Gestures go through to the canvas, so a drag that starts on a tag still orbits; the
+   viewer's tap handler selects by the tag's rect (Viewer.tagAt). */
+.cv-tag {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; max-width: 168px; height: 26px; padding: 0 10px 0 8px;
+  border-radius: var(--k-r-capsule); white-space: nowrap; pointer-events: none; will-change: transform;
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  font-size: var(--k-caption); font-weight: 600;
+}
+.cv-tag i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+.cv-tag span { overflow: hidden; text-overflow: ellipsis; }
+.cv-tag[aria-selected=true] { background: var(--k-tint); color: var(--k-on-tint); }
+.cv-tag[aria-selected=true] i { box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9); }
+
+.cv-label {
+  position: absolute; left: 0; top: 0; padding: 5px 12px; border-radius: var(--k-r-capsule); pointer-events: none; white-space: nowrap;
+  background: var(--k-label); color: var(--k-surface); box-shadow: var(--k-shadow-float);
+  font-size: var(--k-subhead); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+.cv-drag-hud {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-popover);
+  pointer-events: none; will-change: transform; white-space: nowrap;
+  display: inline-flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 12px; border-radius: var(--k-r-control);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+  color: var(--k-label); font-size: var(--k-footnote); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cv-drag-hud small { font-size: var(--k-caption); font-weight: 500; color: var(--k-label-2); }
+
+.cv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--k-label-2); pointer-events: none; }
+/* Hosted (ClayWeb.ChatOnly), the empty view centres in the rectangle the shell leaves clear,
+   above the phone's sheet, and moves with it. */
+.cv-root[data-chat-only=true] .cv-empty {
+  inset: var(--cv-inset-t) var(--cv-inset-r) var(--cv-inset-b) var(--cv-inset-l);
+  transition: top var(--k-dur-sheet) var(--k-ease-sheet), right var(--k-dur-sheet) var(--k-ease-sheet), bottom var(--k-dur-sheet) var(--k-ease-sheet);
+}
+.cv-empty-mark { color: var(--k-label-3); }
+.cv-empty-mark .cv-glyph { width: 56px; height: 56px; stroke-width: 1; }
+.cv-empty-title { font-size: var(--k-headline); font-weight: 600; letter-spacing: var(--k-headline-tr); }
+.cv-empty[data-rendering=true] .cv-empty-mark { animation: k-pulse 1.8s var(--k-ease-out) infinite; }
+.cv-empty[data-rendering=true] .cv-empty-title {
+  background: linear-gradient(90deg, var(--k-label-2) 35%, var(--k-label) 50%, var(--k-label-2) 65%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: k-shimmer 2s linear infinite;
+}
+
+.cv-flash { position: absolute; inset: 0; background: var(--k-white); opacity: 0; pointer-events: none; }
+.cv-flash.cv-on { animation: cv-flash 0.45s var(--k-ease-out); }
+@keyframes cv-flash { from { opacity: 0.7; } to { opacity: 0; } }
+
+/* ---- Select surface (selection.js) ------------------------------------- */
+.cv-surface { flex-wrap: wrap; row-gap: 2px; padding-top: 8px; }
+.cv-surface .cv-note { flex: 1 1 100%; order: -1; white-space: normal; padding: 0 2px 2px; line-height: var(--k-footnote-lh); font-size: var(--k-footnote); }
+.cv-surface .cv-grow { flex: 1; }
+
+/* ---- Guide mode (guide.js) --------------------------------------------- */
+.cv-root.cv-guide .cv-btn:is([data-tool=move], [data-tool=rotate], [data-tool=section], [data-tool=explode], [data-tool=motion], [data-tool=measure]) { display: none !important; }
+.cv-root.cv-guide .cv-top { visibility: hidden; }
+.cv-guide-chip { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); left: calc(var(--cv-inset-l) + 12px); right: calc(var(--cv-inset-r) + 72px); display: flex; pointer-events: none; }
+.cv-guide-chip > div {
+  display: flex; align-items: center; gap: 8px; max-width: 100%; height: 40px; padding: 0 14px 0 6px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  font-size: var(--k-subhead); font-weight: 600;
+}
+.cv-guide-chip b { flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: var(--k-r-capsule); background: var(--k-fill-2); font-size: var(--k-caption); font-variant-numeric: tabular-nums; }
+.cv-guide-chip[data-kind=check] b { background: var(--k-pass-soft); color: var(--k-pass); }
+.cv-guide-chip b .cv-glyph { width: 16px; height: 16px; stroke-width: 2.2; }
+.cv-guide-chip[data-kind=prepare] b { background: var(--k-tint-soft); color: var(--k-on-tint-soft); }
+.cv-guide-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-guide-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cv-guide-tag {
+  position: absolute; left: 0; top: 0; height: 26px; padding: 0 10px; display: flex; align-items: center; border-radius: var(--k-r-capsule);
+  background: var(--k-tint); color: var(--k-on-tint); font-size: var(--k-caption); font-weight: 600; white-space: nowrap;
+  box-shadow: var(--k-shadow-float); will-change: transform;
+}
+
+/* ---- Print mode (plates.js): the plate chip at the top, with its arrows, and the turn
+   buttons over a selected part. The tools that would fight the layout hide. */
+.cv-root.cv-plates .cv-top { visibility: hidden; }
+.cv-plates-chip { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); left: calc(var(--cv-inset-l) + 12px); right: calc(var(--cv-inset-r) + 72px); display: flex; pointer-events: none; }
+.cv-plates-chip > div {
+  display: flex; align-items: center; gap: 6px; max-width: 100%; height: 40px; padding: 0 4px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  font-size: var(--k-subhead); font-weight: 600; pointer-events: auto;
+}
+.cv-plates-chip b { flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: var(--k-r-capsule); background: var(--k-fill-2); font-size: var(--k-caption); font-variant-numeric: tabular-nums; }
+.cv-plates-chip b .cv-glyph { width: 16px; height: 16px; }
+.cv-plates-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cv-plates-chip em { flex: none; font-style: normal; font-weight: 500; color: var(--k-label-2); font-variant-numeric: tabular-nums; padding-right: 2px; }
+.cv-plates-chip button {
+  position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--k-r-capsule);
+  color: var(--k-label); font-size: 20px; line-height: 1; cursor: pointer;
+  transition: background var(--k-dur-fast) var(--k-ease-out), transform var(--k-dur-instant) var(--k-ease-out);
+}
+.cv-plates-chip button:hover:not(:disabled) { background: var(--k-fill-2); }
+.cv-plates-chip button:active:not(:disabled) { transform: scale(var(--k-press-scale)); }
+.cv-plates-chip button:disabled { color: var(--k-label-3); cursor: default; }
+/* The arrows draw 32 px in the 40 px chip; a finger gets the full tap target. */
+.cv-plates-chip button::after { content: ""; position: absolute; inset: calc((32px - var(--k-tap)) / 2); border-radius: var(--k-r-capsule); }
+.cv-plates-chip > div > span:first-child { padding-left: 10px; }
+.cv-plates-turn {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-canvas-chrome); display: flex; gap: 2px; padding: 3px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float); will-change: transform;
+}
+.cv-plates-turn button { display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); border-radius: var(--k-r-capsule); color: var(--k-label); cursor: pointer; transition: background var(--k-dur-fast) var(--k-ease-out); }
+.cv-plates-turn button:hover { background: var(--k-fill-2); }
+.cv-plates-turn button:active { transform: scale(var(--k-press-scale)); }
+.cv-plates-turn button .cv-glyph { width: 22px; height: 22px; }
+/* k-rotate turns clockwise; mirrored, it is the anticlockwise (positive) turn. */
+.cv-plates-turn button[data-turn="1"] .cv-glyph { transform: scaleX(-1); }
+
+/* ---- Texture mode (texture.js): its pill sits in the selection bar, its row is a
+   mode bar with a note and a Textured / Plain segmented control. */
+.cv-tex-row { flex-wrap: wrap; row-gap: 4px; }
+.cv-tex-row .cv-note { flex: 1 1 140px; white-space: normal; line-height: 1.3; padding: 2px; }
+.cv-tex-row b { color: var(--k-label); font-weight: 650; }
+.cv-tex-pill {
+  display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--k-r-capsule);
+  background: var(--k-glass); color: var(--k-label); font: inherit; font-weight: 600; cursor: pointer;
+  -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+}
+.cv-tex-pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cv-root .cv-selbar .cv-tex-pill {
+  height: 44px; padding: 0 16px 0 14px; border: 0; border-radius: var(--k-r-capsule); gap: 8px;
+  background: var(--k-glass); box-shadow: var(--k-glass-edge), var(--k-shadow-float); font-size: var(--k-subhead); font-weight: 600;
+}
+/* On a phone the Texture pill is its icon alone, so the selection keeps its name. */
+.cv-root.cv-compact .cv-selbar .cv-tex-pill { width: 44px; padding: 0; justify-content: center; font-size: 0; }
+.cv-ask-more { white-space: pre; }
+.cv-root.cv-compact .cv-selbar:has(.cv-tex-pill:not([hidden])) .cv-ask-more { display: none; }
+.cv-root.cv-compact .cv-selbar .cv-tex-pill svg { width: 20px; height: 20px; }
+.cv-root .cv-panel {
+  background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float); border: 0; border-radius: var(--k-r-panel);
+}
+.cv-root .cv-seg:not(.k-seg) { display: inline-flex; flex: none; padding: 3px; border-radius: var(--k-r-capsule); background: var(--k-fill-2); }
+.cv-root .cv-seg:not(.k-seg) button { height: 36px; min-width: 44px; padding: 0 12px; border-radius: var(--k-r-capsule); font-weight: 600; cursor: pointer; }
+.cv-root .cv-seg:not(.k-seg) button[aria-pressed=true] { background: var(--k-seg-thumb); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+
+/* ---- Colors (coloring.js): the mode bar, the size chip by the cursor, a picked
+   marker's pill. The bar's note (the hint, Preparing) takes its own line above the controls. */
+.cv-colors { flex-wrap: wrap; row-gap: 2px; gap: 4px; padding: 4px 6px; justify-content: center; }
+.cv-colors.cv-colors-noted { padding-top: 8px; }
+.cv-colors .cv-note { flex: 1 1 100%; order: -1; text-align: center; white-space: normal; padding: 0 4px 2px; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); }
+.cv-colors .cv-seg { min-width: 176px; }
+.cv-colors .k-seg-opt { gap: 4px; padding: 0 10px; }
+.cv-colors .k-seg-opt .cv-glyph { width: 18px; height: 18px; }
+.cv-colors .k-seg-opt:disabled { opacity: 0.45; }
+.cv-colors-sep { flex: none; width: 0.5px; height: 24px; margin: 0 2px; background: var(--k-separator); }
+.cv-colors .k-icon-btn[aria-pressed=true] { background: var(--k-tint); color: var(--k-on-tint); }
+
+.cv-colors-chip {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-canvas-chrome); pointer-events: none; white-space: nowrap; will-change: transform;
+  padding: 4px 10px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  font-size: var(--k-footnote); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-label);
+}
+.cv-colors-pick {
+  position: absolute; left: 0; top: 0; z-index: var(--k-z-canvas-chrome); display: flex; gap: 2px; padding: 3px; will-change: transform;
+  border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  animation: cv-fade var(--k-dur-fast) var(--k-ease-out);
+}
+.cv-colors-pick .cv-glyph { width: 20px; height: 20px; }
+.cv-colors-pick .k-icon-btn:last-child { color: var(--k-fail); }
+
+/* ---- Curve split (curve_split.js): the mode bar, and handles over the view at points of the
+   part (taps, curve points, where a curve still holds on), each a 44 px target round its dot. */
+.cv-split { flex-wrap: wrap; row-gap: 2px; gap: 4px; padding: 8px 6px 4px; justify-content: center; }
+.cv-split .cv-note { flex: 1 1 100%; order: -1; text-align: center; white-space: normal; padding: 0 4px 2px; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); font-variant-numeric: tabular-nums; }
+.cv-split.cv-split-error .cv-note { color: var(--k-fail); }
+.cv-split .cv-split-close { flex: none; height: 36px; }
+.cv-split-handles { position: absolute; inset: 0; z-index: var(--k-z-canvas-chrome); pointer-events: none; overflow: hidden; }
+.cv-split-handle {
+  position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; will-change: transform;
+  pointer-events: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+}
+.cv-split-handle:is([data-kind=take], [data-kind=keep], [data-kind=first], [data-kind=point]) { pointer-events: auto; cursor: grab; }
+.cv-split-handle.cv-split-dragging { cursor: grabbing; }
+.cv-split-dot { display: grid; place-items: center; box-sizing: border-box; border-radius: 50%; transition: scale var(--k-dur-fast) var(--k-ease-out); }
+.cv-split-handle:is([data-kind=take], [data-kind=keep]) .cv-split-dot {
+  width: 26px; height: 26px; background: var(--k-glass-strong); color: var(--k-tint);
+  -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur); box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+}
+.cv-split-handle[data-kind=keep] .cv-split-dot { color: var(--k-label-2); }
+.cv-split-dot .cv-glyph { width: 22px; height: 22px; }
+.cv-split-handle:is([data-kind=point], [data-kind=first]) .cv-split-dot { width: 10px; height: 10px; background: var(--k-surface); box-shadow: 0 0 0 1.5px var(--k-tint), var(--k-shadow-float); }
+.cv-split-handle[data-kind=first] .cv-split-dot { width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--k-tint), var(--k-shadow-float); }
+.cv-split-handle.cv-split-closing .cv-split-dot { scale: 1.5; background: var(--k-tint); }
+.cv-split-dragging .cv-split-dot { scale: 1.25; }
+.cv-split-handle[data-kind=side] .cv-split-dot { width: 12px; height: 12px; background: var(--k-tint); box-shadow: 0 0 0 2px var(--k-surface), var(--k-shadow-float); }
+.cv-split-handle[data-kind=held] .cv-split-dot { width: 16px; height: 16px; background: var(--k-fail); box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 6px var(--k-fail-soft), var(--k-shadow-float); }
+.cv-split-handle[data-kind=where] .cv-split-dot { width: 8px; height: 8px; background: var(--k-fail); box-shadow: 0 0 0 1.5px var(--k-surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-split-dot { transition: none; }
+  .cv-pop, .cv-row, .cv-status, .cv-selbar { animation-duration: var(--k-dur-fast); animation-name: cv-fade; }
+  .cv-root .cv-fit-chip { animation: none; }
+  .cv-empty[data-rendering=true] .cv-empty-mark, .cv-empty[data-rendering=true] .cv-empty-title { animation: none; -webkit-text-fill-color: currentColor; background: none; }
+}
+@keyframes cv-fade { from { opacity: 0; } }
+
+/* Dots keep an edge on dark glass, so a navy part still shows. */
+:root[data-theme=dark] .cv-root :is(.cv-dot, .cv-tag i) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .cv-root :is(.cv-dot, .cv-tag i) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32); }
+}
+
+/* Director controls share the viewer's safe area with its framing. */
+.studio-follow, .studio-caption {
+  position: absolute;
+  z-index: var(--k-z-canvas-chrome);
+  color: var(--k-label);
+  background: var(--k-glass-strong);
+  box-shadow: var(--ring, var(--k-glass-edge)), var(--k-shadow-overlay);
+  -webkit-backdrop-filter: var(--k-glass-blur);
+  backdrop-filter: var(--k-glass-blur);
+}
+.studio-follow {
+  top: calc(var(--cv-inset-t, 0px) + var(--k-gap));
+  left: var(--k-gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: var(--k-r-capsule);
+  font-size: var(--k-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.studio-follow-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k-agent);
+}
+.studio-follow[data-paused="true"] .studio-follow-dot {
+  background: var(--k-warn);
+}
+
+/* Sheet zoom link & mismatch side pane stay clear of top-left pills and centered model. */
+.studio-sheet-zoom {
+  position: absolute;
+  left: var(--k-gutter);
+  top: calc(var(--cv-inset-t, 0px) + 8px);
+  min-height: var(--k-tap);
+  z-index: var(--k-z-canvas-chrome);
+  font-size: var(--k-footnote);
+}
+.cv-root:has(#studio-follow:not([hidden]):not([data-inline="true"])) .studio-sheet-zoom {
+  top: calc(var(--cv-inset-t, 0px) + var(--k-gap) + 46px);
+}
+.studio-sheet-fallback {
+  position: absolute;
+  left: var(--k-gutter);
+  top: calc(var(--cv-inset-t, 0px) + var(--k-tap) + 18px);
+  max-width: min(260px, 24vw);
+  max-height: 46%;
+  object-fit: contain;
+  pointer-events: none;
+  border-radius: 14px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--k-agent) 75%, transparent);
+  background: color-mix(in srgb, var(--k-agent) 8%, transparent);
+}
+.cv-root:has(#studio-follow:not([hidden]):not([data-inline="true"])) .studio-sheet-fallback {
+  top: calc(var(--cv-inset-t, 0px) + var(--k-gap) + var(--k-tap) + 56px);
+}
+
+.studio-caption {
+  bottom: calc(var(--cv-inset-b, 0px) + var(--k-tap) * 2);
+  left: calc((100% - var(--cv-inset-r, 0px)) / 2);
+  /* Centre with transform, not translate: the dock resets transform, and the minifier drops a translate reset beside it. */
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(460px, calc(100% - var(--cv-inset-r, 0px) - var(--k-gutter) * 2));
+  padding: 8px 10px 8px 14px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--k-subhead);
+  line-height: 1.3;
+}
+.studio-caption-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.studio-caption-l1 {
+  font-weight: 600;
+  color: var(--k-label);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.studio-caption-l2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--k-caption);
+  line-height: 1.25;
+  color: var(--k-label-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.studio-caption-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-part-chip {
+  flex: none;
+  font-size: var(--k-caption-2);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--k-agent-soft);
+  color: var(--k-agent-text);
+}
+.studio-caption[data-tone="fail"] .studio-part-chip { background: var(--k-fail-soft); color: var(--k-fail-text); }
+.studio-caption[data-tone="warn"] .studio-part-chip { background: var(--k-warn-soft); color: var(--k-warn-text); }
+.studio-caption[data-tone="pass"] .studio-part-chip { background: var(--k-pass-soft); color: var(--k-pass-text); }
+.studio-stop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--k-fill-2);
+  color: var(--k-label);
+  font-size: var(--k-caption);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--k-dur-fast) var(--k-ease-out), transform var(--k-dur-instant);
+}
+.studio-stop:hover { background: var(--k-fill); }
+.studio-stop:active { transform: scale(var(--k-press-scale)); }
+.studio-stop-sq {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: currentColor;
+  flex: none;
+}
+.studio-follow[hidden], .studio-caption[hidden], .studio-caption [hidden] { display: none; }
+
+/* 3D stage overlays: measurements, anchored agent notes, and Agent View indicator. */
+.studio-overlays { position: absolute; inset: 0; z-index: var(--k-z-canvas-chrome); pointer-events: none; overflow: hidden; }
+.studio-measure-badge {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; will-change: transform;
+  padding: 4px 10px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--ring, var(--k-glass-edge)), var(--k-shadow-float);
+  border: 1px solid color-mix(in srgb, var(--k-agent) 45%, transparent);
+  color: var(--k-label); font-size: var(--k-caption); font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.studio-measure-badge[data-tone="fail"] { border-color: var(--k-fail); color: var(--k-fail-text); }
+.studio-measure-badge[data-tone="pass"] { border-color: var(--k-pass); color: var(--k-pass-text); }
+
+.studio-note-callout {
+  position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform;
+}
+.studio-note-dot {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--k-agent); box-shadow: 0 0 0 2px var(--k-surface);
+}
+.studio-note-callout[data-kind="problem"] .studio-note-dot { background: var(--k-warn); }
+.studio-note-box {
+  position: absolute; left: 12px; bottom: 10px; pointer-events: auto;
+  display: flex; align-items: flex-start; gap: 6px; max-width: 240px; padding: 7px 9px;
+  border-radius: 12px; background: var(--k-glass-strong);
+  -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--ring, var(--k-glass-edge)), var(--k-shadow-overlay);
+  border: 1px solid color-mix(in srgb, var(--k-agent) 35%, transparent);
+  font-size: var(--k-footnote); line-height: 1.35; color: var(--k-label);
+}
+.studio-note-callout[data-kind="problem"] .studio-note-box { border-color: color-mix(in srgb, var(--k-warn) 55%, transparent); }
+.studio-note-kind {
+  flex: none; font-size: var(--k-caption-2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 2px 5px; border-radius: 5px; background: var(--k-agent-soft); color: var(--k-agent-text);
+}
+.studio-note-callout[data-kind="problem"] .studio-note-kind { background: var(--k-warn-soft); color: var(--k-warn-text); }
+.studio-note-text { min-width: 0; overflow-wrap: anywhere; }
+.studio-note-close {
+  flex: none; width: 20px; height: 20px; margin: -2px -3px 0 0; border-radius: 50%;
+  display: grid; place-items: center; color: var(--k-label-2); font-size: 14px; cursor: pointer;
+}
+.studio-note-close:hover { background: var(--k-fill-2); color: var(--k-label); }
+
+.studio-agent-view {
+  position: absolute; z-index: var(--k-z-canvas-chrome);
+  top: calc(var(--cv-inset-t, 0px) + 12px); left: calc((100% - var(--cv-inset-r, 0px)) / 2);
+  transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: var(--k-r-capsule);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--ring, var(--k-glass-edge)), var(--k-shadow-float);
+  color: var(--k-agent-text); font-size: var(--k-caption); font-weight: 650; pointer-events: none;
+}
+.studio-agent-view-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--k-agent); flex: none; }
+.studio-agent-view[hidden] { display: none; }
+
+.cv-root:has(.cv-alert:not([hidden])) .studio-follow:not([data-inline="true"]) {
+  top: calc(var(--cv-inset-t, 0px) + var(--k-tap) + var(--k-gutter));
+}
+@media (max-width: 640px) {
+  .studio-follow { top: calc(var(--cv-inset-t, 0px) + var(--k-gutter)); min-height: var(--k-tap); height: auto; }
+  .studio-caption { bottom: calc(var(--cv-inset-b, 0px) + var(--k-tap) + var(--k-gutter) + var(--k-gap)); }
+}
+
+.cv-root:has(.studio-caption:not([hidden])) .cv-status[data-kind=hint] { display: none; }
+
+/* Studio controls share the dock's flow, framing and toast clearance. */
+.cv-dock > :is(.studio-caption, .studio-replay) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  max-width: 100%;
+}
+.cv-dock > .studio-caption {
+  max-width: min(460px, 100%);
+}
+.cv-root:has(.studio-replay:not([hidden])) :is(#studio-pins, #studio-point, .shell-stage-tool[data-tool=send], .studio-pin-marker) { display: none; }
+.cv-dock:has(> #studio-pins:not([hidden])):not(:has(> .studio-replay:not([hidden]))) {
+  max-height: calc(100% - var(--cv-inset-t, 0px) - var(--cv-inset-b, 0px) - var(--k-tap) * 4 - var(--k-gutter) * 2);
+}
+.cv-dock > :not(#studio-pins) { flex-shrink: 0; }
+.cv-dock > #studio-pins:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+@media (max-width: 640px) {
+  .cv-dock > .studio-caption { padding: calc(var(--k-gap) / 2); }
+  .cv-dock > #studio-pins { --studio-pin-padding: calc(var(--k-gap) / 2); }
+  .cv-dock:has(> #studio-pins:not([hidden])):not(:has(> .studio-replay:not([hidden]))) {
+    max-height: calc(100% - var(--cv-inset-t, 0px) - var(--cv-inset-b, 0px) - var(--k-tap) * 2 - var(--k-gutter) * 3);
+  }
+}
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .shell:has(#project-sheet[data-detent=large]) :is(.studio-caption, .studio-follow) { display: none; }
+}
+
+/* ---- Interactive View Cube & Camera Presets ----------------------------- */
+.cv-cube-pod {
+  position: absolute; z-index: var(--k-z-canvas-chrome);
+  top: calc(var(--cv-inset-t) + 12px); right: calc(var(--cv-inset-r) + 12px);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 6px 5px; border-radius: var(--k-r-card);
+  background: var(--k-glass); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  transition: top var(--k-dur-base) var(--k-ease-smooth), right var(--k-dur-base) var(--k-ease-smooth);
+}
+.cv-full .cv-cube-pod { top: calc(var(--cv-inset-t) + 64px); }
+.cv-root.cv-compact:not(.shell-canvas) .cv-cube-pod { right: calc(var(--cv-inset-r) + 64px); }
+@media (max-width: 639px) and (orientation: portrait) {
+  .shell:has(#project-sheet[data-detent=large]) .cv-cube-pod { display: none; }
+}
+.cv-cube-stage {
+  width: 66px; height: 66px; perspective: 240px;
+  display: grid; place-items: center; cursor: grab;
+}
+.cv-cube-stage.cv-cube-dragging { cursor: grabbing; }
+.cv-cube-box {
+  position: relative; width: 42px; height: 42px;
+  transform-style: preserve-3d; will-change: transform;
+}
+.cv-cube-face {
+  position: absolute; inset: 0; min-height: 0; display: grid; place-items: center;
+  border-radius: 6px; cursor: pointer; backface-visibility: hidden;
+  background: var(--k-glass-strong);
+  box-shadow: inset 0 0 0 1px var(--k-separator-strong);
+  color: var(--k-label-2); font-size: 9px; font-weight: 700; letter-spacing: 0.04em;
+  transition: background-color var(--k-dur-fast), color var(--k-dur-fast), box-shadow var(--k-dur-fast);
+}
+.cv-cube-face span { pointer-events: none; }
+@media (hover: hover) {
+  .cv-cube-face:hover {
+    background: var(--k-tint-soft); color: var(--k-on-tint-soft);
+    box-shadow: inset 0 0 0 1.5px var(--k-tint);
+  }
+}
+.cv-cube-face.cv-cube-active {
+  background: var(--k-tint); color: var(--k-on-tint);
+  box-shadow: inset 0 0 0 1px var(--k-tint);
+}
+.cv-cube-front  { transform: translateZ(21px); }
+.cv-cube-back   { transform: rotateY(180deg) translateZ(21px); }
+.cv-cube-right  { transform: rotateY(90deg) translateZ(21px); }
+.cv-cube-left   { transform: rotateY(-90deg) translateZ(21px); }
+.cv-cube-top    { transform: rotateX(90deg) translateZ(21px); }
+.cv-cube-bottom { transform: rotateX(-90deg) translateZ(21px); }
+
+.cv-cube-actions {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px; border-radius: var(--k-r-capsule); background: var(--k-fill-3);
+}
+.cv-cube-iso, .cv-cube-more {
+  height: 24px; min-height: 0; padding: 0 8px; border-radius: var(--k-r-capsule); cursor: pointer;
+  font-size: var(--k-caption-2); font-weight: 650; color: var(--k-label-2);
+  transition: background-color var(--k-dur-fast), color var(--k-dur-fast);
+}
+.cv-cube-more { padding: 0 6px; }
+@media (hover: hover) {
+  .cv-cube-iso:hover, .cv-cube-more:hover { background: var(--k-fill-2); color: var(--k-label); }
+}
+.cv-cube-iso.cv-cube-active { background: var(--k-surface); color: var(--k-label); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+
+.cv-cube-presets {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 128px;
+  display: flex; flex-direction: column; gap: 1px; padding: 5px; border-radius: var(--k-r-card);
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+  animation: cv-pop var(--k-dur-fast) var(--k-ease-smooth);
+}
+.cv-cube-preset {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 32px; min-height: 0; padding: 0 8px 0 10px; border-radius: var(--k-r-control); cursor: pointer;
+  font-size: var(--k-footnote); font-weight: 500; color: var(--k-label); text-align: left;
+  transition: background-color var(--k-dur-fast);
+}
+@media (hover: hover) { .cv-cube-preset:hover { background: var(--k-fill-3); } }
+.cv-cube-preset[aria-current=true] { background: var(--k-tint-soft); color: var(--k-on-tint-soft); font-weight: 600; }
+
+/* ---- Selection Bar Quick Actions & Mirror Popover ----------------------- */
+.cv-selbar { flex-wrap: wrap; row-gap: 6px; }
+/* On narrow phones the Part Inspector below already shows Quick Actions; keep the canvas clear. */
+.cv-root.cv-compact .cv-quick-bar { display: none; }
+.cv-mirror-pop {
+  display: flex; flex-direction: column; gap: 2px; min-width: 136px; padding: 5px;
+  border-radius: var(--k-r-card);
+}
+.cv-mirror-opt {
+  display: flex; align-items: center; gap: 8px; height: 36px; min-height: 0; padding: 0 10px;
+  border-radius: var(--k-r-control); cursor: pointer;
+  font-size: var(--k-subhead); font-weight: 500; color: var(--k-label); text-align: left;
+  transition: background-color var(--k-dur-fast);
+}
+@media (hover: hover) { .cv-mirror-opt:hover { background: var(--k-fill-3); } }
+.cv-mirror-axis {
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  background: var(--k-fill-3); font-size: var(--k-caption); font-weight: 700;
+}
+.cv-mirror-axis[data-axis=x] { color: var(--k-axis-x); }
+.cv-mirror-axis[data-axis=y] { color: var(--k-axis-y); }
+.cv-mirror-axis[data-axis=z] { color: var(--k-axis-z); }
+
+/* ---- Live 3D Bounding Box Dimension Callouts (dimensions.js) ------------ */
+.cv-dims { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: var(--k-z-canvas-chrome); }
+.cv-dim-pill {
+  position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform;
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px;
+  border-radius: var(--k-r-capsule); white-space: nowrap;
+  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  color: var(--k-label); font-size: var(--k-caption-2); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cv-dim-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+.cv-dim-pill[data-axis=x] .cv-dim-dot { background: var(--k-axis-x); }
+.cv-dim-pill[data-axis=y] .cv-dim-dot { background: var(--k-axis-y); }
+.cv-dim-pill[data-axis=z] .cv-dim-dot { background: var(--k-axis-z); }
+.cv-dim-axis { color: var(--k-label-2); font-weight: 700; }
+.cv-dim-val { color: var(--k-label); }

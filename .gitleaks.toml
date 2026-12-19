@@ -1,0 +1,32 @@
+title = "Clay secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Phoenix generated dev signing value, never used in production"
+condition = "AND"
+paths = ['''^(?:.*/)?config/dev\.exs$''']
+regexes = ['''^zCW6v/nSLXYOCsnVVT1XxqFKmMXhWlttQLH1/FUlM0tsAJTl2BIMcPxTIB24xMox$''']
+
+[[rules.allowlists]]
+description = "Phoenix generated test signing value, never used in production"
+condition = "AND"
+paths = ['''^(?:.*/)?config/test\.exs$''']
+regexes = ['''^FNTRbuxI1APImlfsFpwWnsU/o0IvRveQlbYeziO6yBvOvdT7GBya4jQqUupnG30s$''']
+
+[[rules.allowlists]]
+description = "RFC 6455 section 1.3 sample WebSocket nonce, not a credential"
+condition = "AND"
+paths = ['''^(?:.*/)?test/clay_gateway/runner_limits_test\.exs$''']
+regexes = ['''^dGhlIHNhbXBsZSBub25jZQ==$''']
+
+[[rules.allowlists]]
+description = "SHA-256 geometry cache identity, not a credential"
+condition = "AND"
+paths = ['''(?:^|/)\.clay/out/objects/[^/]+\.json$''']
+regexTarget = "match"
+regexes = ['''^key":"[a-f0-9]{64}"$''']

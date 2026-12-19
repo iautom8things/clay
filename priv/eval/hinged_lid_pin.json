@@ -1,0 +1,93 @@
+{
+  "name": "hinged_lid_pin",
+  "title": "Box lid on a pin hinge at the back",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "box",
+          "name": "Box",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "box"
+            }
+          },
+          "color": "#94a3b8"
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "lid"
+            }
+          },
+          "parent": "box",
+          "anchor": "lid",
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {
+      "box.scad": "priv/eval/files/box.scad"
+    }
+  },
+  "turns": [
+    "Make the lid hinge open at the back on a pin, so it swings up about 100 degrees and stays shut when closed."
+  ],
+  "answers": [
+    {
+      "when": "pin|filament|dowel|steel",
+      "reply": "A piece of 1.75 mm filament is fine."
+    },
+    {
+      "when": "gravity|stay shut|closed|catch|latch|magnet|snap",
+      "reply": "Gravity is fine for keeping it shut."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "hinge"
+    ],
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "hardware": {
+      "bom_min": 1,
+      "kinds": [
+        "pin"
+      ]
+    },
+    "holes_from_catalog": true,
+    "export": "offered",
+    "no_script_export": true,
+    "tools_used": [
+      "hardware_catalog",
+      "add_hardware",
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 30
+  }
+}

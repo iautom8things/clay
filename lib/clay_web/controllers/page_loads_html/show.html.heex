@@ -1,0 +1,10 @@
+<Layouts.app flash={@flash}>
+  <AccountComponents.frame
+    title="Clay is loading your other pages"
+    subtitle={"Your account loads #{@max} pages at once, and others are already waiting."}
+  >
+    <.button id="page-loads-retry" href={@return_to} variant="filled" size="lg" block>
+      Try again
+    </.button>
+  </AccountComponents.frame>
+</Layouts.app>

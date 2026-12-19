@@ -1,0 +1,257 @@
+/* Round controls float above E3's sole canvas. Talk owns the conversation. */
+.mc-controls {
+  position: absolute; z-index: var(--k-z-canvas-chrome);
+  top: var(--k-inset-top, 0px); left: var(--k-inset-left, 0px);
+  right: var(--k-inset-right, 0px); margin: var(--k-gap);
+  isolation: isolate;
+  width: auto; max-width: calc(100% - var(--k-inset-right, 0px) - var(--k-gap) * 2);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-hairline);
+  padding: var(--k-gap); border-radius: var(--k-r-card);
+  background: var(--k-glass); backdrop-filter: var(--k-glass-blur); -webkit-backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+}
+/* With room to spare the controls are one centred capsule, clear of the header's capsules.
+   Where one row does not hold them, as at 1024 px beside Talk, they wrap onto a second
+   row, so no control is cut or out of sight. The radius is half a row's height: one row
+   reads as a capsule and two as a rounded card. */
+@media (min-width: 1024px) {
+  .mc-controls {
+    left: calc(var(--k-inset-left, 0px) + (100% - var(--k-inset-left, 0px) - var(--k-inset-right, 0px)) / 2);
+    right: auto; margin-inline: 0; transform: translateX(-50%);
+    width: max-content; padding: calc(var(--k-gap) / 2); border-radius: calc((var(--k-tap) + var(--k-gap)) / 2);
+  }
+  .mc-controls > button, .mc-views > button, .mc-blink > button { border-radius: var(--k-r-capsule); }
+}
+.mc-controls[hidden], .mc-tiles[hidden] { display: none; }
+.mc-controls button, .mc-controls select { min-height: var(--k-tap); }
+.mc-controls .k-picker { max-width: 100%; min-width: 0; }
+.mc-blink { display: flex; align-items: center; gap: var(--k-hairline); }
+/* A select is as wide as its longest option, a contender's whole label, and the
+   library picker sets its value at the right end. Sized to the partner it shows,
+   Main sits beside Blink. */
+.mc-blink select { field-sizing: content; }
+/* The picker beside Blink shows the partner, so Blink names it only to a screen
+   reader and the capsule reads "Blink [Main]", not the name twice. */
+.mc-blink-partner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mc-controls select { max-width: 100%; height: var(--k-tap); }
+.mc-controls [aria-pressed=true] { background: var(--k-selection); color: var(--k-accent-text); }
+.mc-controls p { flex-basis: 100%; font-size: var(--k-footnote); color: var(--k-warn-text); }
+.mc-tiles { position: absolute; inset: 0; pointer-events: none; }
+.mc-tile { position: absolute; box-shadow: inset 0 0 0 var(--k-hairline) var(--k-separator-strong); }
+.mc-tile[data-leader=true] { box-shadow: inset 0 0 0 calc(var(--k-hairline) * 3) var(--k-agent); }
+/* A tile's words in one column: label, status, reason. A contender's label stays
+   on one line, so a long model name never costs the reason its lines. The Main
+   label and reasons wrap between words; layoutHUD clamps the last of them to the
+   whole lines that clear the buttons (--mc-lines). */
+.mc-text { position: absolute; top: var(--k-gap); left: var(--k-gap); right: var(--k-gap); display: flex; flex-direction: column; font-size: var(--k-caption); line-height: var(--k-caption-lh); color: var(--k-text-2); }
+.mc-text > [hidden] { display: none; }
+.mc-label, .mc-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--mc-lines, none); overflow: hidden; overflow-wrap: break-word; }
+/* A tile frames its model clear of its words (Multicam.layoutHUD), but the
+   floor runs under them and a model moved in closer can too. Each block of
+   words sits on glass sized to it, so every word reads over any part:
+   each tone keeps 4.5:1 on the glass over black or white (tile-outcome.test.mjs).
+   The side shadows carry the glass past the first and last letters without
+   moving them, so fitLines measures the same lines. */
+.mc-status, .mc-reason, .mc-label > * { background: var(--k-glass); box-shadow: var(--mc-glass-start, calc(var(--k-gap) / -6) 0 var(--k-glass)), var(--mc-glass-end, calc(var(--k-gap) / 6) 0 var(--k-glass)); }
+.mc-status, .mc-reason, .mc-tile[data-reference] .mc-label > * { width: fit-content; max-width: 100%; }
+/* A Lead swipe starts on the label, so the label spans its row and its glass is
+   on the name and " · Leading" inside it. The two share one strip with no shadow
+   between them. The label's padding holds the outer shadows inside its clip, and
+   its margin keeps the text where it was. */
+.mc-label { pointer-events: auto; touch-action: pan-y; margin-inline: calc(var(--k-gap) / -6); padding-inline: calc(var(--k-gap) / 6); color: var(--k-text-1); font-weight: var(--k-headline-w); }
+.mc-label > :not(:first-child) { --mc-glass-start: 0 0 transparent; }
+.mc-label > :not(:last-child) { --mc-glass-end: 0 0 transparent; }
+.mc-tile:not([data-reference]) .mc-label { display: flex; white-space: nowrap; }
+/* A contender name too long for its tile ends in an ellipsis until fitLines
+   swaps in its short name; " · Leading" stays whole either way. */
+.mc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mc-lead { flex: none; white-space: pre; }
+.mc-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-status[data-working=true] { color: var(--k-text-1); font-weight: var(--k-headline-w); }
+.mc-reason { -webkit-line-clamp: var(--mc-lines, 2); }
+/* Header state pill ([LIVE], [DONE], [FAILED], [STOPPED]) beside contender name. */
+.mc-badge { flex: none; display: inline-flex; align-items: center; gap: calc(var(--k-gap) / 3); margin-inline-start: calc(var(--k-gap) / 2); padding-inline: calc(var(--k-gap) / 2); border-radius: var(--k-r-capsule); font-size: var(--k-caption-2); font-weight: var(--k-caption-2-w); letter-spacing: var(--k-caption-2-tr); text-transform: uppercase; background: var(--k-panel-2); color: var(--k-text-2); box-shadow: none; }
+.mc-badge[data-tone=live] { background: var(--k-live-fill); color: var(--k-on-live); }
+.mc-badge[data-tone=live] i { width: calc(var(--k-gap) / 2); height: calc(var(--k-gap) / 2); border-radius: var(--k-r-capsule); background: currentColor; animation: mc-live-blink var(--k-dur-spin) ease-in-out infinite; }
+.mc-badge[data-tone=pass] { background: var(--k-pass-soft); color: var(--k-pass-text); }
+.mc-badge[data-tone=warn] { background: var(--k-warn-soft); color: var(--k-warn-text); }
+.mc-badge[data-tone=fail] { background: var(--k-fail-soft); color: var(--k-fail-text); }
+@keyframes mc-live-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .mc-badge[data-tone=live] i { animation: none; } }
+/* A working contender's status is its activity, cut short where it must, then the
+   time it has worked, which ticks and is never cut. */
+.mc-status:has(> .mc-clock) { display: flex; gap: calc(var(--k-gap) / 2); }
+.mc-status > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mc-clock { flex: none; font-variant-numeric: tabular-nums; }
+/* Its newest note sits beside its newest picture, two lines tall. */
+.mc-note { display: flex; align-items: start; gap: calc(var(--k-gap) / 2); }
+.mc-note > [hidden] { display: none; }
+.mc-thumb { flex: none; height: calc(2 * var(--k-caption-lh)); aspect-ratio: 16 / 10; object-fit: cover; border-radius: calc(var(--k-r-tile) / 2); }
+/* Bottom stats bar: parts changed, checks, weight, elapsed clock and cost. */
+.mc-stats { position: absolute; left: var(--k-gap); bottom: var(--k-gap); max-width: calc(100% - var(--k-tap) * 3 - var(--k-gap) * 3); min-height: calc(var(--k-caption-lh) + var(--k-gap)); display: flex; align-items: center; gap: calc(var(--k-gap) / 2); padding: calc(var(--k-gap) / 4) calc(var(--k-gap) * 0.75); border-radius: var(--k-r-tile); background: var(--k-glass); box-shadow: var(--k-glass-edge); backdrop-filter: var(--k-glass-blur); -webkit-backdrop-filter: var(--k-glass-blur); font-size: var(--k-caption); line-height: var(--k-caption-lh); color: var(--k-text-2); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.mc-stats-right { display: inline-flex; align-items: center; gap: calc(var(--k-gap) / 2); margin-inline-start: auto; color: var(--k-text-1); }
+.mc-stat-sep { width: var(--k-hairline); height: var(--k-caption-lh); background: var(--k-separator-strong); flex: none; }
+.mc-stat-pass { color: var(--k-pass-text); }
+.mc-stat-warn { color: var(--k-warn-text); }
+.mc-stat-fail { color: var(--k-fail-text); }
+.mc-stat-cost::before { content: "· "; color: var(--k-text-3); }
+.mc-tile[data-compact=true] .mc-stats, .mc-tile[data-brief=true] .mc-stats { display: none; }
+.mc-tile[data-squeezed=true] .mc-badge { display: none; }
+/* Ready, warnings and failures take their tone's text colour; a contender still
+   working stays --k-text-2. On the canvas backdrop each reads at 6.3:1 or better in
+   both themes (tile-outcome.test.mjs). */
+.mc-reason[data-tone=pass] { color: var(--k-pass-text); }
+.mc-reason[data-tone=warn] { color: var(--k-warn-text); }
+.mc-reason[data-tone=fail] { color: var(--k-fail-text); }
+.mc-actions { position: absolute; bottom: var(--k-gap); right: var(--k-gap); display: flex; gap: var(--k-gap); pointer-events: auto; }
+.mc-actions button { min-height: var(--k-tap); }
+.mc-details { flex: none; max-height: 50%; overflow-y: auto; }
+/* Open, Round details scrolls in half of Talk. What runs under its bottom edge
+   fades, so a cut line reads as more below. The padding there is what the fade
+   covers once the details are scrolled to the end. The fade would hide a
+   border, so the line under the details is History's. */
+.mc-details[open] { padding-bottom: var(--k-gutter); mask-image: linear-gradient(to top, transparent, black var(--k-gutter)); }
+/* The details sit in a holder that is always in Talk (talk.ex), so it lays them out
+   as Talk's own child. */
+.mc-details-slot { display: contents; }
+.mc-details-slot:has(> .mc-details) + .studio-talk-history { border-top: var(--k-hairline) solid var(--k-separator); }
+.mc-details > summary { padding: var(--k-gap) var(--k-gutter); min-height: var(--k-tap); cursor: pointer; }
+.mc-details .compare-board { flex: none; }
+.mc-details .compare-board-scroll { overflow: visible; }
+/* Compact live Round card in Talk, always visible while a round is open. */
+.mc-round-card { flex: none; margin: var(--k-gap) var(--k-gutter) 0; padding: var(--k-gap); border-radius: var(--k-r-card); background: var(--k-panel-2); box-shadow: var(--k-glass-edge); display: grid; gap: calc(var(--k-gap) * 0.75); }
+.mc-round-head { display: flex; align-items: center; gap: calc(var(--k-gap) / 2); min-width: 0; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); }
+.mc-round-title { font-weight: var(--k-headline-w); color: var(--k-text-1); flex: none; }
+.mc-round-request { min-width: 0; flex: 1; color: var(--k-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-live-pill { flex: none; display: inline-flex; align-items: center; gap: calc(var(--k-gap) / 3); padding: calc(var(--k-gap) / 6) calc(var(--k-gap) / 2); border-radius: var(--k-r-capsule); background: var(--k-live-fill); color: var(--k-on-live); font-size: var(--k-caption-2); font-weight: var(--k-caption-2-w); letter-spacing: var(--k-caption-2-tr); }
+.mc-live-pill i { width: calc(var(--k-gap) / 2); height: calc(var(--k-gap) / 2); border-radius: var(--k-r-capsule); background: currentColor; animation: mc-live-blink var(--k-dur-spin) ease-in-out infinite; }
+.mc-round-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--k-gap) / 2); }
+.mc-round-row { display: flex; align-items: center; gap: calc(var(--k-gap) * 0.75); padding: calc(var(--k-gap) / 2) calc(var(--k-gap) * 0.75); border-radius: var(--k-r-control); background: var(--k-panel); box-shadow: var(--k-glass-edge); }
+.mc-round-row[data-leader=true] { box-shadow: inset calc(var(--k-hairline) * 6) 0 0 var(--k-live-mark), var(--k-glass-edge); }
+.mc-round-letter { flex: none; width: var(--k-compare-avatar); height: var(--k-compare-avatar); border-radius: var(--k-r-tile); background: var(--k-panel-2); color: var(--k-text-1); display: grid; place-items: center; font-size: var(--k-caption); font-weight: var(--k-headline-w); }
+.mc-round-main { min-width: 0; flex: 1; display: grid; }
+.mc-round-name { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); font-weight: var(--k-headline-w); color: var(--k-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-round-status {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font-size: var(--k-caption); line-height: var(--k-caption-lh); color: var(--k-text-2);
+  overflow: hidden; white-space: normal; overflow-wrap: anywhere;
+}
+.mc-round-status[data-tone=live] { color: var(--k-live-text); }
+.mc-round-status[data-tone=pass] { color: var(--k-pass-text); }
+.mc-round-status[data-tone=warn] { color: var(--k-warn-text); }
+.mc-round-status[data-tone=fail] { color: var(--k-fail-text); }
+.mc-round-dot { display: inline-block; vertical-align: middle; margin-inline-end: calc(var(--k-gap) / 3); width: calc(var(--k-gap) / 2); height: calc(var(--k-gap) / 2); border-radius: var(--k-r-capsule); background: var(--k-live-mark); }
+.mc-round-meta { flex: none; display: inline-flex; align-items: center; gap: calc(var(--k-gap) / 2); font-size: var(--k-caption); line-height: var(--k-caption-lh); color: var(--k-text-2); font-variant-numeric: tabular-nums; }
+.mc-round-cost { color: var(--k-text-1); }
+@media (max-width: 600px) {
+  .mc-controls { margin: calc(var(--k-gap) / 3); padding: calc(var(--k-gap) / 3); max-width: calc(100% - calc(var(--k-gap) / 3) * 2); }
+  .mc-controls button { font-size: var(--k-caption); padding-inline: var(--k-gap); }
+  /* The picker shows the partner in room for "Main". A select is as wide as its
+     longest option, so the width is set. */
+  .mc-controls .k-picker { flex: none; width: calc(var(--k-tap) * 1.5); }
+  /* The select fills that width, so a tap under the chevron opens it. */
+  .mc-blink select { field-sizing: fixed; width: 100%; }
+  .mc-actions { gap: var(--k-hairline); right: calc(var(--k-gap) / 3); bottom: calc(var(--k-gap) / 3); }
+  .mc-actions button { padding-inline: var(--k-gap); }
+}
+
+/* Outside the shell, as on the viewer test page, a phone's tools are a rail on the
+   canvas; in a round they move to the bottom edge, clear of tile labels and the
+   control capsule. In the shell they stay in the viewer's dock, so this never matches. */
+.cv-root:has(.mc-controls:not([hidden])) > .cv-bar { top: auto; bottom: calc(var(--k-inset-bottom, 0px) + var(--k-gap)); }
+/* A compact tile, such as one on a phone above the Talk sheet, is a grid in the
+   smallest type: the label across the top, then the reason in its own column
+   beside Focus and Take, wrapping down to the tile's edge. The buttons keep
+   their 44 px size with less padding, so an 85 px tile fits four reason lines.
+   The label keeps its line however short the tile: its overflow would otherwise
+   let the row shrink under the buttons. */
+.mc-tile[data-compact=true] { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: calc(var(--k-gap) / 3); padding: calc(var(--k-gap) / 3); box-sizing: border-box; }
+.mc-tile[data-compact=true] .mc-text { display: contents; font-size: var(--k-caption-2); line-height: var(--k-caption-2-lh); }
+.mc-tile[data-compact=true] .mc-label { grid-column: 1 / -1; min-height: var(--k-caption-2-lh); }
+.mc-tile[data-compact=true] .mc-reason { grid-area: 2 / 1; align-self: start; }
+.mc-tile[data-compact=true] .mc-actions { position: static; grid-area: 2 / 2; align-self: end; gap: var(--k-hairline); }
+.mc-tile[data-compact=true] .mc-actions button { min-width: var(--k-tap); padding-inline: calc(var(--k-gap) / 3); }
+/* Focus and Take take about 100 px. On a contender's tile narrower than four tap
+   targets, as Lead's thumbnails are on a phone, the column beside them would hold
+   a word or two per line, so the tile is compact at any height and the reason
+   runs across it above the buttons (data-stacked, set by layoutHUD). */
+.mc-tile[data-stacked=true] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.mc-tile[data-stacked=true] .mc-actions { grid-area: 3 / 1; justify-self: end; }
+/* No whole line left between the label and the buttons: the reason shares the
+   label's line after the contender's short name (data-squeezed, set by fitLines
+   with shortNames), which tells contenders on one backend apart. The label takes
+   up to half the line and both end in an ellipsis; the label's title and Take's
+   description keep the full text. That half holds the short name and no more,
+   so " · Leading" goes to a screen reader only and the leader's ring marks it. */
+.mc-tile[data-squeezed=true] { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
+.mc-tile[data-squeezed=true] .mc-label { grid-area: 1 / 1; }
+.mc-tile[data-squeezed=true] .mc-lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mc-tile[data-squeezed=true] .mc-reason { grid-area: 1 / 2; display: block; white-space: nowrap; text-overflow: ellipsis; min-height: var(--k-caption-2-lh); }
+/* Chromium breaks a nowrap line at <wbr>. */
+.mc-tile[data-squeezed=true] .mc-reason wbr { display: none; }
+.mc-tile[data-squeezed=true] .mc-actions { grid-area: 3 / 1 / auto / -1; justify-self: end; }
+@media (max-height: 500px) {
+  .mc-controls { flex-wrap: nowrap; margin: calc(var(--k-gap) / 3); padding: calc(var(--k-gap) / 3); }
+  .cv-root .mc-controls, .cv-root .mc-controls * { touch-action: pan-x; }
+}
+
+.mixed-tray { display: grid; gap: var(--k-gap); min-width: 0; }
+.mixed-tray form, .mixed-tray section { display: grid; gap: var(--k-gap); min-width: 0; }
+.mixed-tray select { width: 100%; min-width: 0; min-height: var(--k-tap); }
+.mixed-tray p, .mixed-provenance { overflow-wrap: anywhere; }
+.mc-mixed {
+  position: absolute; z-index: var(--k-z-canvas-chrome);
+  top: var(--k-inset-top, 0px); left: var(--k-inset-left, 0px);
+  right: var(--k-inset-right, 0px); margin: var(--k-gap); padding: var(--k-gap);
+  border-radius: var(--k-r-card); background: var(--k-glass);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-gap);
+}
+.mc-mixed[hidden] { display: none; }
+.mc-mixed p { flex: 1; font-size: var(--k-footnote); }
+.cv-root:has(.mc-mixed:not([hidden])) .cv-dock {
+  right: auto; left: calc(var(--k-tap) + var(--k-gap) * 2);
+}
+/* The view controls wrap with the rest. Ending the round sits apart from them: last
+   on its row, and in a one-row capsule after a gap. */
+.mc-views { display: contents; }
+.mc-controls .mc-end { margin-inline-start: auto; }
+@media (min-width: 1024px) {
+  .mc-views > :last-child { margin-inline-end: var(--k-gap); }
+}
+/* A short window, such as a phone on its side, has no height for a second row. The
+   controls keep to one row and the view controls scroll in their own strip. The end
+   control sits beside it, always in view. */
+@media (max-height: 500px) {
+  /* The padding gives focus rings room inside the scroll clip; the margin cancels it in the layout.
+     The scroll padding keeps a control that takes focus clear of the edge fade (Multicam's focusin). */
+  .mc-views {
+    display: flex; align-items: center; gap: var(--k-hairline); min-width: 0; overflow-x: auto;
+    padding: calc(var(--k-gap) / 3); margin: calc(var(--k-gap) / -3); scroll-padding-inline: var(--k-tap);
+  }
+  .mc-views > :is(button, .mc-blink), .mc-blink > *, .mc-controls > button { flex-shrink: 0; }
+  /* An edge with controls past it fades (data-more, set by Multicam.edges). */
+  .mc-views[data-more~=start] { mask-image: linear-gradient(to left, black calc(100% - var(--k-tap)), transparent); }
+  .mc-views[data-more~=end] { mask-image: linear-gradient(to right, black calc(100% - var(--k-tap)), transparent); }
+  .mc-views[data-more~=start][data-more~=end] { mask-image: linear-gradient(to right, transparent, black var(--k-tap), black calc(100% - var(--k-tap)), transparent); }
+  /* The stage takes every touch on the canvas; the strip keeps sideways swipes. */
+  .cv-root .mc-views, .cv-root .mc-views * { touch-action: pan-x; }
+  /* A refusal or the one-feed status takes its own line, and the controls wrap above it. */
+  .mc-controls:has(> p:not([hidden])) { flex-wrap: wrap; }
+  .mc-controls:has(> p:not([hidden])) > .mc-views { display: contents; }
+}
+
+/* While a card or Print pauses the stage, the way back sits where the round
+   controls were, clear of the tool bar in the viewer's dock at the bottom. */
+#multicam-resume {
+  top: calc(var(--k-inset-top, 0px) + var(--k-gap)); bottom: auto;
+  left: calc(var(--k-inset-left, 0px) + (100% - var(--k-inset-left, 0px) - var(--k-inset-right, 0px)) / 2); translate: -50% 0;
+}
+/* The viewer's collision chip starts on that line too, and on a phone the pill
+   would cover it, so while the pill shows the chip sits below it. */
+.shell:has(#multicam-resume) .cv-ambient { top: calc(var(--cv-inset-t) + 12px + var(--k-tap) + 8px); }
+/* Beside the stage, the per-part Take tray covers Talk's place and no more, so
+   the stage and its tool bar keep their right edge (shell.css #project-sheet). */
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+  #comparison-pick-sheet[data-placement=panel] { top: max(12px, var(--k-safe-t)); right: max(12px, var(--k-safe-r)); bottom: max(12px, var(--k-safe-b)); width: var(--k-shell-panel-width); }
+}

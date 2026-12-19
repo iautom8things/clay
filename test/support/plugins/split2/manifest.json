@@ -1,0 +1,28 @@
+{
+  "id": "split2",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Split in two",
+  "summary": "Cuts an object's box in two at half its height and pins the halves with a dowel, a test fixture for Clay's split path.",
+  "kind": "split",
+  "category": "fit",
+  "keywords": ["split", "cut", "halves", "dowel"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 60},
+  "capabilities": ["plan"],
+  "inputs": [{"name": "object", "type": "object", "required": true, "description": "The part to cut."}],
+  "params": {
+    "type": "object",
+    "properties": {
+      "pieces": {"type": "integer", "minimum": 1, "maximum": 2, "default": 2,
+                 "description": "1 leaves the object whole, so a rerun can make fewer pieces than the run before."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "piece", "type": "mesh", "description": "A piece, bottom first."}],
+  "examples": [
+    {"say": "cut the lid in two", "inputs": {"object": "lid"}, "params": {}},
+    {"say": "split the tower", "inputs": {"object": "tower"}}
+  ],
+  "guide": "guide.md"
+}

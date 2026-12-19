@@ -1,0 +1,954 @@
+{
+ "f10_narrow_slot": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f10_narrow_slot/block.stl"
+   },
+   {
+    "id": "pin",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f10_narrow_slot/pin.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "pin",
+    "b": "block",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin_in_block",
+    "purpose": "The split pin pushes into the block until its bulb clicks open past the neck.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f11_big_lid": {
+  "bodies": [
+   {
+    "id": "box",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f11_big_lid/box.stl"
+   },
+   {
+    "id": "lid",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f11_big_lid/lid.stl"
+   }
+  ],
+  "ground": [
+   "box"
+  ],
+  "joints": [
+   {
+    "a": "lid",
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "axis_w": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "b": "box",
+    "flex": {
+     "body": "lid",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "lid_snap",
+    "purpose": "Two hooks on the big lid click into windows in the box walls.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f12_grip_fins": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f12_grip_fins/block.stl"
+   },
+   {
+    "id": "peg",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f12_grip_fins/peg.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "peg",
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "axis_w": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "b": "block",
+    "flex": {
+     "body": "block",
+     "kind": "fins",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "peg_fins",
+    "purpose": "Six grip fins round the hole hold the peg.",
+    "type": "press"
+   }
+  ]
+ },
+ "f13_ratchet": {
+  "bodies": [
+   {
+    "id": "frame",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f13_ratchet/frame.stl"
+   },
+   {
+    "id": "bar",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f13_ratchet/bar.stl"
+   }
+  ],
+  "ground": [
+   "frame"
+  ],
+  "joints": [
+   {
+    "a": "bar",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "axis_w": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "b": "frame",
+    "id": "bar_slide",
+    "purpose": "The bar slides along the frame's guide.",
+    "removable": true,
+    "retained_by": "ratchet",
+    "travel": [
+     0,
+     70
+    ],
+    "type": "slide"
+   },
+   {
+    "a": "bar",
+    "b": "frame",
+    "flex": {
+     "body": "frame",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": true
+    },
+    "id": "ratchet",
+    "purpose": "The frame's pawl rides the bar's teeth going in and catches going out.",
+    "type": "detent"
+   }
+  ]
+ },
+ "f1_pin_block": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f1_pin_block/block.stl"
+   },
+   {
+    "id": "pin",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f1_pin_block/pin.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "pin",
+    "b": "block",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin_in_block",
+    "purpose": "The split pin pushes into the block until its bulb clicks open past the neck.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f2_two_pins_per_pin_joints": {
+  "bodies": [
+   {
+    "id": "plate_a",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f2_two_pins_per_pin_joints/plate_a.stl"
+   },
+   {
+    "id": "plate_b",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f2_two_pins_per_pin_joints/plate_b.stl"
+   },
+   {
+    "id": "pin_1",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f2_two_pins_per_pin_joints/pin_1.stl"
+   },
+   {
+    "id": "pin_2",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f2_two_pins_per_pin_joints/pin_2.stl"
+   }
+  ],
+  "ground": [
+   "plate_a"
+  ],
+  "joints": [
+   {
+    "a": "pin_1",
+    "b": "plate_a",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_1",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin1_in_a",
+    "purpose": "Pin 1 clicks into plate a.",
+    "type": "snap"
+   },
+   {
+    "a": "pin_2",
+    "b": "plate_a",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_2",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin2_in_a",
+    "purpose": "Pin 2 clicks into plate a.",
+    "type": "snap"
+   },
+   {
+    "a": "plate_b",
+    "b": "pin_1",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_1",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "b_on_pin1",
+    "purpose": "Plate b presses onto pin 1 and clicks.",
+    "type": "snap"
+   },
+   {
+    "a": "plate_b",
+    "b": "pin_2",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_2",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "b_on_pin2",
+    "purpose": "Plate b presses onto pin 2 and clicks.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f2b_two_pins_one_joint": {
+  "bodies": [
+   {
+    "id": "plate_a",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f2b_two_pins_one_joint/plate_a.stl"
+   },
+   {
+    "id": "plate_b",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f2b_two_pins_one_joint/plate_b.stl"
+   },
+   {
+    "id": "pin_1",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f2b_two_pins_one_joint/pin_1.stl"
+   },
+   {
+    "id": "pin_2",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f2b_two_pins_one_joint/pin_2.stl"
+   }
+  ],
+  "ground": [
+   "plate_a"
+  ],
+  "joints": [
+   {
+    "a": "pin_1",
+    "b": "plate_a",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_1",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin1_in_a",
+    "purpose": "Pin 1 clicks into plate a.",
+    "type": "snap"
+   },
+   {
+    "a": "pin_2",
+    "b": "plate_a",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_2",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin2_in_a",
+    "purpose": "Pin 2 clicks into plate a.",
+    "type": "snap"
+   },
+   {
+    "a": "plate_b",
+    "b": "plate_a",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin_1",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "plates",
+    "purpose": "Plate b presses onto both pins and clicks shut.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f3_lid_two_hooks": {
+  "bodies": [
+   {
+    "id": "box",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3_lid_two_hooks/box.stl"
+   },
+   {
+    "id": "lid",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3_lid_two_hooks/lid.stl"
+   }
+  ],
+  "ground": [
+   "box"
+  ],
+  "joints": [
+   {
+    "a": "lid",
+    "b": "box",
+    "flex": {
+     "body": "lid",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "lid_snap",
+    "purpose": "Two cantilever hooks on the lid click into windows in opposite walls of the box.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f3b_lid_one_hook": {
+  "bodies": [
+   {
+    "id": "box",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3b_lid_one_hook/box.stl"
+   },
+   {
+    "id": "lid",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3b_lid_one_hook/lid.stl"
+   }
+  ],
+  "ground": [
+   "box"
+  ],
+  "joints": [
+   {
+    "a": "lid",
+    "b": "box",
+    "flex": {
+     "body": "lid",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "lid_snap",
+    "purpose": "One cantilever hook on the lid clicks into a window in the box wall; a plain tab locates the other side.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f3c_lid_hook_layers_lie": {
+  "bodies": [
+   {
+    "id": "box",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3c_lid_hook_layers_lie/box.stl"
+   },
+   {
+    "id": "lid",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f3c_lid_hook_layers_lie/lid.stl"
+   }
+  ],
+  "ground": [
+   "box"
+  ],
+  "joints": [
+   {
+    "a": "lid",
+    "b": "box",
+    "flex": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "axis_w": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "body": "lid",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "lid_snap",
+    "purpose": "One hook clicks into the box wall; its axis hint says X though the beam runs along Z.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f5_pin_lip_mismatch": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f5_pin_lip_mismatch/block.stl"
+   },
+   {
+    "id": "pin",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f5_pin_lip_mismatch/pin.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "pin",
+    "b": "block",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin_in_block",
+    "purpose": "The split pin pushes into the block until its bulb clicks open past the neck.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f6_small_pin": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f6_small_pin/block.stl"
+   },
+   {
+    "id": "pin",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f6_small_pin/pin.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "pin",
+    "b": "block",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin_in_block",
+    "purpose": "The small split pin pushes into the block until its bulb clicks open.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f7_annular_cap": {
+  "bodies": [
+   {
+    "id": "tube",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f7_annular_cap/tube.stl"
+   },
+   {
+    "id": "cap",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f7_annular_cap/cap.stl"
+   }
+  ],
+  "ground": [
+   "tube"
+  ],
+  "joints": [
+   {
+    "a": "cap",
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "axis_w": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "b": "tube",
+    "flex": {
+     "body": "cap",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "cap_on_tube",
+    "purpose": "The cap's ring groove snaps over the bead round the tube's rim.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f8_hook_wall": {
+  "bodies": [
+   {
+    "id": "box",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f8_hook_wall/box.stl"
+   },
+   {
+    "id": "lid",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "role": "part",
+    "stl": "stl/f8_hook_wall/lid.stl"
+   }
+  ],
+  "ground": [
+   "box"
+  ],
+  "joints": [
+   {
+    "a": "lid",
+    "b": "box",
+    "flex": {
+     "body": "lid",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "lid_snap",
+    "purpose": "One hook with a square barb is meant to click into the box wall.",
+    "type": "snap"
+   }
+  ]
+ },
+ "f9_solid_boss": {
+  "bodies": [
+   {
+    "id": "block",
+    "material": "pla",
+    "print_up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "role": "part",
+    "stl": "stl/f9_solid_boss/block.stl"
+   },
+   {
+    "id": "pin",
+    "material": "pla",
+    "print_up": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "role": "part",
+    "stl": "stl/f9_solid_boss/pin.stl"
+   }
+  ],
+  "ground": [
+   "block"
+  ],
+  "joints": [
+   {
+    "a": "pin",
+    "b": "block",
+    "flex": {
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "axis_w": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "body": "pin",
+     "kind": "cantilever",
+     "material": "pla",
+     "repeat": false
+    },
+    "id": "pin_in_block",
+    "purpose": "The split pin pushes into the block until its bulb clicks open past the neck.",
+    "type": "snap"
+   }
+  ]
+ }
+}

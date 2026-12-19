@@ -1,0 +1,33 @@
+{
+  "name": "pliers_drawer",
+  "title": "Drawer insert for pliers, a utility knife and a screwdriver",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": []
+    }
+  },
+  "turns": [
+    "Drawer insert for my pliers, utility knife and a screwdriver. The drawer is 250 x 190 mm inside. Your library models are close enough to mine, no mat photo."
+  ],
+  "answers": [
+    {"when": "\\bmat\\b|photo|trac", "reply": "No photo, use the library models."},
+    {"when": "(size|big|deep|tall|high|dimension|measure).*drawer|drawer.*(size|big|deep|tall|high|dimension|measure)|inside|inner", "reply": "250 x 190 mm inside, 55 mm deep."},
+    {"when": "(size|long|length|thick|wide|width|dimension|measure).*(pliers|knife|screwdriver)|(pliers|knife|screwdriver).*(size|long|length|thick|wide|width|dimension|measure)", "reply": "The library sizes are right: 8 in pliers, a 160 mm knife and a 200 mm screwdriver with a 32 mm handle."},
+    {"when": "label", "reply": "Yes, keep the labels."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {"min": 1},
+    "fixtures_include": ["pliers", "utility_knife", "screwdriver"],
+    "fit": "ok",
+    "held": {"max_proud_mm": 25},
+    "watertight": true,
+    "thin_walls": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 100, "try_rotations": true},
+    "uses_negative": true,
+    "tools_used": ["check_fit", "printability"],
+    "max_minutes": 15
+  }
+}

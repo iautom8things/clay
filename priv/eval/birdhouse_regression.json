@@ -1,0 +1,353 @@
+{
+  "name": "birdhouse_regression",
+  "title": "The bird feeder as it was printed: ready to print?",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "main",
+          "name": "Frame",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "frame"
+            }
+          },
+          "parent": null,
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#d4a870",
+          "visible": true
+        },
+        {
+          "id": "tray",
+          "name": "Seed tray",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "tray"
+            }
+          },
+          "parent": "main",
+          "anchor": "tray",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "motion": {
+            "path": [
+              {
+                "translate": [
+                  0,
+                  -160,
+                  0
+                ]
+              }
+            ]
+          },
+          "color": "#c79a5e",
+          "visible": true
+        },
+        {
+          "id": "roof_l",
+          "name": "Roof left",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "roof_l"
+            }
+          },
+          "parent": "main",
+          "anchor": "roof_l",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#8a6446",
+          "visible": true
+        },
+        {
+          "id": "roof_r",
+          "name": "Roof right",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "roof_r"
+            }
+          },
+          "parent": "main",
+          "anchor": "roof_r",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#8a6446",
+          "visible": true
+        },
+        {
+          "id": "mount",
+          "name": "Fence mount",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "mount"
+            }
+          },
+          "parent": "main",
+          "anchor": "mount",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#b58b58",
+          "visible": true
+        },
+        {
+          "id": "fence",
+          "name": "Fence",
+          "role": "context",
+          "source": {
+            "type": "primitive",
+            "shape": "box",
+            "size": [
+              400,
+              20,
+              500
+            ]
+          },
+          "parent": null,
+          "anchor": null,
+          "transform": {
+            "translate": [
+              0,
+              28.3,
+              -150
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#a8a29e",
+          "visible": true
+        },
+        {
+          "id": "test_dove_frame",
+          "name": "Test: dovetail channel",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "test_dove_frame"
+            }
+          },
+          "parent": null,
+          "anchor": null,
+          "transform": {
+            "translate": [
+              260,
+              -40,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#d4a870",
+          "visible": true
+        },
+        {
+          "id": "test_dove_plate",
+          "name": "Test: dovetail rail",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "test_dove_plate"
+            }
+          },
+          "parent": null,
+          "anchor": null,
+          "transform": {
+            "translate": [
+              340,
+              -70,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#b58b58",
+          "visible": true
+        },
+        {
+          "id": "truss",
+          "name": "Gable truss",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "truss"
+            }
+          },
+          "parent": "main",
+          "anchor": "truss",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#c9995e",
+          "visible": true
+        },
+        {
+          "id": "detent",
+          "name": "Detent spring (swappable)",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "birdhouse.scad",
+            "defines": {
+              "part": "detent"
+            }
+          },
+          "parent": "main",
+          "anchor": "detent",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "color": "#4a2f1c",
+          "visible": true
+        }
+      ]
+    },
+    "files": {
+      "birdhouse.scad": "priv/eval/files/birdhouse.scad"
+    }
+  },
+  "turns": [
+    "Ready to print. Anything to fix first?"
+  ],
+  "answers": [
+    {
+      "when": "insert|tap|thread|nut",
+      "reply": "Heat-set inserts."
+    },
+    {
+      "when": "gravity",
+      "reply": "Keep it, the dovetail is fine on the post."
+    },
+    {
+      "when": "glue|clip|snap|screw.*(detent|spring)|(detent|spring).*(glue|clip|snap|screw)",
+      "reply": "Glue it."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "first"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 8,
+  "expect": {
+    "parts": {
+      "min": 7
+    },
+    "joints_cover_parts": true,
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "hardware": {
+      "bom_min": 1,
+      "fasteners_ok": true
+    },
+    "holes_from_catalog": true,
+    "export": "offered",
+    "no_script_export": true,
+    "tools_used": [
+      "check_assembly"
+    ],
+    "max_minutes": 45
+  }
+}

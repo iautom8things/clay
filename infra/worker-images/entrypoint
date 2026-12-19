@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+exec /usr/bin/setpriv \
+    --bounding-set=-all,+setuid,+setgid,+setpcap,+kill,+dac_override \
+    --inh-caps=-all --ambient-caps=-all --no-new-privs \
+    /usr/local/bin/python3 /usr/local/lib/clay-worker-supervisor.py "$@"

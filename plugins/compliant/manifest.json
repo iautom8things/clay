@@ -1,0 +1,74 @@
+{
+  "id": "compliant",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Compliant joints",
+  "summary": "Snap pins, clips, hooks, snap caps, grip fins, crush ribs, detents, ratchets, living hinges, springs and box and jar lids that pass Clay's flex check.",
+  "kind": "library",
+  "category": "library",
+  "keywords": [
+    "snap",
+    "snap fit",
+    "snap pin",
+    "connector",
+    "clip",
+    "click together",
+    "hook",
+    "latch",
+    "snap cap",
+    "grip fins",
+    "crush ribs",
+    "press fit",
+    "detent",
+    "ratchet",
+    "living hinge",
+    "flexure",
+    "printed spring",
+    "flat spring",
+    "print in place hinge",
+    "compliant",
+    "slant 3d",
+    "lid",
+    "box lid",
+    "snug lid",
+    "bayonet",
+    "twist lock",
+    "threaded lid",
+    "screw cap",
+    "jar",
+    "star skirt"
+  ],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "library": {
+    "paths": [
+      "lib"
+    ],
+    "includes": [
+      "compliant/compliant.scad"
+    ]
+  },
+  "examples": [
+    {
+      "say": "two plates joined by two snap pins",
+      "scad": "include <compliant/compliant.scad>\ninclude <.clay/clay.scad>\nP = cp_snap_pin();  // d 5 (3 min), 11 deep per end; pin print.rotate [0, 90, 0]\nif (part == \"pin\") cp_snap_pin_part(P);\nif (part == \"a\") difference() { cube([40, 20, 13]); cp_snap_pin_socket(P, at = [[10, 10, 13], [30, 10, 13]], rot = [180, 0, 0]); }\nif (part == \"b\") difference() { cube([40, 20, 13]); cp_snap_pin_socket(P, at = [[10, 10, 0], [30, 10, 0]]); }"
+    },
+    {
+      "say": "a box lid with two hooks that click into windows",
+      "scad": "include <compliant/compliant.scad>\ninclude <.clay/clay.scad>\nP = cp_hook();  // lid print.rotate [90, 0, 0]: on its side, hooks on the bed\nif (part == \"box\") difference() { cube([44, 32, 20]); translate([2, 2, 2]) cube([40, 28, 20]);\n  cp_hook_window(P, at = [[42, 5.2, 20], [2, 5.2, 20]], rot = [[180, 0, 0], [0, 180, 0]]); }\nif (part == \"lid\") { translate([0, 2.2, 0]) cube([44, 27.6, 2]); cp_hook(P, at = [[42, 5.2, 0], [2, 5.2, 0]], rot = [[180, 0, 0], [0, 180, 0]]); }"
+    },
+    {
+      "say": "a box with a snug lid",
+      "scad": "include <compliant/lids.scad>  // brings compliant.scad\ninclude <.clay/clay.scad>\n// style: plug, star (star_depth, t), fins, springs, shoes (split = true), latch; size [long, short]\nL = cp_lid(\"fins\", size = [60, 40]);  // shed = true: water-shedding lip; loop = true: lid loops\nif (part == \"box\") cp_lid_box(L, height = 30);  // or difference() { body(); cp_lid_opening(L, at = [0, 0, 30], rot = [180, 0, 0]); }\nif (part == \"lid\") cp_lid_part(L);\n// both print.rotate [0, 0, 0]; pin lid at \"seat\" on box's lid_1\n// joint: press {a: lid, b: box, axis: [0, 0, 1], flex {body: lid, kind: fins}} (latch: snap, flex {body: lid, repeat: true})"
+    },
+    {
+      "say": "a jar with a twist-lock (bayonet) lid",
+      "scad": "include <compliant/lids.scad>\ninclude <.clay/clay.scad>\nL = cp_lid(\"bayonet\", d = 50);\nif (part == \"box\") cp_lid_box(L, height = 30);\nif (part == \"lid\") cp_lid_part(L);\n// pin lid at \"seat\" on lid_1; both print.rotate [0, 0, 0]\n// joints: detent {id: lid_click, a: lid, b: box, flex {body: lid}}, then\n// hinge {a: lid, b: box, axis: [0, 0, 1], origin: [0, 0, 0], travel: [0, 90], removable: true, retained_by: lid_click}\n// lid motion path: [{rotate: [0, 0, 90]}, {rotate: [0, 0, 90], translate: [0, 0, -40]}]"
+    },
+    {
+      "say": "a jar with a screw-on cap",
+      "scad": "include <BOSL2/std.scad>\ninclude <BOSL2/threading.scad>\ninclude <compliant/lids.scad>\ninclude <.clay/clay.scad>\nL = cp_lid(\"thread\", d = 50);  // pitch 4, 45-degree flanks: prints without support\nif (part == \"box\") cp_lid_box(L, height = 30);\nif (part == \"lid\") cp_lid_part(L);\n// pin lid at \"seat\" on lid_1; both print.rotate [0, 0, 0]\n// joint: thread {a: lid, b: box, axis: [0, 0, 1], origin: [0, 0, 0], pitch: 4, travel: [0, 810]}"
+    }
+  ],
+  "guide": "guide.md"
+}

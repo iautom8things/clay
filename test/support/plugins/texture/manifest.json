@@ -1,0 +1,278 @@
+{
+  "id": "texture",
+  "version": "1.1.0",
+  "api_version": 1,
+  "title": "Surface texture",
+  "summary": "A stand-in for the texture plugin: copies the object, so tests can drive the Texture panel.",
+  "kind": "transform",
+  "category": "surface",
+  "keywords": [
+    "texture fixture",
+    "fixture",
+    "panel"
+  ],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {
+    "env": "clay-py",
+    "entry": "main.py",
+    "timeout_s": 60
+  },
+  "limits": {
+    "max_triangles": 1500000,
+    "max_growth_mm": 4
+  },
+  "capabilities": [],
+  "inputs": [
+    {
+      "name": "object",
+      "type": "object",
+      "required": true,
+      "neighbours": true,
+      "description": "The part, fixture or scan to texture."
+    },
+    {
+      "name": "image",
+      "type": "image",
+      "required": false,
+      "description": "A photo for pattern image: light parts stand out, dark parts stay at the surface."
+    }
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "enum": [
+          "knurl",
+          "straight_knurl",
+          "crosshatch",
+          "grip_dots",
+          "tread",
+          "ribs",
+          "rubber",
+          "diamond",
+          "hex",
+          "hex_outline",
+          "grid",
+          "dots",
+          "chevron",
+          "triangles",
+          "cubes",
+          "circles",
+          "flutes",
+          "plus",
+          "brick",
+          "herringbone",
+          "scales",
+          "fans",
+          "waves",
+          "zigzag",
+          "tiles",
+          "lattice",
+          "voronoi",
+          "crystal",
+          "bubbles",
+          "labyrinth",
+          "bumps",
+          "ripples",
+          "carbon",
+          "plain_weave",
+          "twill",
+          "basket",
+          "knit",
+          "chainmail",
+          "wood",
+          "leather",
+          "bark",
+          "cobblestone",
+          "cracked",
+          "stone",
+          "sand_matte",
+          "spark_erosion",
+          "stipple",
+          "haircell",
+          "hammered",
+          "brushed",
+          "concrete",
+          "image"
+        ],
+        "default": "knurl",
+        "description": "Which texture (the guide lists them by category). image takes the image input."
+      },
+      "depth": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0.2,
+        "maximum": 3,
+        "default": 0.6,
+        "description": "How far the texture stands out of the surface; 0.4 to 0.8 for a grip."
+      },
+      "scale": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 200,
+        "default": 0,
+        "description": "Tile size: the knurl pitch, hex cell or brick length (for image, the photo's width); 0 uses the pattern's own size (the guide lists it)."
+      },
+      "region": {
+        "type": "object",
+        "x-clay": "region",
+        "default": {
+          "exclude": [
+            {
+              "side": "top"
+            },
+            {
+              "side": "bottom"
+            }
+          ]
+        },
+        "description": "Which faces get the texture (docs/PLUGINS.md 2.7). By default every face but the top and the bottom."
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "out",
+          "in",
+          "both"
+        ],
+        "default": "out",
+        "description": "out raises the texture off the surface (the part grows by depth); in cuts it into the surface (the size stays); both centres it on the surface: mid-grey stays put, light rises and dark sinks, so the volume stays about the same."
+      },
+      "rotation": {
+        "type": "number",
+        "x-unit": "deg",
+        "minimum": -180,
+        "maximum": 180,
+        "default": 0,
+        "description": "Turns the pattern on the surface; around a cylinder or a wrap it snaps to the nearest angle that meets itself."
+      },
+      "offset": {
+        "type": "array",
+        "x-unit": "mm",
+        "items": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 500
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "default": [
+          0,
+          0
+        ],
+        "description": "Slides the pattern across and along the surface, in mm, to move where its tiles fall."
+      },
+      "projection": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "triplanar",
+          "box",
+          "cylinder",
+          "wrap",
+          "sphere",
+          "planar"
+        ],
+        "default": "auto",
+        "description": "How the flat texture wraps the part. auto uses cylinder for round parts (knobs, handles, cups), wrap for walls all round an axis (a box, so the pattern runs on around its corners) and triplanar otherwise."
+      },
+      "axis": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "x",
+          "y",
+          "z"
+        ],
+        "default": "auto",
+        "description": "The axis for cylinder, wrap, sphere and planar projection, in the part's own frame; auto finds it."
+      },
+      "invert": {
+        "type": "boolean",
+        "default": false,
+        "description": "Swaps raised and sunk parts of the pattern."
+      },
+      "outside_only": {
+        "type": "boolean",
+        "default": true,
+        "description": "Leave plain every face that looks straight at another wall of the part: bores, holes, slots, pocket walls and the inside of a cup."
+      },
+      "keep_clear": {
+        "type": "boolean",
+        "default": true,
+        "description": "Leave plain every face within the depth plus 0.5 mm of another part, at rest or at sampled poses along its motion: hinge knuckles, snap nubs, pin holes, a rim a lid sits on. Patches beside them too small to hold two tiles stay plain too, unless painted."
+      },
+      "edge_fade": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 10,
+        "default": 1,
+        "description": "The texture eases to nothing within this distance of the region's edge and of sharp creases, so edges stay crisp."
+      },
+      "smoothing": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 5,
+        "default": 0,
+        "description": "Softens the texture: blurs the pattern by this many mm before it is applied, so sharp edges round off."
+      },
+      "resolution": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 5,
+        "default": 0,
+        "description": "Target edge length of the textured mesh; 0 picks one fine enough for the pattern (a tenth of the knurl pitch), never coarser than the depth, at least 0.12."
+      },
+      "max_triangles": {
+        "type": "integer",
+        "minimum": 10000,
+        "maximum": 1500000,
+        "default": 1000000,
+        "description": "Triangle budget for the result; the mesh gets coarser to fit, with a warning."
+      }
+    },
+    "required": []
+  },
+  "outputs": [
+    {
+      "name": "mesh",
+      "type": "mesh",
+      "description": "The textured object."
+    }
+  ],
+  "examples": [
+    {
+      "say": "texture the grip with 0.6 mm knurl, skip the bottom",
+      "inputs": {
+        "object": "grip"
+      },
+      "params": {
+        "pattern": "knurl",
+        "depth": 0.6
+      }
+    },
+    {
+      "say": "give the lid a leather texture on the sides only",
+      "inputs": {
+        "object": "lid"
+      },
+      "params": {
+        "pattern": "leather",
+        "region": {
+          "include": [
+            {
+              "side": "sides"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guide": "guide.md"
+}

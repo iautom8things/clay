@@ -1,0 +1,106 @@
+{
+  "tasks": [
+    {
+      "attachments": [
+        {
+          "details": [
+            {
+              "name": "subnetId",
+              "value": "subnet_value"
+            },
+            {
+              "name": "networkInterfaceId",
+              "value": "eni_value"
+            },
+            {
+              "name": "macAddress",
+              "value": "mac_value"
+            },
+            {
+              "name": "privateDnsName",
+              "value": "ip_value.<region>.compute.internal"
+            },
+            {
+              "name": "privateIPv4Address",
+              "value": "<private_ipv4_address:1>"
+            }
+          ],
+          "id": "<uuid:2>",
+          "status": "DELETED",
+          "type": "eni"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "ecs.cpu-architecture",
+          "value": "x86_64"
+        }
+      ],
+      "availabilityZone": "<region>b",
+      "clusterArn": "arn:aws:ecs:us-east-1:000000000000:cluster/replay",
+      "connectivity": "CONNECTED",
+      "connectivityAt": "time",
+      "containers": [
+        {
+          "containerArn": "<container_arn:1>",
+          "cpu": "0",
+          "exitCode": 0,
+          "gpuIds": [],
+          "image": "busybox",
+          "imageDigest": "<image_digest:1>",
+          "lastStatus": "STOPPED",
+          "managedAgents": [],
+          "name": "task_definition_container_name",
+          "networkBindings": [],
+          "networkInterfaces": [
+            {
+              "attachmentId": "<uuid:2>",
+              "privateIpv4Address": "<private_ipv4_address:1>"
+            }
+          ],
+          "runtimeId": "<runtime_id:1>",
+          "taskArn": "arn:aws:ecs:us-east-1:000000000000:task/replay/8bef0436340b4a169df6f92ae0584467"
+        }
+      ],
+      "cpu": "256",
+      "createdAt": 1708877946.123,
+      "desiredStatus": "STOPPED",
+      "enableExecuteCommand": false,
+      "ephemeralStorage": {
+        "sizeInGiB": 20
+      },
+      "executionStoppedAt": "time",
+      "group": "family:task_definition_family",
+      "inferenceAccelerators": [],
+      "lastStatus": "STOPPED",
+      "launchType": "FARGATE",
+      "memory": "512",
+      "overrides": {
+        "containerOverrides": [
+          {
+            "command": [],
+            "environment": [],
+            "environmentFiles": [],
+            "name": "task_definition_container_name",
+            "resourceRequirements": []
+          }
+        ],
+        "inferenceAcceleratorOverrides": []
+      },
+      "platformVersion": "1.4.0",
+      "pullStartedAt": "time",
+      "pullStoppedAt": "time",
+      "startedAt": "time",
+      "startedBy": "b934c4c7-54b7-46a4-afc7-2ddcfe936b39",
+      "stopCode": "EssentialContainerExited",
+      "stoppedAt": 1708878007.234,
+      "stoppedReason": "Essential container in task exited",
+      "stoppingAt": "time",
+      "tags": [],
+      "taskArn": "arn:aws:ecs:us-east-1:000000000000:task/replay/8bef0436340b4a169df6f92ae0584467",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:000000000000:task-definition/replay:17",
+      "version": 5
+    }
+  ],
+  "failures": []
+}

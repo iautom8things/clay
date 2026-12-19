@@ -1,0 +1,32 @@
+{
+  "revision": "s1a-frozen-1",
+  "synthetic": true,
+  "frozen_before_placement_search": true,
+  "generator": "figures.py",
+  "units": "mm",
+  "cases": [
+    {"id": "shoulder22", "generator": "shoulder(22)", "height": 150, "shoulder_diameter": 22, "cut": "shoulder_request(22)", "cut_axis": "X", "requested_center_x": 36, "third_harmonic_amplitude": 1, "curve_points": 96, "expected": "useful_geometry"},
+    {"id": "neck24", "generator": "neck(24)", "height": 160, "neck_diameter": 24, "cut": {"axis": "z", "at": 111}, "expected": "useful_geometry"},
+    {"id": "arm5p5", "generator": "shoulder(5.5)", "height": 150, "shoulder_diameter": 5.5, "cut": "shoulder_request(5.5)", "expected": "no_candidate_in_finite_pool"},
+    {"id": "neck8", "generator": "neck(8)", "height": 160, "neck_diameter": 8, "cut": {"axis": "z", "at": 111}, "expected": "no_candidate_in_finite_pool", "observed_press": "12 exact stock failures exhaust the exact-check budget while the ranked pool remains; retain this distinct refusal."}
+  ],
+  "canonical_source": {
+    "run": "20261020-072452-codex/probes/accessible-key-r1/w3p3",
+    "relaxed_mesh_sha256": "998838e5acc4403663754fc837e167ad68022b5c283bf099c22782172cbaf12b",
+    "compressed_sha256": "388c4089812f52b1a368855d5104b22c70ffe4cb4ee1e24f122791a5dbe02595",
+    "cavity_sha256": "166d187c3714fb947b27b42ec410697a67f8c2007a91f1410056b1c8f49856b6"
+  },
+  "retained_failures": [
+    "Original j/9 spoke sampling misses the narrow stock/recess interval on the unchanged 22 mm shoulder.",
+    "Rotating the same narrow shoulder 37 degrees around world Z also misses this finite world-axis proposal pool; no universal geometry claim follows.",
+    "8 mm neck and 5.5 mm arm retain source scale, cut and pull on refusal.",
+    "Head-first inward fragment motion collides with the surviving key.",
+    "Unreleased key withdrawal and host separation with installed key collide.",
+    "Canonical coarse neck cap failed cap_outside; canonical misregistered cylinder did not place the key on its actual cap.",
+    "Canonical w3p0 Matte modeled hold was 4.7 N and its headless withdrawal collided.",
+    "A nominal canonical w3p3 pose permits 0.32 mm relative lateral host displacement with zero seated overlap, exceeding the 0.3 mm target. S1b must resolve coupled play.",
+    "No complete real-tool/reaction, jagged-fragment or broken-grip physical evidence exists."
+  ],
+  "physical_specimens": [],
+  "released_profiles": []
+}

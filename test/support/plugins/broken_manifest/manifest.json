@@ -1,0 +1,18 @@
+{
+  "id": "broken_manifest",
+  "version": "one",
+  "api_version": 2,
+  "title": "A title that is far too long",
+  "summary": "Broken on purpose.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["broken"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "missing.py"},
+  "inputs": [],
+  "params": {"type": "object", "properties": {"depth": {"type": "number"}}},
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "x"}],
+  "examples": [],
+  "guide": "guide.md",
+  "colour": "red"
+}

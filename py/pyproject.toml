@@ -1,0 +1,40 @@
+[project]
+name = "clay-py"
+version = "0.1.0"
+description = "Mesh toolkit for Clay: frames, normalize, analyze, views, compare, image3d"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Clay contributors" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fast-simplification>=0.2.0",
+    "gradio-client>=2.7.1",
+    "manifold3d>=3.5.4",
+    "matplotlib>=3.11.2",
+    "networkx>=3.7",
+    "numpy>=2.5.3",
+    "opencv-python-headless>=5.0.0.93",
+    "pillow>=12.3.0",
+    "rtree>=1.4.1",
+    "scipy>=1.18.1",
+    "shapely>=2.1.2",
+    "trimesh>=5.1.0",
+]
+
+[project.scripts]
+clay-py = "clay_py:main"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-xdist>=3.9.0",
+]
+
+[tool.uv]
+build-constraint-dependencies = ["uv_build==0.9.26"]

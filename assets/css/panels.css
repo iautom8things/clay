@@ -1,0 +1,305 @@
+/*
+  Panel area styles (owner: the panels builder): Tune, Media, Texture and the
+  sheets' contents. Screen classes here are plain names (obj-*, add-*, media-*,
+  trace-*, guide-*, k-print-*, k-hist-*, tx-*) built on the --k-* tokens.
+*/
+
+/* ---- Objects and the inspector (ClayWeb.SceneComponents) ---- */
+
+/* An object row: the whole row selects through a stretched button; the eye sits above it.
+   Tree depth indents the dot 16 px a level, and the hairline follows the title. */
+.k-group .obj-row { --depth: 0; --k-sep: calc(40px + var(--depth) * 16px); }
+.obj-row .obj-dot { margin-left: calc(var(--depth) * 16px); }
+/* A volume's row leads with its kind's 30 px tile instead of a dot. */
+.k-group .obj-row:has(> .k-row-icon) { --k-sep: calc(58px + var(--depth) * 16px); }
+.obj-row .k-row-icon { margin-left: calc(var(--depth) * 16px); }
+.obj-hit { position: absolute; inset: 0; z-index: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.obj-hit:focus-visible { outline: 2px solid var(--k-tint); outline-offset: -2px; border-radius: inherit; }
+.obj-row:has(.obj-hit:active) { background: var(--k-fill-3); }
+.obj-row > :not(:first-child), .obj-row .obj-eye { position: relative; z-index: 1; pointer-events: none; }
+.obj-row .k-row-trail, .obj-row .obj-eye { pointer-events: auto; }
+.obj-row[data-hidden] .k-row-title { color: var(--k-label-2); }
+.obj-row[data-selected] { background: var(--k-tint-soft); }
+.obj-row[data-selected] .k-row-title { color: var(--k-on-tint-soft); font-weight: 600; }
+
+/* Multi-part selection card in the Parts panel. */
+.obj-multi {
+  display: grid; gap: 10px; padding: 12px; border-radius: var(--k-r-card);
+  background: var(--k-fill-3); box-shadow: inset 0 0 0 var(--k-hairline) var(--k-separator);
+}
+.obj-multi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.obj-multi-count { font-size: var(--k-subhead); font-weight: 650; color: var(--k-label); }
+.obj-multi-grid { display: grid; gap: 6px; }
+.obj-multi-axis-row { display: grid; grid-template-columns: 24px repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; }
+.obj-multi-axis-row .obj-axis { width: 24px; font-size: var(--k-subhead); }
+.obj-multi-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.obj-multi-actions .k-btn { flex: 1 1 auto; }
+
+/* The inspector: the name is the title, typed in place. */
+.obj-name {
+  /* The padding makes a 44 px target; the negative margin keeps the text where it was. */
+  display: block; width: calc(100% + 12px); min-width: 0; padding: 8px 6px; margin: -8px -6px; border: 0; background: transparent;
+  color: var(--k-label); font-family: var(--k-font-display); font-size: var(--k-title-2);
+  line-height: var(--k-title-2-lh); font-weight: 700; letter-spacing: var(--k-title-2-tr);
+  border-radius: var(--k-r-tile); outline: none; text-overflow: ellipsis;
+}
+.obj-name:focus { box-shadow: 0 0 0 2px var(--k-tint); background: var(--k-surface); }
+.obj-status-ring { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.obj-volume-tile { width: 44px; height: 44px; border-radius: var(--k-r-control); }
+
+/* X, Y and Z in the viewer's axis colours. */
+.obj-axis { width: 30px; text-align: center; flex: none; font-weight: 700; font-size: var(--k-headline); }
+.obj-axis[data-axis=x], .obj-axis-badge[data-axis=x] { color: var(--k-axis-x); }
+.obj-axis[data-axis=y], .obj-axis-badge[data-axis=y] { color: var(--k-axis-y); }
+.obj-axis[data-axis=z], .obj-axis-badge[data-axis=z] { color: var(--k-axis-z); }
+
+/* Direct CAD Quick Actions in the Part Inspector. */
+.obj-quick-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 10px 12px 8px;
+}
+.obj-quick-grid .k-btn { justify-content: center; width: 100%; min-width: 0; padding: 0 10px; }
+.obj-mirror-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px 10px; border-top: var(--k-hairline) solid var(--k-separator);
+}
+.obj-mirror-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--k-subhead); font-weight: 500; color: var(--k-label-2);
+}
+.obj-mirror-axes { display: inline-flex; align-items: center; gap: 6px; }
+.obj-mirror-axes .k-btn { min-width: 40px; padding: 0 10px; }
+.obj-axis-badge { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Width, depth and height side by side. */
+.obj-dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.obj-dims > * { display: grid; gap: 4px; min-width: 0; }
+.obj-dims span { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); padding-left: 2px; }
+.obj-dims .k-num { width: 100%; min-width: 0; }
+.obj-dim-value {
+  font-family: var(--k-font-display); font-variant-numeric: tabular-nums; font-size: var(--k-title-3);
+  line-height: var(--k-title-3-lh); font-weight: 600;
+}
+.obj-dim-value small { margin-left: 3px; font-family: var(--k-font-text); font-size: var(--k-subhead); font-weight: 400; color: var(--k-label-2); }
+
+/* A motion step. */
+.obj-step { display: grid; gap: 8px; padding: 10px 12px 12px; border-radius: var(--k-r-control); background: var(--k-fill-3); }
+.obj-step-grid { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.obj-step-grid > span { font-size: var(--k-footnote); color: var(--k-label-2); padding-right: 4px; }
+.obj-step-grid .k-num { width: 100%; min-width: 0; padding: 0 8px; }
+
+/* Fit pairs run edge to edge inside the card. */
+.fit-pairs { margin: 4px calc(var(--k-card-pad) * -1) 0; }
+.k-card[data-stale] .fit-pairs { opacity: 0.55; }
+
+/* The Add sheet: picture tiles for the library and templates, and the shape picker. */
+.add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+@media (min-width: 1024px) { .add-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.add-tile { display: grid; gap: 2px; align-content: start; text-align: left; -webkit-tap-highlight-color: transparent; }
+.add-tile .k-thumb { margin-bottom: 6px; transition: transform var(--k-dur-instant) var(--k-ease-snappy); }
+.add-tile:active .k-thumb { transform: scale(var(--k-press-scale)); }
+.add-tile:focus-visible { outline: 2px solid var(--k-tint); outline-offset: 3px; border-radius: var(--k-r-card); }
+.add-tile-title { font-size: var(--k-subhead); line-height: var(--k-subhead-lh); font-weight: 600; }
+.add-tile-sub { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.add-shape {
+  height: 88px; border-radius: var(--k-r-control); display: grid; place-items: center; align-content: center; gap: 4px;
+  background: var(--k-fill-3); color: var(--k-label-2); font-size: var(--k-subhead); font-weight: 500;
+  transition: background var(--k-dur-fast), color var(--k-dur-fast);
+}
+.add-shape[aria-pressed=true] { background: var(--k-tint-soft); color: var(--k-on-tint-soft); box-shadow: inset 0 0 0 2px var(--k-tint); }
+
+/* A name above the details group: label in the group-header voice. */
+.add-name .k-field-label { padding: 0 var(--k-gutter); font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); font-weight: 500; }
+
+/* A drop tile for files: the empty state of an upload. */
+.drop-tile {
+  display: grid; justify-items: center; gap: 4px; padding: 24px 16px; text-align: center; cursor: pointer;
+  border-radius: var(--k-r-card); background: var(--k-fill-3); box-shadow: inset 0 0 0 1.5px var(--k-separator);
+}
+.drop-tile:active, .drop-tile.phx-drop-target-active { background: var(--k-tint-soft); box-shadow: inset 0 0 0 2px var(--k-tint); }
+.drop-tile:has(input:focus-visible) { outline: 2px solid var(--k-tint); outline-offset: 2px; }
+.drop-tile[aria-disabled] { pointer-events: none; color: var(--k-label-3); }
+.drop-tile-glyph { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--k-surface); color: var(--k-tint-text); margin-bottom: 6px; box-shadow: var(--k-shadow-float); }
+
+/* ---- Tune and Media (ClayWeb.Project.TunePanel, MediaPanel) ---- */
+
+/* An upload: its picture in a tile, with the ring over it until it's up. */
+.media-entry { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--k-r-tile); overflow: hidden; background: var(--k-fill-2); }
+.media-entry-img { width: 100%; height: 100%; object-fit: cover; }
+.media-entry-ring { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--k-surface) 55%, transparent); }
+.k-group .k-row:has(.media-entry) { --k-sep: 72px; }
+.media-photo { display: block; aspect-ratio: 1; border-radius: var(--k-r-tile); overflow: hidden; background: var(--k-fill-2); }
+.media-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--k-dur-instant) var(--k-ease-snappy); }
+.media-photo:active img { transform: scale(var(--k-press-scale)); }
+
+/* A traced outline to pick: switch, name and thickness on one line, the facts under it. */
+.trace-pick { position: relative; }
+.trace-pick + .trace-pick::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: var(--k-hairline) solid var(--k-separator); }
+.trace-pick-edit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 10px 12px 10px 16px; }
+.trace-pick-edit .k-input { height: 40px; }
+.trace-pick-edit .k-num { min-width: 84px; }
+.trace-pick-facts { grid-column: 2 / -1; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); margin-top: -4px; }
+
+/* ---- The print file (ClayWeb.ExportComponents) and the Laser sheet ---- */
+/* The bar is the content's first child (it changes with the page pushed inside the sheet),
+   pinned over the scrolling body. */
+.k-print-bar { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--k-gutter)) 4px; background: var(--k-surface); }
+/* Plates: a snap carousel bleeding to the sheet edges, the next plate peeking. */
+.k-print-plates {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 300px); gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--k-gutter)); padding: 0 var(--k-gutter); scroll-padding: 0 var(--k-gutter);
+}
+.k-print-plates::-webkit-scrollbar { display: none; }
+.k-print-plate { scroll-snap-align: start; min-width: 0; }
+.k-print-plates:has(> .k-print-plate:only-child) { grid-auto-columns: 100%; }
+/* One plate: a wide picture, so the facts and the download stay in view. */
+.k-print-plate:only-child .k-thumb { aspect-ratio: 16 / 9; }
+.k-print-stats { padding: 4px 0; margin-top: 4px; }
+.k-print-issue { min-height: var(--k-row); }
+
+/* ---- History and Plugins sheets ---- */
+.k-hist-list { list-style: none; margin: 0; padding: 0; }
+.k-hist-list > li + li > .k-row::before {
+  content: ""; position: absolute; top: 0; right: 0; left: var(--k-sep, 16px); border-top: var(--k-hairline) solid var(--k-separator);
+}
+/* views.png is a 2 x 2 grid with the iso view top left: a row shows that quarter. */
+.k-thumb > img.k-hist-quarter { position: absolute; inset: 0; width: 202%; height: 214%; max-width: none; object-fit: fill; top: -1%; left: -1%; }
+.k-plugin-row .k-row-sub { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---- Guide mode (ClayWeb.GuideComponents) ---- */
+
+/* Step numbers in the list: a check is a pass glyph, the current step is tint. */
+.guide-num {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--k-fill-2); color: var(--k-label-2); font-size: var(--k-footnote); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.guide-num[data-kind=check] { background: var(--k-pass-soft); color: var(--k-pass); }
+.guide-num[data-kind=prepare] { background: var(--k-warn-soft); color: var(--k-warn-text); }
+.guide-num[data-now] { background: var(--k-tint); color: var(--k-on-tint); }
+.guide-count { min-width: 28px; flex: none; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.guide-ring { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+
+/* The step player, pinned under the steps like a media player's controls. */
+.guide-player {
+  flex: none; display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 8px;
+  padding: 10px 12px max(10px, var(--k-safe-b)); background: var(--k-surface);
+  border-top: var(--k-hairline) solid var(--k-separator);
+}
+.guide-player > .k-btn { width: 100%; }
+.guide-counter { min-width: 52px; text-align: center; font-size: var(--k-subhead); color: var(--k-label-2); font-variant-numeric: tabular-nums; }
+
+/* ---- Texture (ClayWeb.TextureComponents) ---- */
+/* One column in the shell's sheet or panel (a fixed flex column): the title bar and the
+   Apply footer stay put, the body between them scrolls. */
+.tx-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tx-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 2px var(--k-gutter) 10px; }
+@media (min-width: 1024px) { .tx-bar { padding-top: 12px; } }
+.tx-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tx-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 20px; padding: 2px var(--k-gutter) 20px; }
+.tx-body > * { flex: none; }
+.tx-foot { flex: none; display: grid; gap: 10px; padding: 10px var(--k-gutter) max(10px, var(--k-safe-b)); background: var(--k-surface);
+  box-shadow: 0 calc(-1 * var(--k-hairline)) 0 var(--k-separator); }
+.tx-busy { display: flex; align-items: center; gap: 10px; font-size: var(--k-subhead); color: var(--k-label-2); }
+.tx-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--k-gutter)); padding: 2px var(--k-gutter); }
+.tx-gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity;
+  margin: -8px calc(-1 * var(--k-gutter)) 0; padding: 4px var(--k-gutter) 2px; scroll-padding: 0 var(--k-gutter); }
+@media (min-width: 1024px) { .tx-gallery { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-auto-columns: auto; overflow: visible; margin-top: -8px; } }
+.tx-swatch { display: grid; gap: 6px; text-align: left; scroll-snap-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tx-swatch-img { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: var(--k-r-control); object-fit: cover;
+  background: var(--k-fill-2); color: var(--k-label-2); box-shadow: inset 0 0 0 0.5px var(--k-separator);
+  transition: transform var(--k-dur-base) var(--k-ease-snappy), box-shadow var(--k-dur-fast); }
+.tx-swatch:active .tx-swatch-img { transform: scale(var(--k-press-scale)); }
+.tx-swatch[aria-pressed=true] .tx-swatch-img { box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 4px var(--k-tint); }
+.tx-swatch:focus-visible { outline: none; }
+.tx-swatch:focus-visible .tx-swatch-img { box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 4px var(--k-tint); }
+.tx-swatch-label { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(2 * var(--k-footnote-lh)); }
+.tx-swatch[aria-pressed=true] .tx-swatch-label { color: var(--k-label); font-weight: 600; }
+.tx-note, .tx-help { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2); }
+.tx-note { margin-top: -12px; }
+.tx-cell { position: relative; display: grid; gap: 8px; padding: 10px 16px 12px; }
+.tx-cell + .tx-cell::before, .k-row + .tx-cell::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; border-top: var(--k-hairline) solid var(--k-separator); }
+.tx-paint { gap: 12px; }
+.tx-more { display: grid; gap: 14px; padding-top: 4px; }
+.tx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tx-line { display: flex; align-items: center; gap: 12px; min-height: var(--k-tap); }
+
+/* ---- Colors (ClayWeb.ColorComponents) ---- */
+/* Texture's column: title bar and footer pinned, the body scrolls. At the phone's peek
+   detent only the title bar (with Apply and a ⋯ for Show paint and Close) and the palette
+   show, so the canvas keeps the model while painting. */
+.co-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.co-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 2px var(--k-gutter) 10px; }
+@media (min-width: 1024px) { .co-bar { padding-top: 12px; } }
+.co-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 20px; padding: 2px var(--k-gutter) 20px; }
+.co-body > * { flex: none; }
+.co-foot { flex: none; display: grid; gap: 10px; padding: 10px var(--k-gutter) max(10px, var(--k-safe-b)); background: var(--k-surface);
+  box-shadow: 0 calc(-1 * var(--k-hairline)) 0 var(--k-separator); }
+/* The palette: a sideways row of colour tiles bleeding to the sheet's edges. */
+.co-chips { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(-1 * var(--k-gutter)); padding: 4px calc(var(--k-gutter) - 6px); scroll-padding: 0 var(--k-gutter); }
+.co-chip { flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: 72px; min-height: var(--k-tap); padding: 2px 0 4px;
+  scroll-snap-align: start; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; border-radius: var(--k-r-control); }
+.co-chip-dot { width: 36px; height: 36px; border-radius: var(--k-r-tile); transition: transform var(--k-dur-base) var(--k-ease-snappy), box-shadow var(--k-dur-fast); }
+.co-chip:active .co-chip-dot { transform: scale(var(--k-press-scale)); }
+.co-chip[aria-pressed=true] .co-chip-dot { box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 4px var(--k-tint); }
+.co-chip:focus-visible { outline: none; }
+.co-chip:focus-visible .co-chip-dot { box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 4px var(--k-tint); }
+.co-chip-add { display: grid; place-items: center; background: var(--k-fill-2); color: var(--k-label-2); box-shadow: inset 0 0 0 0.5px var(--k-separator); }
+.co-chip-label { display: grid; width: 100%; font-size: var(--k-caption); line-height: var(--k-caption-lh); color: var(--k-label-2); }
+.co-chip-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.co-chip[aria-pressed=true] .co-chip-label { color: var(--k-label); font-weight: 600; }
+.co-peek { display: none; }
+@media not all and (min-width: 1024px) {
+  @media not all and (min-width: 640px) and (orientation: landscape) {
+    .shell-sheet[data-detent=peek] :is(.co-more, .co-foot, .co-head, .co-unpeek) { display: none; }
+    .shell-sheet[data-detent=peek] .co-peek { display: inline-flex; }
+    .shell-sheet[data-detent=peek] .co-bar { padding-bottom: 4px; }
+    .shell-sheet[data-detent=peek] .co-body { overflow: hidden; padding-bottom: 0; }
+  }
+}
+
+/* Cached public walkthrough frames use the same studio as model thumbnails. */
+.replay-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--k-replay-height);
+  border-radius: var(--k-r-card);
+  background: linear-gradient(var(--k-canvas-top), var(--k-canvas-bottom));
+}
+.replay-stage > * { grid-area: 1 / 1; }
+.replay-stage img {
+  width: 100%;
+  height: var(--k-replay-height);
+  object-fit: contain;
+}
+[data-replay] [hidden] { display: none; }
+.replay-copy { grid-column: 1 / -1; }
+
+/* ---- Hosted: edits go through the chat (ClayWeb.ChatOnly) ---- */
+
+/* A disabled fieldset around a panel's controls. Preflight already strips its
+   margin, padding and border; a margin here would beat the parent's space-y. */
+.chat-only { min-width: 0; }
+
+@layer components {
+  .area-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--k-gutter); display: flex; flex-direction: column; gap: var(--k-gutter); }
+  .area-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--k-gutter) / 2); }
+  .obj-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0; }
+  .obj-swatch,
+  .shell .obj-swatches button.obj-swatch {
+    width: 20px; height: 20px; min-width: 20px; min-height: 20px; padding: 0;
+    aspect-ratio: 1; border-radius: 9999px; cursor: pointer; flex: none; flex-shrink: 0;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-label) 22%, transparent);
+    transition: transform var(--k-dur-fast) var(--k-ease-snappy), box-shadow var(--k-dur-fast);
+  }
+  .obj-swatch:hover:not(:disabled) { transform: scale(1.14); }
+  .obj-swatch:active:not(:disabled) { transform: scale(var(--k-press-scale)); }
+  .obj-swatch[aria-pressed=true] {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 4px var(--k-tint), inset 0 0 0 1px color-mix(in srgb, var(--k-label) 22%, transparent);
+  }
+  .obj-swatch:disabled { opacity: 0.45; cursor: default; }
+  .obj-swatch-hex { margin-left: auto; font-family: var(--k-font-mono); font-size: var(--k-caption); color: var(--k-label-2); text-transform: uppercase; }
+}

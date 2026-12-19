@@ -1,0 +1,454 @@
+{
+ "source": "Bambu Studio filaments_color_codes.json",
+ "lines": [
+  {
+   "material": "pla",
+   "line": "PLA Basic",
+   "colors": [
+    {
+     "name": "Orange",
+     "color": "#ff6a13",
+     "code": "10300"
+    },
+    {
+     "name": "Pumpkin Orange",
+     "color": "#ff9016",
+     "code": "10301"
+    },
+    {
+     "name": "Blue Gray",
+     "color": "#5b6579",
+     "code": "10602"
+    },
+    {
+     "name": "Cobalt Blue",
+     "color": "#0056b8",
+     "code": "10604"
+    },
+    {
+     "name": "Turquoise",
+     "color": "#00b1b7",
+     "code": "10605"
+    },
+    {
+     "name": "Cyan",
+     "color": "#0086d6",
+     "code": "10603"
+    },
+    {
+     "name": "Blue",
+     "color": "#0a2989",
+     "code": "10601"
+    },
+    {
+     "name": "Gray",
+     "color": "#8e9089",
+     "code": "10103"
+    },
+    {
+     "name": "Silver",
+     "color": "#a6a9aa",
+     "code": "10102"
+    },
+    {
+     "name": "Light Gray",
+     "color": "#d1d3d5",
+     "code": "10104"
+    },
+    {
+     "name": "Dark Gray",
+     "color": "#545454",
+     "code": "10105"
+    },
+    {
+     "name": "Mistletoe Green",
+     "color": "#3f8e43",
+     "code": "10502"
+    },
+    {
+     "name": "Bright Green",
+     "color": "#becf00",
+     "code": "10503"
+    },
+    {
+     "name": "Bambu Green",
+     "color": "#00ae42",
+     "code": "10501"
+    },
+    {
+     "name": "Black",
+     "color": "#000000",
+     "code": "10101"
+    },
+    {
+     "name": "Brown",
+     "color": "#9d432c",
+     "code": "10800"
+    },
+    {
+     "name": "Cocoa Brown",
+     "color": "#6f5034",
+     "code": "10802"
+    },
+    {
+     "name": "Beige",
+     "color": "#f7e6de",
+     "code": "10201"
+    },
+    {
+     "name": "Pink",
+     "color": "#f55a74",
+     "code": "10203"
+    },
+    {
+     "name": "Indigo Purple",
+     "color": "#482960",
+     "code": "10701"
+    },
+    {
+     "name": "Purple",
+     "color": "#5e43b7",
+     "code": "10700"
+    },
+    {
+     "name": "Magenta",
+     "color": "#ec008c",
+     "code": "10202"
+    },
+    {
+     "name": "Red",
+     "color": "#c12e1f",
+     "code": "10200"
+    },
+    {
+     "name": "Maroon Red",
+     "color": "#9d2235",
+     "code": "10205"
+    },
+    {
+     "name": "Hot Pink",
+     "color": "#f5547c",
+     "code": "10204"
+    },
+    {
+     "name": "Jade White",
+     "color": "#ffffff",
+     "code": "10100"
+    },
+    {
+     "name": "Yellow",
+     "color": "#f4ee2a",
+     "code": "10400"
+    },
+    {
+     "name": "Sunflower Yellow",
+     "color": "#fec600",
+     "code": "10402"
+    },
+    {
+     "name": "Bronze",
+     "color": "#847d48",
+     "code": "10801"
+    },
+    {
+     "name": "Gold",
+     "color": "#e4bd68",
+     "code": "10401"
+    }
+   ]
+  },
+  {
+   "material": "pla_matte",
+   "line": "PLA Matte",
+   "colors": [
+    {
+     "name": "Mandarin Orange",
+     "color": "#f99963",
+     "code": "11300"
+    },
+    {
+     "name": "Sky Blue",
+     "color": "#56b7e6",
+     "code": "11603"
+    },
+    {
+     "name": "Marine Blue",
+     "color": "#0078bf",
+     "code": "11600"
+    },
+    {
+     "name": "Ice Blue",
+     "color": "#a3d8e1",
+     "code": "11601"
+    },
+    {
+     "name": "Dark Blue",
+     "color": "#042f56",
+     "code": "11602"
+    },
+    {
+     "name": "Nardo Gray",
+     "color": "#757575",
+     "code": "11104"
+    },
+    {
+     "name": "Ash Gray",
+     "color": "#9b9ea0",
+     "code": "11102"
+    },
+    {
+     "name": "Apple Green",
+     "color": "#c2e189",
+     "code": "11502"
+    },
+    {
+     "name": "Grass Green",
+     "color": "#61c680",
+     "code": "11500"
+    },
+    {
+     "name": "Dark Green",
+     "color": "#68724d",
+     "code": "11501"
+    },
+    {
+     "name": "Charcoal",
+     "color": "#000000",
+     "code": "11101"
+    },
+    {
+     "name": "Dark Chocolate",
+     "color": "#4d3324",
+     "code": "11802"
+    },
+    {
+     "name": "Latte Brown",
+     "color": "#d3b7a7",
+     "code": "11800"
+    },
+    {
+     "name": "Dark Brown",
+     "color": "#7d6556",
+     "code": "11801"
+    },
+    {
+     "name": "Caramel",
+     "color": "#ae835b",
+     "code": "11803"
+    },
+    {
+     "name": "Sakura Pink",
+     "color": "#e8afcf",
+     "code": "11201"
+    },
+    {
+     "name": "Lilac Purple",
+     "color": "#ae96d4",
+     "code": "11700"
+    },
+    {
+     "name": "Scarlet Red",
+     "color": "#de4343",
+     "code": "11200"
+    },
+    {
+     "name": "Terracotta",
+     "color": "#b15533",
+     "code": "11203"
+    },
+    {
+     "name": "Plum",
+     "color": "#950051",
+     "code": "11204"
+    },
+    {
+     "name": "Dark Red",
+     "color": "#bb3d43",
+     "code": "11202"
+    },
+    {
+     "name": "Ivory White",
+     "color": "#ffffff",
+     "code": "11100"
+    },
+    {
+     "name": "Bone White",
+     "color": "#cbc6b8",
+     "code": "11103"
+    },
+    {
+     "name": "Lemon Yellow",
+     "color": "#f7d959",
+     "code": "11400"
+    },
+    {
+     "name": "Desert Tan",
+     "color": "#e8dbb7",
+     "code": "11401"
+    }
+   ]
+  },
+  {
+   "material": "petg",
+   "line": "PETG HF",
+   "colors": [
+    {
+     "name": "Orange",
+     "color": "#f75403",
+     "code": "33300"
+    },
+    {
+     "name": "Blue",
+     "color": "#002e96",
+     "code": "33600"
+    },
+    {
+     "name": "Lake Blue",
+     "color": "#1f79e5",
+     "code": "33601"
+    },
+    {
+     "name": "Gray",
+     "color": "#adb1b2",
+     "code": "33101"
+    },
+    {
+     "name": "Dark Gray",
+     "color": "#515151",
+     "code": "33103"
+    },
+    {
+     "name": "Green",
+     "color": "#00ae42",
+     "code": "33500"
+    },
+    {
+     "name": "Lime Green",
+     "color": "#6ee53c",
+     "code": "33501"
+    },
+    {
+     "name": "Forest Green",
+     "color": "#39541a",
+     "code": "33502"
+    },
+    {
+     "name": "Black",
+     "color": "#000000",
+     "code": "33102"
+    },
+    {
+     "name": "Peanut Brown",
+     "color": "#875718",
+     "code": "33801"
+    },
+    {
+     "name": "Red",
+     "color": "#bc0900",
+     "code": "33200"
+    },
+    {
+     "name": "White",
+     "color": "#ffffff",
+     "code": "33100"
+    },
+    {
+     "name": "Yellow",
+     "color": "#ffd00b",
+     "code": "33400"
+    },
+    {
+     "name": "Cream",
+     "color": "#f9dfb9",
+     "code": "33401"
+    }
+   ]
+  },
+  {
+   "material": "abs",
+   "line": "ABS",
+   "colors": [
+    {
+     "name": "Orange",
+     "color": "#ff6a13",
+     "code": "40300"
+    },
+    {
+     "name": "Blue",
+     "color": "#0a2ca5",
+     "code": "40600"
+    },
+    {
+     "name": "Azure",
+     "color": "#489fdf",
+     "code": "40601"
+    },
+    {
+     "name": "Navy Blue",
+     "color": "#0c2340",
+     "code": "40602"
+    },
+    {
+     "name": "Mint",
+     "color": "#7ae1bf",
+     "code": "40501"
+    },
+    {
+     "name": "Silver",
+     "color": "#87909a",
+     "code": "40102"
+    },
+    {
+     "name": "Bambu Green",
+     "color": "#00ae42",
+     "code": "40500"
+    },
+    {
+     "name": "Olive",
+     "color": "#789d4a",
+     "code": "40502"
+    },
+    {
+     "name": "Black",
+     "color": "#000000",
+     "code": "40101"
+    },
+    {
+     "name": "Lavender",
+     "color": "#7248bd",
+     "code": "40701"
+    },
+    {
+     "name": "Purple",
+     "color": "#af1685",
+     "code": "40700"
+    },
+    {
+     "name": "Red",
+     "color": "#d32941",
+     "code": "40200"
+    },
+    {
+     "name": "White",
+     "color": "#ffffff",
+     "code": "40100"
+    },
+    {
+     "name": "Yellow",
+     "color": "#fce900",
+     "code": "40400"
+    },
+    {
+     "name": "Tangerine Yellow",
+     "color": "#ffc72c",
+     "code": "40402"
+    },
+    {
+     "name": "Beige",
+     "color": "#dfd1a7",
+     "code": "40401"
+    }
+   ]
+  }
+ ]
+}

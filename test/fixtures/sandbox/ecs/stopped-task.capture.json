@@ -1,0 +1,105 @@
+{
+  "recorded-date": "23-02-2024, 19:20:12",
+  "source-test": "tests/aws/services/stepfunctions/v2/services/test_ecs_task_service.py::TestTaskServiceECS::test_run_task_sync",
+  "response": {
+    "Attachments": [
+      {
+        "Details": [
+          {
+            "Name": "subnetId",
+            "Value": "subnet_value"
+          },
+          {
+            "Name": "networkInterfaceId",
+            "Value": "eni_value"
+          },
+          {
+            "Name": "macAddress",
+            "Value": "mac_value"
+          },
+          {
+            "Name": "privateDnsName",
+            "Value": "ip_value.<region>.compute.internal"
+          },
+          {
+            "Name": "privateIPv4Address",
+            "Value": "<private_ipv4_address:1>"
+          }
+        ],
+        "Id": "<uuid:2>",
+        "Status": "DELETED",
+        "Type": "eni"
+      }
+    ],
+    "Attributes": [
+      {
+        "Name": "ecs.cpu-architecture",
+        "Value": "x86_64"
+      }
+    ],
+    "AvailabilityZone": "<region>b",
+    "ClusterArn": "cluster_arn",
+    "Connectivity": "CONNECTED",
+    "ConnectivityAt": "time",
+    "Containers": [
+      {
+        "ContainerArn": "<container_arn:1>",
+        "Cpu": "0",
+        "ExitCode": 0,
+        "GpuIds": [],
+        "Image": "busybox",
+        "ImageDigest": "<image_digest:1>",
+        "LastStatus": "STOPPED",
+        "ManagedAgents": [],
+        "Name": "task_definition_container_name",
+        "NetworkBindings": [],
+        "NetworkInterfaces": [
+          {
+            "AttachmentId": "<uuid:2>",
+            "PrivateIpv4Address": "<private_ipv4_address:1>"
+          }
+        ],
+        "RuntimeId": "<runtime_id:1>",
+        "TaskArn": "<task_arn:1>"
+      }
+    ],
+    "Cpu": "256",
+    "CreatedAt": "time",
+    "DesiredStatus": "STOPPED",
+    "EnableExecuteCommand": false,
+    "EphemeralStorage": {
+      "SizeInGiB": 20
+    },
+    "ExecutionStoppedAt": "time",
+    "Group": "family:task_definition_family",
+    "InferenceAccelerators": [],
+    "LastStatus": "STOPPED",
+    "LaunchType": "FARGATE",
+    "Memory": "512",
+    "Overrides": {
+      "ContainerOverrides": [
+        {
+          "Command": [],
+          "Environment": [],
+          "EnvironmentFiles": [],
+          "Name": "task_definition_container_name",
+          "ResourceRequirements": []
+        }
+      ],
+      "InferenceAcceleratorOverrides": []
+    },
+    "PlatformVersion": "1.4.0",
+    "PullStartedAt": "time",
+    "PullStoppedAt": "time",
+    "StartedAt": "time",
+    "StartedBy": "AWS Step Functions",
+    "StopCode": "EssentialContainerExited",
+    "StoppedAt": "time",
+    "StoppedReason": "Essential container in task exited",
+    "StoppingAt": "time",
+    "Tags": [],
+    "TaskArn": "<task_arn:1>",
+    "TaskDefinitionArn": "task_definition_arn",
+    "Version": 5
+  }
+}

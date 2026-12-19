@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""ACP wire shapes recorded from agy 1.5.1; schema-only events are explicit in frames.json."""
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import urllib.request
+
+frames = json.loads((Path(__file__).parent.parent / 'fixtures/antigravity/frames.json').read_text())
+log = os.environ.get('CLAY_FAKE_ACP_LOG')
+mode = os.environ.get('CLAY_FAKE_ACP_MODE', 'normal')
+authed = mode != 'auth_missing'
+servers = []
+pending_prompt = None
+pending_target = None
+pending_tool = None
+prompt_count = 0
+pending_cases = []
+
+def emit(value):
+    print(json.dumps(value), flush=True)
+
+def record(value):
+    if log:
+        safe = copy.deepcopy(value)
+        for server in safe.get('params', {}).get('mcpServers', []):
+            for header in server.get('headers', []):
+                if header['name'].lower() == 'authorization':
+                    header['value'] = '[test credential]'
+        with open(log, 'a') as file:
+            file.write(json.dumps(safe) + '\n')
+
+def reply(request, result):
+    emit({'jsonrpc': '2.0', 'id': request['id'], 'result': result})
+
+def update(value):
+    emit({'jsonrpc': '2.0', 'method': 'session/update', 'params': {'sessionId': 'fake-session', 'update': value}})
+
+def request_permission(case):
+    global pending_target, pending_tool
+    cwd = Path(os.getcwd())
+    kind, pending_target = {
+        'repeat': ('edit', str(cwd / 'holder.scad')),
+        'main': ('edit', str(cwd / 'holder.scad')),
+        'draft': ('edit', str(cwd / '.clay/drafts/try/part.scad')),
+        'temp': ('edit', str(Path(os.environ['TMPDIR']) / 'clay-test-part.scad')),
+        'outside': ('edit', str(cwd.parent / 'outside.scad')),
+        'alias': ('edit', str(cwd / 'alias.scad')),
+        'hardlink': ('edit', str(cwd / 'hardlink.scad')),
+        'case': ('edit', str(cwd / 'HOLDER.scad')),
+        'execute': ('execute', str(cwd / '.clay/drafts/try/part.scad')),
+        'unknown': ('other', None),
+    }[case]
+    permission = copy.deepcopy(frames['permission'])
+    pending_tool = permission['toolCall']
+    pending_tool.update(toolCallId='write-1', kind=kind, locations=[{'path': pending_target}] if pending_target else [])
+    pending_tool['rawInput'] = {'Path': pending_target, 'Content': 'allowed draft write', 'Overwrite': True}
+    pending_tool['args'] = pending_tool['rawInput']
+    pending_tool['content'] = []
+    update({**pending_tool, 'status': 'in_progress'})
+    emit({'jsonrpc': '2.0', 'id': 'permission-' + case, 'method': 'session/request_permission', 'params': permission})
+
+record({'pid': os.getpid(), 'args': sys.argv[1:]})
+for line in sys.stdin:
+    request = json.loads(line)
+    record(request)
+    method = request.get('method')
+    params = request.get('params', {})
+    if method == 'initialize':
+        init = copy.deepcopy(frames['initialize'])
+        if mode == 'load_only':
+            init['agentCapabilities']['sessionCapabilities'] = {}
+        reply(request, init)
+    elif method == 'authenticate':
+        authed = True
+        if params['methodId'] == 'oauth-personal':
+            print('Open the following link to authenticate the ACP server: https://accounts.google.com/o/oauth2/v2/auth?state=fake', flush=True)
+        reply(request, {})
+    elif method in ('session/new', 'session/resume', 'session/load'):
+        if not authed:
+            emit({'jsonrpc': '2.0', 'id': request['id'], 'error': {'code': -32000, 'message': 'Authentication required'}})
+        elif mode == 'lost_session' and method != 'session/new':
+            emit({'jsonrpc': '2.0', 'id': request['id'], 'error': {'code': -32603, 'message': 'Failed to read session fake-session; retry, or load it with session/load'}})
+        else:
+            servers = params.get('mcpServers', [])
+            reply(request, frames['session'])
+    elif method == 'session/set_mode':
+        reply(request, {})
+    elif method == 'session/set_config_option':
+        reply(request, {'configOptions': frames['session']['configOptions']})
+    elif method == 'logout':
+        reply(request, {})
+    elif method == 'session/prompt':
+        pending_prompt = request
+        prompt_count += 1
+        if prompt_count > 1 and mode.startswith('deny_') and mode != 'deny_repeat':
+            update({'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'I will continue in a draft with file tools.'}})
+            reply(request, frames['prompt_result'])
+            continue
+        if mode == 'credential_error':
+            emit({'jsonrpc': '2.0', 'id': request['id'], 'error': {'code': -32603, 'message': 'Provider failure ' + os.environ.get('GEMINI_API_KEY', '') + ' private@example.invalid'}})
+            continue
+        if mode == 'end_turn_upstream_error':
+            update({'sessionUpdate': 'error', 'message': 'Upstream 429 RESOURCE_EXHAUSTED for ' + os.environ.get('GEMINI_API_KEY', '')})
+            reply(request, {**frames['prompt_result'], 'stopReason': 'end_turn'})
+            continue
+        if mode == 'die':
+            sys.exit(7)
+        if mode == 'malformed_update':
+            update({'sessionUpdate': 'agent_message_chunk', 'content': 'bad content'})
+            reply(request, {'stopReason': 'end_turn'})
+            continue
+        if mode == 'malformed':
+            print('{broken', flush=True)
+            continue
+        if mode == 'hang':
+            child = subprocess.Popen([sys.executable, '-c', 'import signal; signal.pause()'])
+            record({'grandchild_pid': child.pid})
+            update(frames['updates'][0])
+            update({'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'Waiting for cancellation.'}})
+            continue
+        if mode in ('elicitation', 'interaction'):
+            if mode == 'elicitation':
+                emit({'jsonrpc': '2.0', 'id': 'question', 'method': 'elicitation/create', 'params': {'sessionId': 'fake-session', 'message': 'Continue?', 'requestedSchema': {'type': 'object', 'properties': {}}}})
+            else:
+                emit({'jsonrpc': '2.0', 'id': 'question', 'method': 'session/request_permission', 'params': {'sessionId': 'fake-session', 'toolCall': {'toolCallId': 'interaction_test', 'title': 'Continue?', 'kind': 'other'}, 'options': [{'optionId': 'yes', 'kind': 'allow_once', 'name': 'Yes'}, {'optionId': 'no', 'kind': 'reject_once', 'name': 'No'}]}})
+            continue
+        if mode == 'ask':
+            update({'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'A simple answer.'}})
+            reply(request, {'stopReason': 'end_turn'})
+            continue
+        for value in [frames['updates'][0], frames['updates'][2], frames['updates'][3]]:
+            update(value)
+        if servers and os.environ.get('CLAY_FAKE_ACP_HTTP') == '1':
+            server = servers[0]
+            body = json.dumps({'jsonrpc': '2.0', 'id': 41, 'method': 'tools/call', 'params': {'name': 'scene', 'arguments': {}}}).encode()
+            headers = {header['name']: header['value'] for header in server['headers']}
+            headers['Content-Type'] = 'application/json'
+            try:
+                with urllib.request.urlopen(urllib.request.Request(server['url'], data=body, headers=headers), timeout=20) as response:
+                    record({'mcp_result': json.loads(response.read())})
+            except Exception as error:
+                record({'mcp_error': type(error).__name__})
+        case = mode.removeprefix('deny_') if mode.startswith('deny_') else ('temp' if mode == 'allow_temp' else 'draft')
+        cases = [case]
+        if case == 'all':
+            cases = ['main', 'alias', 'temp', 'hardlink', 'execute']
+            if sys.platform == 'darwin':
+                cases.append('case')
+            # The allowed tool produces an answer. Keep it last on both platforms.
+            cases.append('unknown')
+        pending_cases = cases[1:]
+        request_permission(cases[0])
+    elif str(request.get('id', '')).startswith('permission-'):
+        approved = request.get('result', {}).get('outcome', {}).get('optionId') == 'allow'
+        if approved and pending_target:
+            Path(pending_target).parent.mkdir(parents=True, exist_ok=True)
+            Path(pending_target).write_text('allowed draft write')
+        update({**pending_tool, 'sessionUpdate': 'tool_call_update', 'status': 'completed' if approved else 'failed'})
+        if approved:
+            if mode == 'schema_usage':
+                update(frames['updates'][4])
+            update(frames['updates'][1])
+            update(frames['updates'][5])
+        if pending_cases:
+            request_permission(pending_cases.pop(0))
+            continue
+        reply(pending_prompt, {**frames['prompt_result'], 'stopReason': os.environ.get('CLAY_FAKE_ACP_STOP', 'end_turn')})
+
+    elif request.get('id') == 'question':
+        update({'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'Cancelled.'}})
+        reply(pending_prompt, {'stopReason': 'end_turn'})

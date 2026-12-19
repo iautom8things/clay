@@ -1,0 +1,27 @@
+{
+  "id": "boxgen_scad",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Box generator",
+  "summary": "Writes a parametric box as a .scad file, a test fixture for Clay's generate path.",
+  "kind": "generate",
+  "category": "organize",
+  "keywords": ["box", "generate", "scad", "tray"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "system", "entry": "main.py", "timeout_s": 60},
+  "inputs": [],
+  "params": {
+    "type": "object",
+    "properties": {
+      "size": {"type": "array", "items": {"type": "number", "minimum": 1}, "minItems": 3, "maxItems": 3, "default": [30, 20, 10], "x-unit": "mm", "description": "The box's size."},
+      "broken": {"type": "boolean", "default": false, "description": "Write OpenSCAD that doesn't render, for tests."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "box", "type": "scad", "description": "The box."}],
+  "examples": [
+    {"say": "make a 30 x 20 x 10 box", "inputs": {}, "params": {"size": [30, 20, 10]}},
+    {"say": "make a box", "inputs": {}, "params": {}}
+  ],
+  "guide": "guide.md"
+}

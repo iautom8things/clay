@@ -1,0 +1,30 @@
+{
+  "name": "gridfinity_drawer",
+  "title": "A gridfinity baseplate for a 412 x 297 mm drawer",
+  "setup": {
+    "scene": {"version": 1, "objects": []}
+  },
+  "turns": [
+    "Make a gridfinity baseplate for my drawer. It's 412 x 297 mm inside."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "magnet", "reply": "No magnets."},
+    {"when": "gravity|tip|loose|free|held", "reply": "Keep it, the drawer holds them."},
+    {"when": "printer|a1|x1c", "reply": "The X1C."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {"min": 2},
+    "plugin_ran": [{"plugin": "gridfinity_baseplate", "params": {"drawer": [412, 297]}}],
+    "fits_printer": "x1c",
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 50},
+    "provenance": true,
+    "undo_restores": true,
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run"],
+    "max_minutes": 15
+  }
+}

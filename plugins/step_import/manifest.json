@@ -1,0 +1,40 @@
+{
+  "id": "step_import",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "STEP import",
+  "summary": "Brings a STEP file from CAD (Fusion, Onshape, SolidWorks, FreeCAD, a supplier's part) in as a mesh object at its true size, on the bed.",
+  "kind": "generate",
+  "category": "import",
+  "keywords": ["step", "stp", "cad", "import", "fusion", "fusion 360", "onshape", "solidworks", "freecad", "iges", "supplier model", "manufacturer model", "datasheet model", "open step"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "own", "entry": "main.py", "timeout_s": 300},
+  "limits": {"max_triangles": 1500000},
+  "capabilities": [],
+  "inputs": [
+    {"name": "file", "type": "file", "required": true, "accept": [".step", ".stp"],
+     "description": "The STEP file, as uploaded to the project (.clay/media/...)."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "role": {"type": "string", "enum": ["part", "fixture", "context", "reference"], "default": "part",
+               "description": "part prints; fixture, context and reference are things to model around (a motor, a shelf, a supplier's bracket)."},
+      "up": {"type": "string", "enum": ["z", "y", "x", "-z", "-y", "-x"], "default": "z",
+             "description": "Which of the file's axes points up. Most CAD is Z up; some exports are Y up."},
+      "tolerance": {"type": "number", "x-unit": "mm", "minimum": 0.005, "maximum": 1, "default": 0.05,
+                    "description": "How far the mesh may stray from the true curved surfaces: smaller is smoother and heavier."},
+      "angular_tolerance": {"type": "number", "x-unit": "deg", "minimum": 0.5, "maximum": 15, "default": 5,
+                            "description": "Largest angle between neighbouring facets on a curve: 5 gives a 22 mm hole 72 sides (0.02 mm off round)."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The STEP file's solids as one mesh, in mm, centred and on the bed."}],
+  "examples": [
+    {"say": "import the bracket STEP I uploaded", "inputs": {"file": ".clay/media/bracket.step"}, "params": {}},
+    {"say": "bring in the motor's STEP as a reference to model a mount around", "inputs": {"file": ".clay/media/nema17.stp"}, "params": {"role": "reference"}},
+    {"say": "the STEP from Onshape is lying on its side, Y is up", "inputs": {"file": ".clay/media/part.step"}, "params": {"up": "y"}}
+  ],
+  "guide": "guide.md"
+}

@@ -1,0 +1,8 @@
+fixtures/
+bundle.js
+bundle.js.map
+screenshots/
+.playwright-cli/
+bundle.css
+build/
+/images/

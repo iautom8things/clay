@@ -1,0 +1,6 @@
+**
+!infra/
+!infra/local/
+!infra/local/start
+!infra/local/secrets
+!infra/local/healthcheck

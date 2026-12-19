@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Convert an authorized turn's adapter stdout into the single fake ACP fixture file."""
+import json
+import sys
+frames = []
+for line in sys.stdin:
+    try:
+        frame = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(frame, dict):
+        frames.append(frame)
+initialize = next(f['result'] for f in frames if f.get('type') == 'clay.initialize')
+session = next(f['sessionId'] for f in frames if f.get('type') == 'clay.session')
+options = next(f['configOptions'] for f in frames if f.get('type') == 'clay.config')
+updates = [f['params']['update'] for f in frames if f.get('method') == 'session/update']
+terminal = next(f for f in reversed(frames) if f.get('type') == 'clay.done')
+assert terminal.get('stopReason') == 'end_turn', 'turn did not complete'
+json.dump({'provisional': False, 'source': 'Recorded authorized Clay ACP turn', 'initialize': initialize,
+           'session': {'sessionId': session, 'configOptions': options}, 'updates': updates,
+           'prompt_result': {key: terminal[key] for key in ('stopReason', 'usage') if key in terminal}}, sys.stdout, indent=2)
+print()

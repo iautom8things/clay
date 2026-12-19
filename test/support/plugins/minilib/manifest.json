@@ -1,0 +1,15 @@
+{
+  "id": "minilib",
+  "version": "0.1.0",
+  "api_version": 1,
+  "title": "Mini library",
+  "summary": "A tiny OpenSCAD library, a test fixture for library plugins.",
+  "kind": "library",
+  "category": "library",
+  "keywords": ["mini", "library", "cube"],
+  "license": "CC0-1.0",
+  "vendored": [{"name": "MiniLib", "version": "0.1.0", "license": "CC0-1.0", "url": "https://example.invalid/minilib", "path": "lib/MiniLib"}],
+  "library": {"paths": ["lib"], "includes": ["MiniLib/std.scad"]},
+  "examples": [{"say": "a mini cube", "scad": "include <MiniLib/std.scad>\nmini_cube(5);"}],
+  "guide": "guide.md"
+}

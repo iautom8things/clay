@@ -1,0 +1,27 @@
+{
+  "id": "symlink_output",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Linked output",
+  "summary": "Returns a linked output to test the host's path checks.",
+  "kind": "generate",
+  "category": "organize",
+  "keywords": ["symlink", "output", "fixture"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "system", "entry": "main.py", "timeout_s": 30},
+  "inputs": [],
+  "params": {
+    "type": "object",
+    "properties": {
+      "target": {"type": "string", "description": "The external file or directory to link."},
+      "directory": {"type": "boolean", "default": false, "description": "Replace out_dir with a link."}
+    },
+    "required": ["target"]
+  },
+  "outputs": [{"name": "preview", "type": "image", "description": "The linked image."}],
+  "examples": [
+    {"say": "return a linked file", "inputs": {}, "params": {"target": "/outside/secret.png"}},
+    {"say": "return a linked directory", "inputs": {}, "params": {"target": "/outside", "directory": true}}
+  ],
+  "guide": "guide.md"
+}

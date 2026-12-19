@@ -1,0 +1,96 @@
+{
+  "name": "feeder_tray_detent",
+  "title": "Feeder tray that slides out, with a snap detent",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "frame",
+          "name": "Feeder base",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "feeder.scad",
+            "defines": {
+              "part": "frame"
+            }
+          },
+          "color": "#d4a870"
+        },
+        {
+          "id": "tray",
+          "name": "Seed tray",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "feeder.scad",
+            "defines": {
+              "part": "tray"
+            }
+          },
+          "parent": "frame",
+          "anchor": "tray",
+          "motion": {
+            "path": [
+              {
+                "translate": [
+                  0,
+                  -125,
+                  0
+                ]
+              }
+            ]
+          },
+          "color": "#c79a5e"
+        }
+      ]
+    },
+    "files": {
+      "feeder.scad": "priv/eval/files/feeder.scad"
+    }
+  },
+  "turns": [
+    "The seed tray slides out the front for refilling, but it rattles out when the feeder swings in the wind. Add a snap detent so it clicks into place."
+  ],
+  "answers": [
+    {
+      "when": "separate|swap|replace|own part|one piece|printed in",
+      "reply": "Print it in one piece with the base."
+    },
+    {
+      "when": "gravity",
+      "reply": "Add a clip."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "slide",
+      "detent"
+    ],
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "export": "offered",
+    "no_script_export": true,
+    "tools_used": [
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 30
+  }
+}

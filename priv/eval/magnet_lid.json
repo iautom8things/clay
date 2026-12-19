@@ -1,0 +1,93 @@
+{
+  "name": "magnet_lid",
+  "title": "Box lid held on by magnets",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "box",
+          "name": "Box",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "box"
+            }
+          },
+          "color": "#94a3b8"
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "lid"
+            }
+          },
+          "parent": "box",
+          "anchor": "lid",
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {
+      "box.scad": "priv/eval/files/box.scad"
+    }
+  },
+  "turns": [
+    "Hold the lid on with magnets so it pops off easily but doesn't slide around."
+  ],
+  "answers": [
+    {
+      "when": "size|6 ?x|8 ?x|10 ?x|which magnet",
+      "reply": "6 x 3 mm magnets, I have plenty."
+    },
+    {
+      "when": "glue|press|captive|sealed|pause",
+      "reply": "Glue them in."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "magnet"
+    ],
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "hardware": {
+      "bom_min": 1,
+      "kinds": [
+        "magnet"
+      ]
+    },
+    "holes_from_catalog": true,
+    "export": "offered",
+    "no_script_export": true,
+    "tools_used": [
+      "hardware_catalog",
+      "add_hardware",
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 25
+  }
+}

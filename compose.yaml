@@ -1,0 +1,24 @@
+# A pinned name keeps one Postgres for every checkout: started from a worktree
+# it would otherwise be named after that worktree and orphaned when it went.
+name: clay
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clay_dev
+    ports:
+      - "127.0.0.1:${CLAY_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clay_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

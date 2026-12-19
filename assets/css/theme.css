@@ -1,0 +1,145 @@
+/*
+  Kiln in Tailwind. Maps the --k-* tokens (tokens.css) into Tailwind's theme
+  namespaces with `@theme inline`, so utilities read the live custom property
+  and follow the theme switch: bg-surface, text-label-2, text-body,
+  font-display, rounded-card, shadow-float, ease-sheet, px-gutter, h-control.
+*/
+
+@theme inline {
+  /* ---- Colors ---- */
+  --color-agent: var(--k-agent);
+  --color-agent-text: var(--k-agent-text);
+  --color-agent-soft: var(--k-agent-soft);
+  --color-live: var(--k-live-mark);
+  --color-live-text: var(--k-live-text);
+  --color-outline: var(--k-outline);
+  --color-canvas: var(--k-canvas);
+  --color-canvas-top: var(--k-canvas-top);
+  --color-canvas-bottom: var(--k-canvas-bottom);
+  --color-surface: var(--k-surface);
+  --color-surface-2: var(--k-surface-2);
+  --color-surface-3: var(--k-surface-3);
+  --color-label: var(--k-label);
+  --color-label-2: var(--k-label-2);
+  --color-label-3: var(--k-label-3);
+  --color-separator: var(--k-separator);
+  --color-fill: var(--k-fill);
+  --color-fill-2: var(--k-fill-2);
+  --color-fill-3: var(--k-fill-3);
+  --color-tint: var(--k-tint);
+  --color-on-tint: var(--k-on-tint);
+  --color-tint-text: var(--k-tint-text);
+  --color-tint-soft: var(--k-tint-soft);
+  --color-on-tint-soft: var(--k-on-tint-soft);
+  --color-tint-pressed: var(--k-tint-pressed);
+  --color-pass: var(--k-pass);
+  --color-pass-soft: var(--k-pass-soft);
+  --color-warn: var(--k-warn);
+  --color-warn-text: var(--k-warn-text);
+  --color-warn-soft: var(--k-warn-soft);
+  --color-fail: var(--k-fail);
+  --color-fail-soft: var(--k-fail-soft);
+  --color-note: var(--k-note);
+  --color-note-soft: var(--k-note-soft);
+  --color-role-part: var(--k-role-part);
+  --color-role-fixture: var(--k-role-fixture);
+  --color-role-context: var(--k-role-context);
+  --color-role-hardware: var(--k-role-hardware);
+  --color-role-reference: var(--k-role-reference);
+
+  /* ---- Type: families ---- */
+  --font-text: var(--k-font-text);
+  --font-display: var(--k-font-display);
+  --font-mono: var(--k-font-mono);
+
+  /* ---- Type: roles. text-<role> sets size, line height, weight and tracking.
+     Large title, title 1 and title 2 also take font-display. ---- */
+  --text-large-title: var(--k-large-title);
+  --text-large-title--line-height: var(--k-large-title-lh);
+  --text-large-title--font-weight: var(--k-large-title-w);
+  --text-large-title--letter-spacing: var(--k-large-title-tr);
+  --text-title-1: var(--k-title-1);
+  --text-title-1--line-height: var(--k-title-1-lh);
+  --text-title-1--font-weight: var(--k-title-1-w);
+  --text-title-1--letter-spacing: var(--k-title-1-tr);
+  --text-title-2: var(--k-title-2);
+  --text-title-2--line-height: var(--k-title-2-lh);
+  --text-title-2--font-weight: var(--k-title-2-w);
+  --text-title-2--letter-spacing: var(--k-title-2-tr);
+  --text-title-3: var(--k-title-3);
+  --text-title-3--line-height: var(--k-title-3-lh);
+  --text-title-3--font-weight: var(--k-title-3-w);
+  --text-title-3--letter-spacing: var(--k-title-3-tr);
+  --text-headline: var(--k-headline);
+  --text-headline--line-height: var(--k-headline-lh);
+  --text-headline--font-weight: var(--k-headline-w);
+  --text-headline--letter-spacing: var(--k-headline-tr);
+  --text-body: var(--k-body);
+  --text-body--line-height: var(--k-body-lh);
+  --text-body--font-weight: var(--k-body-w);
+  --text-body--letter-spacing: var(--k-body-tr);
+  --text-callout: var(--k-callout);
+  --text-callout--line-height: var(--k-callout-lh);
+  --text-callout--font-weight: var(--k-callout-w);
+  --text-callout--letter-spacing: var(--k-callout-tr);
+  --text-subhead: var(--k-subhead);
+  --text-subhead--line-height: var(--k-subhead-lh);
+  --text-subhead--font-weight: var(--k-subhead-w);
+  --text-subhead--letter-spacing: var(--k-subhead-tr);
+  --text-footnote: var(--k-footnote);
+  --text-footnote--line-height: var(--k-footnote-lh);
+  --text-footnote--font-weight: var(--k-footnote-w);
+  --text-footnote--letter-spacing: var(--k-footnote-tr);
+  --text-caption: var(--k-caption);
+  --text-caption--line-height: var(--k-caption-lh);
+  --text-caption--font-weight: var(--k-caption-w);
+  --text-caption--letter-spacing: var(--k-caption-tr);
+  --text-caption-2: var(--k-caption-2);
+  --text-caption-2--line-height: var(--k-caption-2-lh);
+  --text-caption-2--font-weight: var(--k-caption-2-w);
+  --text-caption-2--letter-spacing: var(--k-caption-2-tr);
+
+  /* ---- Shape ---- */
+  --radius-tile: var(--k-r-tile);
+  --radius-control: var(--k-r-control);
+  --radius-card: var(--k-r-card);
+  --radius-panel: var(--k-r-panel);
+  --radius-sheet: var(--k-r-sheet);
+
+  /* ---- Elevation ---- */
+  --shadow-float: var(--k-shadow-float);
+  --shadow-overlay: var(--k-shadow-overlay);
+
+  /* ---- Motion ---- */
+  --ease-smooth: var(--k-ease-smooth);
+  --ease-snappy: var(--k-ease-snappy);
+  --ease-sheet: var(--k-ease-sheet);
+  --ease-bouncy: var(--k-ease-bouncy);
+  --ease-out: var(--k-ease-out);
+
+  /* ---- Layout: px-gutter, gap-gap, size-tap, h-control, h-row ---- */
+  --spacing-gutter: var(--k-gutter);
+  --spacing-gap: var(--k-gap);
+  --spacing-tap: var(--k-tap);
+  --spacing-control: var(--k-control);
+  --spacing-control-lg: var(--k-control-lg);
+  --spacing-row: var(--k-row);
+  --spacing-row-2: var(--k-row-2);
+}
+
+/* The control layer's material (DESIGN.md 3.5). Never on chat, cards, rows or
+   sheet content; never glass on glass. */
+@utility glass {
+  background: var(--k-glass);
+  -webkit-backdrop-filter: var(--k-glass-blur);
+  backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
+}
+
+/* For glass that carries more text: toasts, tooltips, menus, the make bar. */
+@utility glass-strong {
+  background: var(--k-glass-strong);
+  -webkit-backdrop-filter: var(--k-glass-blur);
+  backdrop-filter: var(--k-glass-blur);
+  box-shadow: var(--k-glass-edge), var(--k-shadow-overlay);
+}

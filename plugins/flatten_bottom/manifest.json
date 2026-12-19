@@ -1,0 +1,36 @@
+{
+  "id": "flatten_bottom",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Flatten bottom",
+  "summary": "Trims a ragged scan or mesh base to a clean flat plane and seats it flush on Z = 0 so it sits solid on the build plate.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["flatten", "flatten bottom", "flat base", "trim base", "scan base", "rocking", "bed contact", "level bottom", "slice bottom"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 120},
+  "limits": {"max_triangles": 3000000, "max_growth_mm": 0.1},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The mesh part or scan whose base should be trimmed flat."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "cut_mm": {
+        "type": "number",
+        "x-unit": "mm",
+        "minimum": 0,
+        "maximum": 50,
+        "default": 0,
+        "description": "Height in mm to trim from the lowest point. 0 auto-detects the lowest flat section."
+      }
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The mesh with a flat bottom seated flush on Z = 0."}],
+  "examples": [
+    {"say": "flatten the bottom of the scan so it sits flat on the bed", "inputs": {"object": "scan"}, "params": {}},
+    {"say": "trim 2 mm off the bottom of the figurine", "inputs": {"object": "figurine"}, "params": {"cut_mm": 2}}
+  ],
+  "guide": "guide.md"
+}

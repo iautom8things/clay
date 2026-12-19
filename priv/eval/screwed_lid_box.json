@@ -1,0 +1,95 @@
+{
+  "name": "screwed_lid_box",
+  "title": "Box with a lid screwed on with M3 screws",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "box",
+          "name": "Box",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "box"
+            }
+          },
+          "color": "#94a3b8"
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "lid"
+            }
+          },
+          "parent": "box",
+          "anchor": "lid",
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {
+      "box.scad": "priv/eval/files/box.scad"
+    }
+  },
+  "turns": [
+    "Screw the lid onto this box with four M3 screws. I'll open it a lot, so it has to survive that."
+  ],
+  "answers": [
+    {
+      "when": "insert|tap|thread|nut",
+      "reply": "Heat-set inserts."
+    },
+    {
+      "when": "head|countersunk|flat|button|socket|flush",
+      "reply": "Socket heads, sunk flush."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "screw"
+    ],
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "hardware": {
+      "bom_min": 2,
+      "fasteners_ok": true,
+      "kinds": [
+        "screw",
+        "insert"
+      ]
+    },
+    "holes_from_catalog": true,
+    "export": "offered",
+    "no_script_export": true,
+    "tools_used": [
+      "hardware_catalog",
+      "add_hardware",
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 25
+  }
+}

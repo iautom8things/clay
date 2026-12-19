@@ -1,0 +1,9 @@
+aws_profile           = "clay-prod"
+aws_account_id        = "222222222222"
+vpc_id                = "vpc-0123456789abcdef0"
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+cloudflare_zone_id    = "abcdef0123456789abcdef0123456789"
+hostnames = {
+  app      = "app.example.com"
+  download = "download.example.com"
+}

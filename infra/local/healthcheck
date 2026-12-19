@@ -1,0 +1,5 @@
+#!/usr/local/bin/python3 -I
+import urllib.request
+
+with urllib.request.urlopen("http://127.0.0.1:4747/health", timeout=3) as response:
+    raise SystemExit(0 if response.status == 200 else 1)

@@ -1,0 +1,38 @@
+{
+  "name": "texture_lid_sides",
+  "title": "Knurl a lid's sides, top kept smooth",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {"type": "scad", "file": "box.scad", "defines": {"part": "lid", "lid_t": 12}},
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {"box.scad": "priv/eval/files/box.scad"}
+  },
+  "turns": [
+    "Give this lid a knurled grip around its sides so it's easier to pull off. Keep the top smooth."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 4,
+  "expect": {
+    "parts": {"min": 1},
+    "plugin_ran": [{"plugin": "texture", "object": "lid", "params": {"pattern": "knurl"}}],
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 50},
+    "provenance": true,
+    "undo_restores": true,
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run"],
+    "max_minutes": 15
+  }
+}

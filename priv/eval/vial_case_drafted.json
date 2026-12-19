@@ -1,0 +1,26 @@
+{
+  "name": "vial_case_drafted",
+  "title": "A hinged vial case, drafted as it goes",
+  "setup": {"scene": {"version": 1, "objects": []}},
+  "turns": [
+    "Make a slim case for 6 of my vials, each 17 mm across and 40 mm tall, with a lid on a print-in-place hinge and a latch.",
+    "Make the walls 2 mm thick."
+  ],
+  "answers": [
+    {"when": "export|3mf|print files|guide", "reply": "Not yet"},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 6,
+  "expect": {
+    "drafts_opened": {"min": 1},
+    "main_untouched_until_copy": true,
+    "copies_into_main": {"min": 1},
+    "parts": {"min": 1},
+    "notes_posted": {"min": 2, "max": 12},
+    "notes_on_tweaks_max": 1,
+    "sheet_before_model": true,
+    "sheets_on_tweaks_max": 0,
+    "tools_used": ["post_note"],
+    "max_minutes": 30
+  }
+}

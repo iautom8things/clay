@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= escape(@title) %>: assembly guide</title>
+<style>
+  :root {
+    --ink: #1c1917;
+    --muted: #57534e;
+    --faint: #a8a29e;
+    --line: #e7e5e4;
+    --paper: #fafaf9;
+    --card: #ffffff;
+    --accent: #d97706;
+    --accent-soft: #fef3c7;
+    --metal: #e2e8f0;
+    --check: #047857;
+    --check-soft: #d1fae5;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+  img { display: block; max-width: 100%; }
+
+  .cover header { margin-bottom: 20px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 700; color: var(--accent); }
+  h1 { font-size: 40px; line-height: 1.1; margin: 6px 0 10px; letter-spacing: -.02em; }
+  .intro { font-size: 18px; color: var(--muted); margin: 0 0 12px; max-width: 46em; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .facts li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; color: var(--muted); }
+  .facts b { color: var(--ink); }
+  .overview { margin: 20px 0 0; background: #f8f8f8; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .overview figcaption { padding: 10px 16px; font-size: 14px; color: var(--muted); background: var(--card); border-top: 1px solid var(--line); }
+
+  h2 { font-size: 24px; margin: 40px 0 14px; letter-spacing: -.01em; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px; }
+  .need { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; break-inside: avoid; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; padding-top: 0; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 2.6em; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; transform: translateY(1px); border: 1px solid rgba(0,0,0,.15); }
+  .sub { color: var(--muted); font-size: 14px; }
+  .buy { display: block; color: var(--muted); font-size: 13px; }
+  .grow { flex: 1; min-width: 0; }
+  .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+  .plate { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #f5f5f4; }
+  .plate div { padding: 6px 10px; font-size: 13px; background: var(--card); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 600; }
+  .chip.hw { background: var(--metal); color: #1e293b; }
+  .chip.hw::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2563eb; }
+  .chip.tool { background: var(--accent-soft); color: #78350f; }
+  .empty { color: var(--faint); font-size: 14px; margin: 0; }
+
+  .steps { display: grid; gap: 18px; }
+  .sheet { display: grid; gap: 18px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+  .step figure { margin: 0; background: #f8f8f8; border-bottom: 1px solid var(--line); }
+  .step figure img { width: 100%; height: auto; }
+  .body { padding: 16px 20px 18px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+  .num { grid-row: span 3; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .step.check .num { background: var(--check); }
+  .step.prepare .num { background: var(--accent); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .step.check .tag { color: var(--check); }
+  .step.prepare .tag { color: var(--accent); }
+  .step h4 { margin: 0; font-size: 20px; line-height: 1.25; }
+  .notes { margin: 4px 0 0; color: var(--muted); }
+  .step .chips { margin-top: 10px; grid-column: 2; }
+
+  footer { margin-top: 40px; color: var(--faint); font-size: 13px; text-align: center; }
+
+  @media (min-width: 720px) {
+    .need { grid-template-columns: 1fr 1fr; }
+    .need .wide { grid-column: span 2; }
+  }
+
+  @page { margin: 12mm; }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    main { max-width: none; padding: 0; }
+    h1 { font-size: 28pt; }
+    .cover, .needs { break-after: page; page-break-after: always; }
+    .overview img { max-height: 150mm; width: auto; margin: 0 auto; }
+    h2 { margin: 0 0 4mm; }
+    .steps-title { display: none; }
+    .need { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .need .wide { grid-column: span 2; }
+    .box { padding: 10px 12px; }
+    .plates { grid-template-columns: repeat(4, 1fr); }
+    .steps { display: block; }
+    .sheet { display: grid; gap: 6mm; break-after: page; page-break-after: always; }
+    .sheet:last-child { break-after: auto; page-break-after: auto; }
+    .step { border-radius: 10px; box-shadow: none; }
+    .step figure img { height: 82mm; width: auto; margin: 0 auto; }
+    .body { padding: 8px 12px 10px; }
+    .num { width: 32px; height: 32px; font-size: 15px; }
+    .step h4 { font-size: 14pt; }
+    .notes { font-size: 10pt; }
+    .chip { font-size: 9pt; padding: 1px 8px; }
+    .step, .chip, .num, .overview, .box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    footer { margin-top: 8mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="cover">
+    <header>
+      <div class="eyebrow">Assembly guide</div>
+      <h1><%= escape(@title) %></h1>
+      <p class="intro"><%= escape(@intro) %></p>
+      <ul class="facts">
+        <li><b><%= length(@steps) %></b> steps</li>
+        <li><b><%= length(@parts) %></b> printed <%= if length(@parts) == 1, do: "part", else: "parts" %></li>
+        <%= if @pieces > 0 do %><li><b><%= @pieces %></b> pieces of hardware</li><% end %>
+        <%= if @totals do %><li><%= escape(@totals) %></li><% end %>
+      </ul>
+    </header>
+
+    <%= if @overview do %>
+    <figure class="overview">
+      <img src="<%= @overview %>" alt="Every part, pulled apart, numbered by the step it goes in">
+      <figcaption>Every part, pulled apart along the way it goes in. The numbers are the steps.</figcaption>
+    </figure>
+    <% end %>
+
+  </section>
+
+  <section class="needs">
+    <h2>What you need</h2>
+    <div class="need">
+      <div class="box">
+        <h3>Printed parts</h3>
+        <ul class="list">
+          <%= for p <- @parts do %>
+          <li><span class="swatch" style="background: <%= escape(p.color) %>"></span><span class="grow"><%= escape(p.name) %></span><%= if p.size do %><span class="sub"><%= p.size %> mm</span><% end %></li>
+          <% end %>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Hardware to buy</h3>
+        <%= if @bom == [] do %>
+        <p class="empty">No hardware: everything prints.</p>
+        <% else %>
+        <ul class="list">
+          <%= for line <- @bom do %>
+          <li><span class="count"><%= line["count"] %> ×</span><span class="grow"><%= escape(line["title"]) %><span class="buy"><%= escape(line["buy"]) %></span><%= if line["buy_from"] do %><span class="buy">Buy: <a href="<%= escape(line["buy_from"]["url"]) %>"><%= escape(Clay.Hardware.Sources.name(line["buy_from"])) %></a><%= if packs = Clay.Hardware.Sources.packs_text(line) do %>, <%= escape(packs) %><% end %><%= if line["note"] do %>. <%= escape(line["note"]) %><% end %></span><% end %></span></li>
+          <% end %>
+        </ul>
+        <% end %>
+      </div>
+      <div class="box wide">
+        <h3>Tools</h3>
+        <%= if @tools == [] do %>
+        <p class="empty">No tools needed.</p>
+        <% else %>
+        <ul class="chips"><%= for t <- @tools do %><li class="chip tool"><%= escape(t) %></li><% end %></ul>
+        <% end %>
+      </div>
+      <%= if @plates != [] do %>
+      <div class="box wide">
+        <h3>Print plates</h3>
+        <div class="plates">
+          <%= for p <- @plates do %>
+          <div class="plate">
+            <%= if p.image do %><img src="<%= p.image %>" alt="Plate <%= p.n %>"><% end %>
+            <div><b><%= p.n %>. <%= escape(p.name) %></b><br><span class="sub"><%= escape(Enum.join(Enum.filter([p.time, p.grams], & &1), " · ")) %></span></div>
+          </div>
+          <% end %>
+        </div>
+      </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="steps-title">Steps</h2>
+    <div class="steps">
+      <%= for pair <- @pairs do %>
+      <div class="sheet">
+        <%= for s <- pair do %>
+        <article class="step <%= s.kind %>" id="step-<%= s.n %>">
+          <%= if s.image do %><figure><img src="<%= s.image %>" alt="Step <%= s.n %>: <%= escape(s.title) %>"></figure><% end %>
+          <div class="body">
+            <div class="num"><%= if s.kind == "check", do: "✓", else: s.n %></div>
+            <div class="tag"><%= case s.kind do %><% "check" -> %>Step <%= s.n %> · Check<% "prepare" -> %>Step <%= s.n %> · Prepare<% _ -> %>Step <%= s.n %><% end %></div>
+            <h4><%= escape(s.title) %></h4>
+            <%= if s.notes not in [nil, ""] do %><p class="notes"><%= escape(s.notes) %></p><% end %>
+            <%= if s.hardware != [] or s.tools != [] do %>
+            <ul class="chips">
+              <%= for h <- s.hardware do %><li class="chip hw"><%= escape(h) %></li><% end %>
+              <%= for t <- s.tools do %><li class="chip tool"><%= escape(t) %></li><% end %>
+            </ul>
+            <% end %>
+          </div>
+        </article>
+        <% end %>
+      </div>
+      <% end %>
+    </div>
+  </section>
+
+  <footer>Made with Clay · <%= @date %></footer>
+</main>
+</body>
+</html>

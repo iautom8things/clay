@@ -1,0 +1,116 @@
+# Clay Local in Docker. From the repository root:
+#   docker compose -f infra/local/compose.yaml up --build -d
+# then open http://127.0.0.1:4800 and sign in with ChatGPT. CLAY_PORT picks another port;
+# the default stays clear of 4747, the native Mac service's.
+name: clay-local
+
+services:
+  # Build-only: the packaged release, then the worker toolchain image carrying it.
+  release:
+    build:
+      context: ../..
+      dockerfile: infra/release/Dockerfile
+    platform: linux/amd64
+    image: clay-local-release:local
+    scale: 0
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/worker-images/Dockerfile
+      target: export
+      args:
+        CLAY_RELEASE_IMAGE: clay-local-release
+      additional_contexts:
+        clay-local-release: service:release
+    platform: linux/amd64
+    image: clay-local-worker:local
+    scale: 0
+
+  clay:
+    build:
+      context: ../..
+      dockerfile: infra/local/Dockerfile
+      args:
+        CLAY_WORKER_IMAGE: clay-local-worker
+        CLAY_SOURCE_COMMIT: ${CLAY_SOURCE_COMMIT:-unknown}
+      additional_contexts:
+        clay-local-worker: service:worker
+    platform: linux/amd64
+    image: clay-local:local
+    # Shares egress's network namespace, and so its port and its rules.
+    network_mode: service:egress
+    depends_on:
+      egress:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ecto://clay:clay@postgres/clay
+      CLAY_LOCAL_URL: http://127.0.0.1:${CLAY_PORT:-4800}
+      # Erlang's dual-mapped JIT fails under x86 emulation on Apple silicon.
+      # A native x86 host can set CLAY_ERL_FLAGS= to drop it.
+      ERL_FLAGS: ${CLAY_ERL_FLAGS-+JMsingle true}
+      CLAY_CHATGPT_MODEL:
+    volumes:
+      - work:/work
+    # A turn's agent can write HOME (also the working directory), the XDG config and cache
+    # folders, where Python, uv, OpenSCAD, Chromium and Bambu Studio look for config, and the
+    # temp folder, where Chromium keeps its profiles: they start empty at every boot.
+    tmpfs:
+      - /work/home:uid=10001,gid=10001,mode=0700
+      - /work/config:uid=10001,gid=10001,mode=0700
+      - /work/cache:uid=10001,gid=10001,mode=0700
+      - /work/tmp:uid=10001,gid=10001,mode=0700,exec
+    # A long-lived container whose turns start codex, openscad and python trees: reap orphans.
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # The clay service's network: its port, and rules that let a turn reach the internet and
+  # Postgres but not this machine's own services or its LAN (infra/local/egress).
+  egress:
+    build:
+      context: .
+      dockerfile: Dockerfile.egress
+    image: clay-local-egress:local
+    # Every browser that reaches this port is the owner: keep it on loopback.
+    ports:
+      - "127.0.0.1:${CLAY_PORT:-4800}:4747"
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: 1
+    init: true
+    read_only: true
+    tmpfs: [/run]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "test", "-e", "/run/clay-egress-ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17@sha256:e38411452a464af89e5adadb8d223bf53b898d47d6ef918b2d58c08707350449
+    # The superuser logs in only on the container's own socket; Clay is `clay`.
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clay
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d/clay.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clay"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  work:
+  postgres:

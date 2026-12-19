@@ -1,0 +1,167 @@
+name: Project storage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'lib/clay/storage/**'
+      - 'lib/clay/storage.ex'
+      - 'lib/clay/downloads/**'
+      - 'lib/clay/downloads.ex'
+      - 'lib/clay/retention/**'
+      - 'lib/clay/retention.ex'
+      - 'lib/clay/uploads/**'
+      - 'lib/clay/uploads.ex'
+      - 'lib/clay/projects/**'
+      - 'lib/clay/projects.ex'
+      - 'lib/clay_web/download_*'
+      - 'lib/clay_web/endpoint_isolation.ex'
+      - 'lib/clay_web/controllers/file_controller.ex'
+      - 'priv/native/**'
+      - 'test/clay/storage/**'
+      - 'test/clay/downloads/**'
+      - 'test/clay/downloads_runtime_test.exs'
+      - 'test/clay_web/download_*'
+      - 'test/support/storage*'
+      - 'test/support/download_*'
+      - 'test/support/object_store_plug.ex'
+      - 'mix.exs'
+      - 'mix.lock'
+      - '.github/workflows/project-storage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storage:
+    name: ${{ matrix.suite }} integration
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [storage, download-browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clay_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MIX_ENV: test
+      TEST_DATABASE_URL: ecto://postgres:postgres@localhost:5432/clay_test
+      CLAY_WORKSPACE: /tmp/clay-storage-workspace
+      CLAY_MINIO_ENDPOINT: http://127.0.0.1:19000
+      MINIO_ROOT_USER: claylocal
+      MINIO_ROOT_PASSWORD: claylocal-storage-test
+      MINIO_VERSION: v0.0.0-20250422221226-0d7408fc9969
+      CLAY_DOWNLOAD_BROWSER: ${{ matrix.suite == 'download-browser' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - name: Ensure zstd is installed
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-upgrade --no-install-recommends zstd
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: matrix.suite == 'download-browser'
+        with:
+          node-version: '24.8.0'
+      - name: Install pinned browser acceptance tools
+        if: matrix.suite == 'download-browser'
+        run: |
+          npm install --global @playwright/cli@0.1.22
+          playwright-cli install-browser --with-deps chrome
+      - name: Restore pinned MinIO
+        id: minio
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/minio-bin
+          key: minio-${{ runner.os }}-${{ runner.arch }}-${{ env.MINIO_VERSION }}
+      - name: Build pinned MinIO
+        if: steps.minio.outputs.cache-hit != 'true'
+        run: GOBIN="$RUNNER_TEMP/minio-bin" go install "github.com/minio/minio@$MINIO_VERSION"
+      - name: Start a local MinIO server
+        run: |
+          "$RUNNER_TEMP/minio-bin/minio" server --address 127.0.0.1:19000 --console-address 127.0.0.1:19001 "$RUNNER_TEMP/minio-data" > "$RUNNER_TEMP/minio.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/minio.pid"
+          for _ in $(seq 1 45); do
+            if curl --fail --silent "$CLAY_MINIO_ENDPOINT/minio/health/live"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/minio.log"
+          exit 1
+      - name: Cache Mix deps and test build
+        if: matrix.suite == 'storage'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            deps
+            _build/test
+          key: storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'mix.lock') }}-${{ github.sha }}
+          restore-keys: |
+            storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'mix.lock') }}-
+            storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore Mix deps and test build
+        if: matrix.suite != 'storage'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            deps
+            _build/test
+          key: storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'mix.lock') }}-${{ github.sha }}
+          restore-keys: |
+            storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'mix.lock') }}-
+            storage-mix-v3-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore source mtimes for incremental Mix compile
+        run: python3 scripts/ci_mtime_cache.py restore _build/test/.ci-mtimes.json
+      - run: mix deps.get
+      # Precompiled NIFs download from GitHub releases at deps compile time,
+      # which intermittently returns 504. Retry only that download.
+      - name: Compile dependencies, retrying NIF downloads
+        env:
+          MIX_ENV: test
+        run: |
+          for attempt in 1 2 3 4; do
+            mix deps.compile && exit 0
+            echo "deps.compile failed (attempt $attempt), retrying"
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - run: mix compile --warnings-as-errors
+      - name: Save source mtimes for incremental Mix compile
+        if: matrix.suite == 'storage'
+        run: python3 scripts/ci_mtime_cache.py save _build/test/.ci-mtimes.json lib config test/support mix.exs mix.lock
+      - name: Storage and download integration
+        run: |
+          mix test test/clay/storage test/clay/downloads \
+            test/clay_web/download_origin_test.exs \
+            test/clay_web/download_preparation_test.exs \
+            test/clay_web/download_endpoint_test.exs \
+            test/clay_web/download_stream_test.exs \
+            test/clay/downloads_runtime_test.exs --max-cases 2
+      - name: Stop MinIO
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/minio.pid" ]; then kill "$(cat "$RUNNER_TEMP/minio.pid")"; fi

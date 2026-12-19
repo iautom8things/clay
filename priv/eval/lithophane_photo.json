@@ -1,0 +1,27 @@
+{
+  "name": "lithophane_photo",
+  "title": "A lithophane of an attached photo",
+  "setup": {
+    "scene": {"version": 1, "objects": []},
+    "attach": ["priv/eval/files/workbench_photo.jpg"]
+  },
+  "turns": [
+    "Make a lithophane of this photo, about 100 mm wide, to stand on my desk."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 4,
+  "expect": {
+    "parts": {"min": 1},
+    "plugin_ran": [{"plugin": "lithophane", "params": {"width": [100, 10]}}],
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 100},
+    "provenance": true,
+    "undo_restores": true,
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run"],
+    "max_minutes": 15
+  }
+}

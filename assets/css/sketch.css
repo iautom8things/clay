@@ -1,0 +1,62 @@
+/* /dev/sketch, the OpenSCAD WebAssembly spike (ClayWeb.SketchLive). Phone: the
+   canvas stays pinned on top while the sliders scroll under it. Wide: canvas
+   left, panel right, as in the project shell. */
+
+.sketch-page {
+  display: grid; gap: 16px; padding: var(--k-safe-t) 0 calc(var(--k-safe-b) + 24px);
+}
+.sketch-head { padding: 16px var(--k-gutter) 0; display: grid; gap: 4px; }
+.sketch-stage {
+  position: sticky; top: 0; z-index: 1; height: 46dvh; min-height: 260px;
+  background: linear-gradient(var(--k-canvas-top), var(--k-canvas-bottom));
+  border-block: var(--k-hairline) solid var(--k-separator);
+}
+.sketch-canvas { position: absolute; inset: 0; touch-action: none; }
+.sketch-missing { position: absolute; inset: 0; display: grid; place-content: center; }
+.sketch-panel { display: grid; grid-auto-rows: max-content; gap: 20px; padding: 0 var(--k-gutter); min-width: 0; }
+
+.sketch-strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 96px; gap: 10px;
+  overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--k-gutter); scrollbar-width: none;
+  margin: 0 calc(-1 * var(--k-gutter)); padding: 4px var(--k-gutter);
+}
+.sketch-strip::-webkit-scrollbar { display: none; }
+.sketch-tile {
+  display: grid; gap: 6px; align-content: start; text-align: left; scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+.sketch-tile .k-thumb {
+  transition: transform var(--k-dur-instant) var(--k-ease-snappy), box-shadow var(--k-dur-fast);
+}
+.sketch-tile:active .k-thumb { transform: scale(var(--k-press-scale)); }
+.sketch-tile[aria-checked=true] .k-thumb { box-shadow: 0 0 0 2px var(--k-tint); }
+.sketch-tile:focus-visible { outline: 2px solid var(--k-tint); outline-offset: 3px; border-radius: var(--k-r-tile); }
+.sketch-tile-title {
+  font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sketch-tile[aria-checked=true] .sketch-tile-title { color: var(--k-label); font-weight: 600; }
+
+.sketch-status { display: grid; gap: 12px; }
+.sketch-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sketch-log {
+  font-family: var(--k-font-mono); font-size: var(--k-caption); line-height: var(--k-caption-lh);
+  background: var(--k-fail-soft); color: var(--k-label); border-radius: var(--k-r-tile);
+  padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+  .sketch-page {
+    grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr;
+    height: 100dvh; padding: 0; gap: 0;
+  }
+  .sketch-head { grid-column: 1; padding: 20px 24px 12px; }
+  /* A mouse can't swipe the strip: every template shows, three to a row. */
+  .sketch-strip { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .sketch-stage { grid-column: 1; grid-row: 2; position: relative; height: auto; border: 0; }
+  .sketch-panel {
+    grid-column: 2; grid-row: 1 / span 2; align-content: start; overflow-y: auto;
+    background: var(--k-surface); border-left: var(--k-hairline) solid var(--k-separator);
+    padding: 20px var(--k-gutter) 32px;
+  }
+}

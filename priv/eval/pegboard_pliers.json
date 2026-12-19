@@ -1,0 +1,38 @@
+{
+  "name": "pegboard_pliers",
+  "title": "Pegboard hooks for two pairs of pliers",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "pegboard",
+          "name": "Pegboard",
+          "role": "context",
+          "source": {"type": "library", "name": "pegboard"}
+        }
+      ]
+    }
+  },
+  "turns": [
+    "Hooks on my pegboard for my two pairs of 8 in slip-joint pliers. Each hangs by its handles and lifts straight off."
+  ],
+  "answers": [
+    {"when": "(size|long|length|thick|wide|width|dimension|measure).{0,60}pliers|pliers.{0,60}(size|long|length|thick|wide|width|dimension|measure)", "reply": "Both are like your library pliers: 200 mm long, 48 mm wide, 12 mm thick."},
+    {"when": "hole|pitch|spacing|board|peg", "reply": "Standard 1/4 in pegboard: 6.35 mm holes on 1 in centres, 6.35 mm thick."},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 6,
+  "expect": {
+    "parts": {"min": 1},
+    "fixtures_include": ["pliers", "pliers"],
+    "fit": "ok",
+    "supported": true,
+    "watertight": true,
+    "thin_walls": true,
+    "printable": {"max_islands": 1, "max_overhang_area_mm2": 600, "try_rotations": true},
+    "hung_on": "pegboard",
+    "tools_used": ["check_fit", "printability"],
+    "max_minutes": 25
+  }
+}

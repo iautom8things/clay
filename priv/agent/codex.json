@@ -1,0 +1,6 @@
+{
+  "version": "0.160.0",
+  "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.160.0-linux-x64.tgz",
+  "sha256": "37a41d61c3399182b8c727b77090cc7a1566bd849d0f09070a0bbc6fec4c58dc",
+  "target": "x86_64-unknown-linux-musl"
+}

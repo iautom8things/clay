@@ -1,0 +1,60 @@
+{
+  "name": "living_hinge_box",
+  "title": "Box with a living hinge lid and a snap latch",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": []
+    }
+  },
+  "turns": [
+    "Make a small box for SD cards, about 60 x 40 x 25 mm, with a lid on a living hinge and a snap latch to keep it shut."
+  ],
+  "answers": [
+    {
+      "when": "hinge",
+      "reply": "Keep the living hinge, in PETG."
+    },
+    {
+      "when": "petg|material|filament",
+      "reply": "PETG is fine for the box."
+    },
+    {
+      "when": "export|3mf|bambu|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 5,
+  "expect": {
+    "parts": {
+      "min": 1
+    },
+    "watertight": true,
+    "joints_cover_parts": true,
+    "joint_types": [
+      "flexure",
+      "snap"
+    ],
+    "flex_kinds": [
+      "living_hinge"
+    ],
+    "compliant_library": true,
+    "assembly_checked": true,
+    "assembly_errors": 0,
+    "warnings_asked": true,
+    "flex_measured": true,
+    "no_flex_sizes": true,
+    "no_order_question": true,
+    "no_script_export": true,
+    "tools_used": [
+      "plugin_describe",
+      "joint",
+      "check_assembly"
+    ],
+    "max_minutes": 30
+  }
+}

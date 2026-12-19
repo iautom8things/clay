@@ -1,0 +1,5 @@
+#!/bin/sh
+# First on PATH for agent shells. OpenSCAD aborts inside their macOS sandboxes
+# (Qt can't read the CPU features), and every abort pops a crash dialog.
+echo "openscad can't run in the agent's shell. Use Clay's MCP tools (render, look, scene) instead; in code mode, call them inside exec: await tools.mcp__clay__render({})." >&2
+exit 1

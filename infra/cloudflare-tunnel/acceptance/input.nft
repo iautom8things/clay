@@ -1,0 +1,7 @@
+table inet clay_tunnel_test {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iifname "lo" accept
+    ct state established,related accept
+  }
+}

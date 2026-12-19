@@ -1,0 +1,733 @@
+[
+  {
+    "name": "cleat_holder",
+    "title": "French cleat holder",
+    "description": "Hangs on your 3/4 in French cleat wall and holds tools in a block on its front.",
+    "notes": "Frame: the wall is y = 0, the room is -Y, the back plate's bottom is on z = 0. Anchors: seat (the bottom of the cleat's V at the wall; pin it with `at` onto the french_cleat_rail's seat) and pocket (the block's floor, centred in the block; pin the held tool there and give it a lift motion; the phone does both). The block grows around the held tools' boxes (clay_box) to leave `wall` on every side and in front, and the back plate and hook widen with it. The hook and lock follow a common French cleat bracket profile, with a 6 mm front wall where that bracket has 12 (plate_t); a 100 mm wide holder still has about twice the section of one such bracket. With lock = 1 it can't lift off, so it slides on from a rail end. Standing, as modelled, the hook's tip starts in mid-air and needs one small support. On its side (printability rotate [0, -90, 0]) the hook needs none, but a held tool's pocket turns into a ceiling as wide as the tool, which bridges only for narrow tools. Mated with `at`, it stays on the rail when plate_drop moves the seat within this frame.",
+    "hold_motion": "lift",
+    "image": "cleat_holder.png",
+    "params": {
+      "block_w": {
+        "default": 100,
+        "description": "Block width along the rail (also the back plate's); it grows to fit what it holds",
+        "group": "Holder block",
+        "min": 20,
+        "step": 1,
+        "max": 250
+      },
+      "block_d": {
+        "default": 50,
+        "description": "Block depth, out from the back plate; it grows to fit what it holds",
+        "group": "Holder block",
+        "min": 10,
+        "step": 1,
+        "max": 150
+      },
+      "block_h": {
+        "default": 45,
+        "description": "Block height, from the bottom of the back plate",
+        "group": "Holder block",
+        "min": 5,
+        "step": 1,
+        "max": 200
+      },
+      "floor_t": {
+        "default": 3,
+        "description": "Floor left under the held tool",
+        "group": "Holder block",
+        "min": 0,
+        "step": 0.2,
+        "max": 20
+      },
+      "corner_r": {
+        "default": 4,
+        "description": "Rounding of the block's front corners",
+        "group": "Holder block",
+        "min": 0,
+        "step": 0.5,
+        "max": 20
+      },
+      "wall": {
+        "default": 3,
+        "description": "Least wall left beside and in front of a held tool's pocket: the block grows to keep it",
+        "group": "Holder block",
+        "min": 1.2,
+        "step": 0.2,
+        "max": 10
+      },
+      "plate_drop": {
+        "default": 45,
+        "description": "How far the back plate reaches below the cleat's V (longer holds steadier)",
+        "group": "Back plate",
+        "min": 10,
+        "step": 1,
+        "max": 200
+      },
+      "plate_t": {
+        "default": 6,
+        "description": "Back plate thickness",
+        "group": "Back plate",
+        "min": 3,
+        "step": 0.5,
+        "max": 15
+      },
+      "wood_t": {
+        "default": 19.05,
+        "description": "Thickness of the wood the rails are ripped from (3/4 in)",
+        "group": "Cleat",
+        "min": 12,
+        "step": 0.05,
+        "max": 30
+      },
+      "cleat_clearance": {
+        "default": 0.45,
+        "description": "Extra pocket depth beyond the wood, so the 45\u00b0 faces fully mate",
+        "group": "Cleat",
+        "min": 0,
+        "step": 0.05,
+        "max": 2
+      },
+      "hook_lip": {
+        "default": 12,
+        "description": "Solid band above the 45\u00b0 wedge",
+        "group": "Cleat",
+        "min": 6,
+        "step": 0.5,
+        "max": 25
+      },
+      "lock": {
+        "default": 1,
+        "description": "Lock tongue up to the rail above: 1 = on (slide it on from a rail end), 0 = off",
+        "group": "Cleat",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "gap_above": {
+        "default": 21,
+        "description": "Measured gap from the top of a standard hook to the underside of the rail above",
+        "group": "Cleat",
+        "min": 5,
+        "step": 0.5,
+        "max": 60
+      },
+      "lock_clearance": {
+        "default": 0.5,
+        "description": "Room left under the rail above, so it still slides",
+        "group": "Cleat",
+        "min": 0.2,
+        "step": 0.1,
+        "max": 3
+      }
+    }
+  },
+  {
+    "name": "gridfinity_bin",
+    "title": "Gridfinity bin",
+    "description": "A standard gridfinity bin, solid with a snug pocket for each tool it holds, or an open bin when it holds nothing.",
+    "notes": "Frame: feet on z = 0, the pocket anchor over the origin. units_x = 0 and units_y = 0 (the default) size it to the smallest whole units that hold its tools' boxes with their clearance, min_wall to the stacking lip and room for each finger scoop, and centre it on them; the render says the size it picked, and 1 x 1 when it holds nothing yet. With units set, it is centred on the origin. Anchors: pocket (at the origin, the pocket floor: pocket_depth below the top surface or deeper for a taller tool; pin held tools there, traced tools keep their layout around it) and top (the top surface centre). fill = auto makes it solid with pockets when holds lists something and an open bin otherwise. Pockets open straight up from each tool's lowest point, so tools need no motion. Pockets closer than min_wall merge into one, since a thinner wall wouldn't print. Pockets are as deep as the tallest held tool (less proud) when that's deeper than pocket_depth, and the bin grows past height_units when it must, so no tool stands above the top surface unless proud allows it; the render says when it grew. Finger scoops point away from the other tools and stay min_wall clear of their pockets. Prints as modelled with no support: printability notes the short bridge between neighbouring feet, part of the standard gridfinity foot, which prints fine.",
+    "image": "gridfinity_bin.png",
+    "params": {
+      "units_x": {
+        "default": 0,
+        "description": "Width in 42 mm grid units; 0 makes it the smallest that fits the tools it holds",
+        "group": "Size",
+        "min": 0,
+        "step": 1,
+        "max": 10
+      },
+      "units_y": {
+        "default": 0,
+        "description": "Depth in 42 mm grid units; 0 makes it the smallest that fits the tools it holds",
+        "group": "Size",
+        "min": 0,
+        "step": 1,
+        "max": 10
+      },
+      "height_units": {
+        "default": 3,
+        "description": "Height in 7 mm units, from the bottom of the feet to the top of the wall; the bin grows taller when a held tool needs it",
+        "group": "Size",
+        "min": 2,
+        "step": 1,
+        "max": 20
+      },
+      "lip": {
+        "default": 1,
+        "description": "Stacking lip: 1 = on, 0 = off",
+        "group": "Bin",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "magnets": {
+        "default": 0,
+        "description": "Holes for 6 x 2 mm magnets under each cell: 1 = on, 0 = off",
+        "group": "Bin",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "fill": {
+        "default": "auto",
+        "description": "auto: solid with pockets when it holds something, else an open bin",
+        "group": "Bin",
+        "options": [
+          "auto",
+          "solid",
+          "open"
+        ]
+      },
+      "wall_t": {
+        "default": 1.2,
+        "description": "Wall thickness of an open bin",
+        "group": "Bin",
+        "min": 0.8,
+        "step": 0.1,
+        "max": 2.6
+      },
+      "pocket_depth": {
+        "default": 10,
+        "description": "How deep held tools sit below the top surface; deeper when a tool is taller (see proud)",
+        "group": "Pockets",
+        "min": 1,
+        "step": 0.5,
+        "max": 130
+      },
+      "proud": {
+        "default": 0,
+        "description": "How far a held tool may stand above the top surface; 0 keeps every tool inside the bin",
+        "group": "Pockets",
+        "min": 0,
+        "step": 1,
+        "max": 100
+      },
+      "min_wall": {
+        "default": 1.6,
+        "description": "Thinnest wall between two pockets: closer pockets merge into one",
+        "group": "Pockets",
+        "min": 0.8,
+        "step": 0.1,
+        "max": 5
+      },
+      "finger_scoops": {
+        "default": 1,
+        "description": "Finger scoop beside each pocket: 1 = on, 0 = off",
+        "group": "Pockets",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "scoop_w": {
+        "default": 20,
+        "description": "Finger scoop width",
+        "group": "Pockets",
+        "min": 8,
+        "step": 1,
+        "max": 40
+      }
+    }
+  },
+  {
+    "name": "shadow_board",
+    "title": "Shadow board",
+    "description": "A flat board with a snug pocket for each tool it holds, sized around them, optionally hung on your French cleat wall.",
+    "notes": "Frame: the board lies face up, back on z = 0, front at z = plate_t, +Y is its top edge. Anchor pocket: the pocket floor at the origin, so traced tools pinned there with their centroid transforms keep the mat layout. With auto_size = 1 the plate wraps the held tools' boxes plus margin (from clay_box; the manual width and height until they have rendered). Pockets open straight up from each tool's lowest point, so tools need no motion; pockets closer than min_wall merge into one, since a thinner wall wouldn't print (hung, space a tool that rests above another farther apart). A pocket's floor is clay_box(id)[0][2] - clay_clearance(id) (magnet holes go under it). A finger notch points across its tool toward the side with more room (or along it when across has none), away from the edge and other tools, never down on a hung board (the pocket's lower wall holds the tool), and stays min_wall clear of the other pockets. With cleat = 1 a 45\u00b0 hook and lock run along the back of the top edge and the anchor seat (the V at the wall) appears: pin it with `at` onto the french_cleat_rail's seat. Hung, the board stands vertical and a tool stays only while its pocket covers the middle of its thickness (check_fit can't tell), so every pocket is made at least `hold` of its tool's thickness deep and the plate thickens to match; a tool thicker than about 20 mm still wants magnets or a lip. An auto-sized board shorter than its hook grows downward. A hung board has no pose that is free of support for every layout: face down, every pocket floor is a ceiling; standing on its top edge (printability rotate [-90, 0, 0]), each pocket's lower wall is a ceiling as deep as the pocket, which bridges between the pocket's sides for a tool hung upright and needs support under a tool lying across. Try both with printability; face down has the stronger hook. The seat moves with the board's top edge; mated with `at`, the board stays on the rail as it grows.",
+    "image": "shadow_board.png",
+    "params": {
+      "auto_size": {
+        "default": 1,
+        "description": "Size the plate around the held tools: 1 = on, 0 = use width and height",
+        "group": "Plate",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "margin": {
+        "default": 15,
+        "description": "Border around the tools when auto-sizing",
+        "group": "Plate",
+        "min": 3,
+        "step": 1,
+        "max": 60
+      },
+      "width": {
+        "default": 200,
+        "description": "Plate width when not auto-sizing",
+        "group": "Plate",
+        "min": 40,
+        "step": 1,
+        "max": 500
+      },
+      "height": {
+        "default": 150,
+        "description": "Plate height when not auto-sizing",
+        "group": "Plate",
+        "min": 40,
+        "step": 1,
+        "max": 500
+      },
+      "plate_t": {
+        "default": 10,
+        "description": "Plate thickness (at least pocket depth + 1 mm; a hung board thickens to deepen its pockets)",
+        "group": "Plate",
+        "min": 3,
+        "step": 0.5,
+        "max": 30
+      },
+      "corner_r": {
+        "default": 8,
+        "description": "Corner radius",
+        "group": "Plate",
+        "min": 0,
+        "step": 0.5,
+        "max": 40
+      },
+      "pocket_depth": {
+        "default": 6,
+        "description": "How deep the tools sit in the plate",
+        "group": "Pockets",
+        "min": 0.5,
+        "step": 0.5,
+        "max": 28
+      },
+      "hold": {
+        "default": 0.6,
+        "description": "Hung on the wall (cleat = 1): each pocket covers at least this share of its tool's thickness, so the tool can't tip out",
+        "group": "Pockets",
+        "min": 0.5,
+        "step": 0.05,
+        "max": 1
+      },
+      "min_wall": {
+        "default": 1.6,
+        "description": "Thinnest wall between two pockets: closer pockets merge into one",
+        "group": "Pockets",
+        "min": 0.8,
+        "step": 0.1,
+        "max": 5
+      },
+      "finger_notches": {
+        "default": 1,
+        "description": "Finger notch beside each pocket: 1 = on, 0 = off",
+        "group": "Pockets",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "notch_w": {
+        "default": 20,
+        "description": "Finger notch width",
+        "group": "Pockets",
+        "min": 8,
+        "step": 1,
+        "max": 40
+      },
+      "cleat": {
+        "default": 0,
+        "description": "Hook along the back of the top edge for the French cleat wall: 1 = on, 0 = off",
+        "group": "Cleat hook",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "wood_t": {
+        "default": 19.05,
+        "description": "Thickness of the wood the rails are ripped from (3/4 in)",
+        "group": "Cleat hook",
+        "min": 12,
+        "step": 0.05,
+        "max": 30
+      },
+      "cleat_clearance": {
+        "default": 0.45,
+        "description": "Extra pocket depth beyond the wood, so the 45\u00b0 faces fully mate",
+        "group": "Cleat hook",
+        "min": 0,
+        "step": 0.05,
+        "max": 2
+      },
+      "hook_lip": {
+        "default": 12,
+        "description": "Solid band above the 45\u00b0 wedge",
+        "group": "Cleat hook",
+        "min": 6,
+        "step": 0.5,
+        "max": 25
+      },
+      "lock": {
+        "default": 1,
+        "description": "Carry the board up to just under the rail above so it can't lift off: 1 = on, 0 = off",
+        "group": "Cleat hook",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "gap_above": {
+        "default": 21,
+        "description": "Measured gap from the top of a standard hook to the underside of the rail above",
+        "group": "Cleat hook",
+        "min": 5,
+        "step": 0.5,
+        "max": 60
+      },
+      "lock_clearance": {
+        "default": 0.5,
+        "description": "Room left under the rail above, so it still slides",
+        "group": "Cleat hook",
+        "min": 0.2,
+        "step": 0.1,
+        "max": 3
+      }
+    }
+  },
+  {
+    "name": "drawer_insert",
+    "title": "Drawer insert",
+    "description": "A tray for a drawer with a snug pocket for each tool it holds, low walls, and each tool's name on the floor.",
+    "notes": "Frame: centred on the origin, bottom on z = 0, the floor (where pockets start) at z = base_t. Anchor pocket: the pocket floor at the origin, so traced tools pinned there with their centroid transforms keep the mat layout. inner_w and inner_d are the inside of the walls; the outside is 2 x wall_t more. Pockets open straight up from each tool's lowest point, so tools need no motion. Pockets closer than min_wall merge into one, since a thinner wall wouldn't print. A finger notch points across its tool toward the side with more room (or along it when across has none), away from walls and other tools, and stays min_wall clear of the other pockets. Labels are the held ids with underscores as spaces, raised on the other side of each pocket from its notch (below it when the notch points along X), and on the side with room when only one side has it. Letter strokes thinner than min_wall are thickened. Prints as modelled with no support.",
+    "image": "drawer_insert.png",
+    "params": {
+      "inner_w": {
+        "default": 200,
+        "description": "Inside width, between the walls",
+        "group": "Tray",
+        "min": 30,
+        "step": 1,
+        "max": 500
+      },
+      "inner_d": {
+        "default": 120,
+        "description": "Inside depth, between the walls",
+        "group": "Tray",
+        "min": 30,
+        "step": 1,
+        "max": 500
+      },
+      "wall_t": {
+        "default": 2,
+        "description": "Wall thickness",
+        "group": "Tray",
+        "min": 0.8,
+        "step": 0.2,
+        "max": 6
+      },
+      "wall_h": {
+        "default": 12,
+        "description": "Wall height above the floor",
+        "group": "Tray",
+        "min": 0,
+        "step": 0.5,
+        "max": 80
+      },
+      "corner_r": {
+        "default": 6,
+        "description": "Outside corner radius",
+        "group": "Tray",
+        "min": 0,
+        "step": 0.5,
+        "max": 40
+      },
+      "base_t": {
+        "default": 8,
+        "description": "Floor thickness, where the pockets are cut",
+        "group": "Pockets",
+        "min": 1.5,
+        "step": 0.5,
+        "max": 40
+      },
+      "pocket_depth": {
+        "default": 5,
+        "description": "How deep held tools sit below the floor",
+        "group": "Pockets",
+        "min": 0.5,
+        "step": 0.5,
+        "max": 38
+      },
+      "min_wall": {
+        "default": 1.6,
+        "description": "Thinnest wall between two pockets, and the thinnest letter stroke: closer pockets merge into one",
+        "group": "Pockets",
+        "min": 0.8,
+        "step": 0.1,
+        "max": 5
+      },
+      "finger_notches": {
+        "default": 1,
+        "description": "Finger notch beside each pocket: 1 = on, 0 = off",
+        "group": "Pockets",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "notch_w": {
+        "default": 20,
+        "description": "Finger notch width",
+        "group": "Pockets",
+        "min": 8,
+        "step": 1,
+        "max": 40
+      },
+      "labels": {
+        "default": 1,
+        "description": "Each held tool's name raised on the floor beside its pocket, away from its finger notch: 1 = on, 0 = off",
+        "group": "Labels",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "label_size": {
+        "default": 10,
+        "description": "Letter height; strokes thinner than min_wall are thickened, so small letters run bold",
+        "group": "Labels",
+        "min": 4,
+        "step": 0.5,
+        "max": 20
+      },
+      "label_h": {
+        "default": 0.6,
+        "description": "How far the letters stand up",
+        "group": "Labels",
+        "min": 0.2,
+        "step": 0.1,
+        "max": 2
+      }
+    }
+  },
+  {
+    "name": "hook",
+    "title": "Cleat hook",
+    "description": "A hook for your French cleat wall that holds cords, clamps and anything you hang.",
+    "notes": "Frame: the wall is y = 0, the room is -Y, the bottom of the back plate and arm is on z = 0. Anchors: seat (the bottom of the cleat's V at the wall; pin it with `at` onto the french_cleat_rail's seat) and pocket (the middle of the saddle on the arm, where hung things rest). The back is the same hook and lock as the cleat holder, with the bracket's 12 mm front wall (hook_beam); with lock = 1 it slides on from a rail end. Print it on its side (printability rotate [0, -90, 0]): no support at all. Standing, as modelled, the hook's tip starts in mid-air and needs one small support. Mated with `at`, it stays on the rail when plate_drop moves the seat within this frame.",
+    "hold_motion": "lift",
+    "image": "hook.png",
+    "params": {
+      "reach": {
+        "default": 40,
+        "description": "How far the arm reaches out from the back plate, inside the tip",
+        "group": "Hook",
+        "min": 10,
+        "step": 1,
+        "max": 150
+      },
+      "hook_depth": {
+        "default": 15,
+        "description": "How far the tip rises above the arm: the depth of the cradle",
+        "group": "Hook",
+        "min": 3,
+        "step": 1,
+        "max": 80
+      },
+      "hook_w": {
+        "default": 25,
+        "description": "Width along the rail",
+        "group": "Hook",
+        "min": 8,
+        "step": 1,
+        "max": 120
+      },
+      "arm_t": {
+        "default": 8,
+        "description": "Thickness of the arm and the tip",
+        "group": "Hook",
+        "min": 4,
+        "step": 0.5,
+        "max": 20
+      },
+      "plate_drop": {
+        "default": 50,
+        "description": "How far the back plate reaches below the cleat's V (longer holds steadier)",
+        "group": "Back plate",
+        "min": 10,
+        "step": 1,
+        "max": 200
+      },
+      "plate_t": {
+        "default": 12,
+        "description": "Back plate thickness, the wall in front of the wood: 12 like your bracket's hook_beam",
+        "group": "Back plate",
+        "min": 3,
+        "step": 0.5,
+        "max": 20
+      },
+      "wood_t": {
+        "default": 19.05,
+        "description": "Thickness of the wood the rails are ripped from (3/4 in)",
+        "group": "Cleat",
+        "min": 12,
+        "step": 0.05,
+        "max": 30
+      },
+      "cleat_clearance": {
+        "default": 0.45,
+        "description": "Extra pocket depth beyond the wood, so the 45\u00b0 faces fully mate",
+        "group": "Cleat",
+        "min": 0,
+        "step": 0.05,
+        "max": 2
+      },
+      "hook_lip": {
+        "default": 12,
+        "description": "Solid band above the 45\u00b0 wedge",
+        "group": "Cleat",
+        "min": 6,
+        "step": 0.5,
+        "max": 25
+      },
+      "lock": {
+        "default": 1,
+        "description": "Lock tongue up to the rail above: 1 = on (slide it on from a rail end), 0 = off",
+        "group": "Cleat",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "gap_above": {
+        "default": 21,
+        "description": "Measured gap from the top of a standard hook to the underside of the rail above",
+        "group": "Cleat",
+        "min": 5,
+        "step": 0.5,
+        "max": 60
+      },
+      "lock_clearance": {
+        "default": 0.5,
+        "description": "Room left under the rail above, so it still slides",
+        "group": "Cleat",
+        "min": 0.2,
+        "step": 0.1,
+        "max": 3
+      }
+    }
+  },
+  {
+    "name": "laser_box",
+    "title": "Laser-cut box",
+    "description": "A finger-jointed box cut from flat sheet: a bottom, four walls and an optional lift-off lid, each a laser part, assembled in the view.",
+    "notes": "One laser part per panel, all from this file: <id>_bottom (the root, at the origin) and <id>_front, _back, _left, _right (and _lid with lid = 1), each made with defines {\"panel\": name} and pinned to the bottom's anchor of that name, so the walls follow every slider. Outer size width x depth x height, true size: Clay offsets the cuts for the kerf, and the fingers interlock exactly, so with a measured sheet (laser_materials) they press together; glue them. The walls glue to the bottom; the lid rests on the walls' top fingers and lifts off (check_assembly asks whether to glue it). A panel's own frame is the sheet lying flat with its outside face up, which is the face the laser engraves: lid_text goes on the lid, front_text on the front. lid is decided when the box is made: to add a lid later, add an object <id>_lid with source this file and defines {\"panel\": \"lid\"}, laser like the others, pinned to <id>_bottom at anchor lid, and set lid = 1. Frame: the box sits on z = 0, centred in X and Y, the front at -Y.",
+    "laser": "basswood_3",
+    "panels": [
+      {
+        "panel": "bottom"
+      },
+      {
+        "panel": "front",
+        "anchor": "front",
+        "joint": "glue",
+        "to": "bottom"
+      },
+      {
+        "panel": "back",
+        "anchor": "back",
+        "joint": "glue",
+        "to": "bottom"
+      },
+      {
+        "panel": "left",
+        "anchor": "left",
+        "joint": "glue",
+        "to": "bottom"
+      },
+      {
+        "panel": "right",
+        "anchor": "right",
+        "joint": "glue",
+        "to": "bottom"
+      },
+      {
+        "panel": "lid",
+        "anchor": "lid",
+        "joint": "rests",
+        "to": "front",
+        "if": "lid"
+      }
+    ],
+    "image": "laser_box.png",
+    "params": {
+      "width": {
+        "default": 120,
+        "description": "Outside width, along X",
+        "group": "Size",
+        "min": 30,
+        "step": 1,
+        "max": 600
+      },
+      "depth": {
+        "default": 80,
+        "description": "Outside depth, along Y",
+        "group": "Size",
+        "min": 30,
+        "step": 1,
+        "max": 400
+      },
+      "height": {
+        "default": 60,
+        "description": "Outside height",
+        "group": "Size",
+        "min": 20,
+        "step": 1,
+        "max": 400
+      },
+      "finger": {
+        "default": 10,
+        "description": "Finger width the edges aim for (each edge gets an odd number of them)",
+        "group": "Joints",
+        "min": 4,
+        "step": 0.5,
+        "max": 40
+      },
+      "lid": {
+        "default": 1,
+        "description": "A lid that lifts off the walls' top fingers (1), or an open top (0)",
+        "group": "Joints",
+        "min": 0,
+        "step": 1,
+        "max": 1
+      },
+      "lid_text": {
+        "default": "",
+        "description": "Text engraved on the lid, centred",
+        "group": "Engraving"
+      },
+      "front_text": {
+        "default": "",
+        "description": "Text engraved on the front, centred",
+        "group": "Engraving"
+      },
+      "text_size": {
+        "default": 14,
+        "description": "Height of the engraved text",
+        "group": "Engraving",
+        "min": 4,
+        "step": 1,
+        "max": 60
+      }
+    }
+  },
+  {
+    "name": "laser_kerf_coupon",
+    "title": "Laser kerf and fit coupon",
+    "description": "A 100 mm strip with seven labelled test slots and a tab: measure it and try the slots to tune laser-cut joints.",
+    "notes": "A laser test cut from the sheet the design uses (laser test: true, cut first). Ask the user to measure the sheet with calipers first and record it (laser_materials thickness), so the slots are cut around the real thickness. Then they measure the strip's length with calipers (laser_materials length: the kerf comes from it) and push the tab into each slot: the narrowest slot it goes into with a firm push is press, the first it slides into by hand is slip, the first loose one is free. Each slot is engraved with the mm it adds to the thickness; record those offsets (laser_materials press, slip, free). Frame: the strip lies along X from x = 0 to 100, its slots open upward; the tab lies below it.",
+    "laser": "basswood_3",
+    "image": "laser_kerf_coupon.png",
+    "params": {
+      "slot_depth": {
+        "default": 10,
+        "description": "How deep each test slot reaches into the strip",
+        "group": "Coupon",
+        "min": 6,
+        "step": 1,
+        "max": 16
+      },
+      "label_size": {
+        "default": 3,
+        "description": "Height of the slot labels",
+        "group": "Coupon",
+        "min": 2.5,
+        "step": 0.5,
+        "max": 5
+      }
+    }
+  }
+]

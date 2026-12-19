@@ -1,0 +1,26 @@
+{
+ "hex": {
+  "aspect": 1.7320508075688772,
+  "category": "geometric",
+  "depth": 0.6,
+  "detail": 24,
+  "file": "hex.png",
+  "noun": "hex texture",
+  "order": 8,
+  "tile_mm": 6,
+  "title": "Hexagons",
+  "unit": "cell"
+ },
+ "knurl": {
+  "aspect": 1.0,
+  "category": "grip",
+  "depth": 0.6,
+  "detail": 10,
+  "file": "knurl.png",
+  "noun": "knurl",
+  "order": 0,
+  "tile_mm": 3,
+  "title": "Diamond knurl",
+  "unit": "pitch"
+ }
+}

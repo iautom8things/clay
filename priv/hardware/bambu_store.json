@@ -1,0 +1,1122 @@
+{
+ "source": "us.store.bambulab.com product pages (JSON-LD), US prices in USD",
+ "checked": "2026-10-03",
+ "codes": {
+  "AA005": {
+   "title": "M2.5x10 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs",
+   "variant": "42102636773512",
+   "pack": 20,
+   "price_usd": 2.19,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA007": {
+   "title": "M2x10 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs",
+   "variant": "42102775709832",
+   "pack": 20,
+   "price_usd": 1.64,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA009": {
+   "title": "M2x6 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs",
+   "variant": "42102775644296",
+   "pack": 20,
+   "price_usd": 1.09,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA011": {
+   "title": "M2x8 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs",
+   "variant": "42102775677064",
+   "pack": 20,
+   "price_usd": 1.09,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA013": {
+   "title": "M2.5x6 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs",
+   "variant": "42102774661256",
+   "pack": 20,
+   "price_usd": 1.64,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA015": {
+   "title": "M2x12 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs",
+   "variant": "42102775742600",
+   "pack": 20,
+   "price_usd": 1.64,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AA022": {
+   "title": "M2x6 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511397512",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA023": {
+   "title": "M2x8 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511430280",
+   "pack": 20,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA024": {
+   "title": "M2x12 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511495816",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA025": {
+   "title": "M2x16 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511561352",
+   "pack": 20,
+   "price_usd": 1.07,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA026": {
+   "title": "M2x20 SHCS Machine Screw (10PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511626888",
+   "pack": 10,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA029": {
+   "title": "M2.5x6 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341509890184",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA030": {
+   "title": "M2.5x8 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341509922952",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA031": {
+   "title": "M2.5x12 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341509988488",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA032": {
+   "title": "M2.5x16 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341510054024",
+   "pack": 20,
+   "price_usd": 1.16,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA033": {
+   "title": "M2.5x20 SHCS Machine Screw (10PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341510119560",
+   "pack": 10,
+   "price_usd": 1.14,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA034": {
+   "title": "M2.5x25 SHCS Machine Screw (10PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341510152328",
+   "pack": 10,
+   "price_usd": 1.14,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA036": {
+   "title": "M3x6 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746574984",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA037": {
+   "title": "M3x8 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746607752",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA038": {
+   "title": "M3x12 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746673288",
+   "pack": 20,
+   "price_usd": 1.18,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA039": {
+   "title": "M3x16 SHCS Machine Screw (10PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746738824",
+   "pack": 10,
+   "price_usd": 1.14,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA040": {
+   "title": "M3x20 SHCS Machine Screw (10PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746804360",
+   "pack": 10,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA041": {
+   "title": "M3x25 SHCS Machine Screw (5PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746837128",
+   "pack": 5,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA042": {
+   "title": "M3x30 SHCS Machine Screw (5PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746869896",
+   "pack": 5,
+   "price_usd": 1.08,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA043": {
+   "title": "M2x6 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200642696",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA044": {
+   "title": "M2x8 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200675464",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA045": {
+   "title": "M2x12 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200806536",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA046": {
+   "title": "M2x16 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200904840",
+   "pack": 20,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA047": {
+   "title": "M2x20 BHCS Machine Screw (10PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328201003144",
+   "pack": 10,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA051": {
+   "title": "M2.5x8 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643738760",
+   "pack": 20,
+   "price_usd": 1.04,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA052": {
+   "title": "M2.5x12 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643804296",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA053": {
+   "title": "M2.5x16 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643869832",
+   "pack": 20,
+   "price_usd": 1.07,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA054": {
+   "title": "M2.5x20 BHCS Machine Screw (10PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643935368",
+   "pack": 10,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA055": {
+   "title": "M2.5x25 BHCS Machine Screw (10PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643968136",
+   "pack": 10,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA057": {
+   "title": "M3x6 BHCS Machine Screw (20PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644754568",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA058": {
+   "title": "M3x8 BHCS Machine Screw (20PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644787336",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA059": {
+   "title": "M3x12 BHCS Machine Screw (20PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644852872",
+   "pack": 20,
+   "price_usd": 1.09,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA060": {
+   "title": "M3x16 BHCS Machine Screw (10PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644918408",
+   "pack": 10,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA061": {
+   "title": "M3x20 BHCS Machine Screw (10PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644983944",
+   "pack": 10,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA062": {
+   "title": "M3x25 BHCS Machine Screw (5PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338645016712",
+   "pack": 5,
+   "price_usd": 1.01,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA063": {
+   "title": "M3x30 BHCS Machine Screw (5PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338645049480",
+   "pack": 5,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA064": {
+   "title": "M4x6 BHCS Machine Screw (10PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836730504",
+   "pack": 10,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA065": {
+   "title": "M4x8 BHCS Machine Screw (10PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836763272",
+   "pack": 10,
+   "price_usd": 1.08,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA066": {
+   "title": "M4x12 BHCS Machine Screw (10PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836828808",
+   "pack": 10,
+   "price_usd": 1.1,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA067": {
+   "title": "M4x16 BHCS Machine Screw (5PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836894344",
+   "pack": 5,
+   "price_usd": 1.07,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA068": {
+   "title": "M4x20 BHCS Machine Screw (5PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836959880",
+   "pack": 5,
+   "price_usd": 1.07,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA069": {
+   "title": "M4x25 BHCS Machine Screw (5PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836992648",
+   "pack": 5,
+   "price_usd": 1.08,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA070": {
+   "title": "M4x30 BHCS Machine Screw (5PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349837025416",
+   "pack": 5,
+   "price_usd": 1.09,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA074": {
+   "title": "M2x16 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376308129928",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA075": {
+   "title": "M2x20 FHCS Machine Screw (10PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376308195464",
+   "pack": 10,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA078": {
+   "title": "M2.5x6 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309211272",
+   "pack": 20,
+   "price_usd": 1.04,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA079": {
+   "title": "M2.5x8 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309244040",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA080": {
+   "title": "M2.5x12 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309309576",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA081": {
+   "title": "M2.5x16 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309375112",
+   "pack": 20,
+   "price_usd": 1.14,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA082": {
+   "title": "M2.5x20 FHCS Machine Screw (10PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309440648",
+   "pack": 10,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA083": {
+   "title": "M2.5x25 FHCS Machine Screw (10PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309473416",
+   "pack": 10,
+   "price_usd": 1.04,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA085": {
+   "title": "M3x6 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310063240",
+   "pack": 20,
+   "price_usd": 1.17,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA086": {
+   "title": "M3x8 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310096008",
+   "pack": 20,
+   "price_usd": 1.18,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA087": {
+   "title": "M3x12 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310194312",
+   "pack": 20,
+   "price_usd": 1.19,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA088": {
+   "title": "M3x16 FHCS Machine Screw (10PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310259848",
+   "pack": 10,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA089": {
+   "title": "M3x20 FHCS Machine Screw (10PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310325384",
+   "pack": 10,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA090": {
+   "title": "M3x25 FHCS Machine Screw (5PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310358152",
+   "pack": 5,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA091": {
+   "title": "M3x30 FHCS Machine Screw (5PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310390920",
+   "pack": 5,
+   "price_usd": 1.07,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA149": {
+   "title": "M2x4 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511331976",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA150": {
+   "title": "M2x5 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511364744",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA151": {
+   "title": "M2x10 SHCS Machine Screw (20PCS)",
+   "handle": "m2-socket-head-cap-machine-screws-shcs",
+   "variant": "42341511463048",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA154": {
+   "title": "M2.5x5 SHCS Machine Screw (20PCS)",
+   "handle": "m2-5-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42341509857416",
+   "pack": 20,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA158": {
+   "title": "M3x5 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746542216",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA159": {
+   "title": "M3x10 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746640520",
+   "pack": 20,
+   "price_usd": 1.17,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA160": {
+   "title": "M3x14 SHCS Machine Screw (20PCS)",
+   "handle": "m3-socket-head-cap-machine-screws-shcs-1",
+   "variant": "42334746706056",
+   "pack": 20,
+   "price_usd": 1.18,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA162": {
+   "title": "M2x4 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200478856",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA163": {
+   "title": "M2x5 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200577160",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA164": {
+   "title": "M2x10 BHCS Machine Screw (20PCS)",
+   "handle": "m2-button-head-cap-machine-screws-bhcs",
+   "variant": "42328200741000",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA167": {
+   "title": "M2.5x5 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643673224",
+   "pack": 20,
+   "price_usd": 1.03,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA168": {
+   "title": "M2.5x10 BHCS Machine Screw (20PCS)",
+   "handle": "m2-5-button-head-cap-machine-screws-bhcs-1",
+   "variant": "42338643771528",
+   "pack": 20,
+   "price_usd": 1.05,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA171": {
+   "title": "M3x5 BHCS Machine Screw (20PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644721800",
+   "pack": 20,
+   "price_usd": 1.06,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA172": {
+   "title": "M3x10 BHCS Machine Screw (20PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644820104",
+   "pack": 20,
+   "price_usd": 1.08,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA173": {
+   "title": "M3x14 BHCS Machine Screw (10PCS)",
+   "handle": "m3-button-head-cap-machine-screws-bhcs",
+   "variant": "42338644885640",
+   "pack": 10,
+   "price_usd": 1.04,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA175": {
+   "title": "M4x10 BHCS Machine Screw (10PCS)",
+   "handle": "m4-button-head-cap-machine-screws-bhcs",
+   "variant": "42349836796040",
+   "pack": 10,
+   "price_usd": 1.09,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA178": {
+   "title": "M2x4 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376307900552",
+   "pack": 20,
+   "price_usd": 1.01,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA179": {
+   "title": "M2x5 FHCS Machine Screw (20PCS)",
+   "handle": "m2-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376307933320",
+   "pack": 20,
+   "price_usd": 1.01,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA183": {
+   "title": "M2.5x5 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309178504",
+   "pack": 20,
+   "price_usd": 1.02,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA184": {
+   "title": "M2.5x10 FHCS Machine Screw (20PCS)",
+   "handle": "m2-5-flat-head-cap-machine-screws-fhcs-1",
+   "variant": "42376309276808",
+   "pack": 20,
+   "price_usd": 1.04,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA187": {
+   "title": "M3x5 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310030472",
+   "pack": 20,
+   "price_usd": 1.16,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA188": {
+   "title": "M3x10 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310128776",
+   "pack": 20,
+   "price_usd": 1.18,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA189": {
+   "title": "M3x14 FHCS Machine Screw (20PCS)",
+   "handle": "m3-flat-head-cap-machine-screws-fhcs",
+   "variant": "42376310227080",
+   "pack": 20,
+   "price_usd": 1.19,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AA225": {
+   "title": "M6x35 SHCS Machine Screw (5PCS)",
+   "handle": "m6-carbon-steel-socket-head-cap-machine-screws-shcs",
+   "variant": "43170184691848",
+   "pack": 5,
+   "price_usd": 1.99,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AB001": {
+   "title": "M2.5 Stainless Steel Hex Nut (20PCS)",
+   "handle": "m2-5-stainless-steel-hex-nut",
+   "variant": "42102811590792",
+   "pack": 20,
+   "price_usd": 1.64,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AB003": {
+   "title": "M2 Carbon Steel Hex Nut (20PCS)",
+   "handle": "hex-nut",
+   "variant": "42410683957384",
+   "pack": 20,
+   "price_usd": 1.08,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AB005": {
+   "title": "M3 Carbon Steel Hex Nut (20PCS)",
+   "handle": "hex-nut",
+   "variant": "42410684022920",
+   "pack": 20,
+   "price_usd": 1.1,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AB009": {
+   "title": "M2x3.5x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+   "handle": "round-threaded-brass-heat-insert-nut",
+   "variant": "42410687430792",
+   "pack": 20,
+   "price_usd": 1.49,
+   "in_stock": true,
+   "material": "brass"
+  },
+  "AB011": {
+   "title": "M2.5x4x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+   "handle": "round-threaded-brass-heat-insert-nut",
+   "variant": "42410687496328",
+   "pack": 20,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "brass"
+  },
+  "AB012": {
+   "title": "M3x5x4 Round Threaded Brass Heat-Insert Nut (20PCS)",
+   "handle": "round-threaded-brass-heat-insert-nut",
+   "variant": "42410687529096",
+   "pack": 20,
+   "price_usd": 1.56,
+   "in_stock": true,
+   "material": "brass"
+  },
+  "AB016": {
+   "title": "M4x6x6 Round Threaded Brass Heat-Insert Nut (20PCS)",
+   "handle": "round-threaded-brass-heat-insert-nut",
+   "variant": "42410687561864",
+   "pack": 20,
+   "price_usd": 1.58,
+   "in_stock": true,
+   "material": "brass"
+  },
+  "AB028": {
+   "title": "M4 Carbon Steel Hex Nut (10PCS)",
+   "handle": "hex-nut",
+   "variant": "571552032283873282",
+   "pack": 10,
+   "price_usd": 1.36,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AC001": {
+   "title": "M2.5x5x0.5 Stainless Steel Flat Washer (100PCS)",
+   "handle": "m2-5-stainless-steel-flat-washer",
+   "variant": "42102888923272",
+   "pack": 100,
+   "price_usd": 2.74,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "AC002": {
+   "title": "M2x5x0.5 Carbon Steel Flat Washer (100PCS)",
+   "handle": "m2-m3-carbon-steel-flat-washer",
+   "variant": "42379106648200",
+   "pack": 100,
+   "price_usd": 1.61,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AC004": {
+   "title": "M3x6x0.5 Carbon Steel Flat Washer (100PCS)",
+   "handle": "m2-m3-carbon-steel-flat-washer",
+   "variant": "42379106713736",
+   "pack": 100,
+   "price_usd": 1.65,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "AC005": {
+   "title": "M6x12x1.6 Carbon Steel Flat Washer (10PCS)",
+   "handle": "m2-m3-carbon-steel-flat-washer",
+   "variant": "43158242459784",
+   "pack": 10,
+   "price_usd": 1.31,
+   "in_stock": true,
+   "material": "carbon steel"
+  },
+  "CA004": {
+   "title": "D6x2 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42424856379528",
+   "pack": 20,
+   "price_usd": 2.29,
+   "in_stock": true,
+   "material": "N35 neodymium"
+  },
+  "CA007": {
+   "title": "D6x3 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42424856412296",
+   "pack": 20,
+   "price_usd": 2.57,
+   "in_stock": true,
+   "material": "N35 neodymium"
+  },
+  "CA008": {
+   "title": "D8x3 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42424856510600",
+   "pack": 20,
+   "price_usd": 2.92,
+   "in_stock": true,
+   "material": "N35 neodymium"
+  },
+  "CA009": {
+   "title": "D10x3 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42424856543368",
+   "pack": 20,
+   "price_usd": 3.84,
+   "in_stock": false,
+   "material": "N35 neodymium"
+  },
+  "CA010": {
+   "title": "D12x3 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42424856576136",
+   "pack": 20,
+   "price_usd": 3.99,
+   "in_stock": true,
+   "material": "N35 neodymium"
+  },
+  "CA016": {
+   "title": "D10x2 mm Round Magnet (20PCS)",
+   "handle": "round-magnet",
+   "variant": "42844510027912",
+   "pack": 20,
+   "price_usd": 3.29,
+   "in_stock": false,
+   "material": "N35 neodymium"
+  },
+  "DA017": {
+   "title": "3x8 mm Stainless Steel Dowel Pins (20PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435747976",
+   "pack": 20,
+   "price_usd": 1.43,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA018": {
+   "title": "3x12 mm Stainless Steel Dowel Pins (20PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435813512",
+   "pack": 20,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA019": {
+   "title": "3x16 mm Stainless Steel Dowel Pins (20PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435846280",
+   "pack": 20,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA020": {
+   "title": "3x20 mm Stainless Steel Dowel Pins (20PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435879048",
+   "pack": 20,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA021": {
+   "title": "3x25 mm Stainless Steel Dowel Pins (10PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435911816",
+   "pack": 10,
+   "price_usd": 1.43,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA022": {
+   "title": "3x30 mm Stainless Steel Dowel Pins (10PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435944584",
+   "pack": 10,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA024": {
+   "title": "3x40 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394436010120",
+   "pack": 5,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA028": {
+   "title": "5x10 mm Stainless Steel Dowel Pins (10PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439024776",
+   "pack": 10,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA029": {
+   "title": "5x12 mm Stainless Steel Dowel Pins (10PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439057544",
+   "pack": 10,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA030": {
+   "title": "5x16 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439090312",
+   "pack": 5,
+   "price_usd": 1.43,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA031": {
+   "title": "5x20 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439123080",
+   "pack": 5,
+   "price_usd": 1.43,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA032": {
+   "title": "5x25 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439155848",
+   "pack": 5,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA033": {
+   "title": "5x30 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439188616",
+   "pack": 5,
+   "price_usd": 1.54,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA035": {
+   "title": "5x40 mm Stainless Steel Dowel Pins (5PCS)",
+   "handle": "d5-stainless-steel-dowel-pin",
+   "variant": "42394439254152",
+   "pack": 5,
+   "price_usd": 1.65,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "DA038": {
+   "title": "3x10 mm Stainless Steel Dowel Pins (20PCS)",
+   "handle": "d3-stainless-steel-dowel-pin",
+   "variant": "42394435780744",
+   "pack": 20,
+   "price_usd": 1.43,
+   "in_stock": true,
+   "material": "stainless steel"
+  },
+  "EA008": {
+   "title": "623ZZ (6PCS)",
+   "handle": "micro-steel-deep-groove-ball-bearings",
+   "variant": "42504744403080",
+   "pack": 6,
+   "price_usd": 2.73,
+   "in_stock": true,
+   "material": "steel, ZZ metal shields"
+  },
+  "EA016": {
+   "title": "625ZZ (4PCS)",
+   "handle": "micro-steel-deep-groove-ball-bearings",
+   "variant": "42504744665224",
+   "pack": 4,
+   "price_usd": 2.37,
+   "in_stock": true,
+   "material": "steel, ZZ metal shields"
+  },
+  "EA026": {
+   "title": "688ZZ (4PCS)",
+   "handle": "micro-steel-deep-groove-ball-bearings",
+   "variant": "42504744992904",
+   "pack": 4,
+   "price_usd": 2.19,
+   "in_stock": true,
+   "material": "steel, ZZ metal shields"
+  },
+  "EA027": {
+   "title": "608ZZ (2PCS)",
+   "handle": "micro-steel-deep-groove-ball-bearings",
+   "variant": "42504745025672",
+   "pack": 2,
+   "price_usd": 1.8,
+   "in_stock": true,
+   "material": "steel, ZZ metal shields"
+  }
+ }
+}

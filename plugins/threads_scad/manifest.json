@@ -1,0 +1,46 @@
+{
+  "id": "threads_scad",
+  "version": "2.1.0",
+  "api_version": 1,
+  "title": "threads-scad",
+  "summary": "threads-scad for your .scad: simple metric bolts, nuts, threaded holes and rod ends with a tolerance you set, public domain.",
+  "kind": "library",
+  "category": "library",
+  "keywords": [
+    "thread",
+    "metric bolt",
+    "nut",
+    "threaded hole",
+    "screw hole",
+    "rod end",
+    "auger",
+    "tolerance",
+    "threads-scad",
+    "simple threads"
+  ],
+  "license": "CC0-1.0",
+  "vendored": [
+    {
+      "name": "threads-scad",
+      "version": "2.1 (4ae9aeb3b136f9858200f77a304b909a000ce3b4), its Demo() call commented out",
+      "license": "CC0-1.0",
+      "url": "https://github.com/rcolyer/threads-scad",
+      "path": "lib/threads_scad"
+    }
+  ],
+  "library": {
+    "paths": [
+      "lib"
+    ],
+    "includes": [
+      "threads_scad/threads.scad"
+    ]
+  },
+  "examples": [
+    {
+      "say": "an M8 x 25 hex bolt and a block with a hole it screws into",
+      "scad": "include <threads_scad/threads.scad>\n// threads-scad: an M8 x 25 hex bolt and an 18 mm block with a matching hole.\nMetricBolt(8, 25, tolerance = 0.4);\ntranslate([20, -9, 0]) ScrewHole(8, 12, position = [9, 9, 0], tolerance = 0.4) cube([18, 18, 12]);"
+    }
+  ],
+  "guide": "guide.md"
+}

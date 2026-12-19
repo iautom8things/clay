@@ -1,0 +1,17 @@
+{
+  "id": "crash",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Crash",
+  "summary": "Fails in a chosen way, a test fixture for errors, crashes and rejected outputs.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["crash", "fail", "error"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "system", "entry": "main.py", "timeout_s": 30},
+  "inputs": [{"name": "object", "type": "object", "required": true, "description": "Any object."}],
+  "params": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["crash", "user", "open", "far", "exit"], "default": "crash", "description": "How to fail."}}, "required": []},
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "A broken mesh."}],
+  "examples": [{"say": "crash", "inputs": {"object": "a"}, "params": {}}, {"say": "fail as the user's fault", "inputs": {"object": "a"}, "params": {"mode": "user"}}],
+  "guide": "guide.md"
+}

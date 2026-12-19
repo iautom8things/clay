@@ -1,0 +1,32 @@
+{
+  "id": "fit_bed",
+  "version": "1.1.0",
+  "api_version": 1,
+  "title": "Scale to fit",
+  "summary": "Shrinks a model evenly until it fits a printer's bed and height, for decor, figures and scans; functional parts get split instead.",
+  "kind": "transform",
+  "category": "fit",
+  "keywords": ["scale", "shrink", "smaller", "fit the bed", "too big", "a1 mini", "x1c", "resize", "scale down", "fit printer", "miniature"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 120},
+  "limits": {"max_triangles": 3000000, "max_growth_mm": 0.01},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The model to shrink: decor, a figure or a scan."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "printer": {"type": "string", "x-clay": "printer", "default": "x1c",
+                  "description": "The printer whose usable bed and height it must fit."},
+      "margin": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 30, "default": 2,
+                 "description": "Room left on every side, on top of the printer's usable area."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The model, scaled down evenly, centred where it was, on the same floor."}],
+  "examples": [
+    {"say": "shrink the trophy so it fits the A1 mini", "inputs": {"object": "trophy"}, "params": {"printer": "a1mini"}},
+    {"say": "scale the scan down to fit the X1C", "inputs": {"object": "scan"}, "params": {"printer": "x1c"}}
+  ],
+  "guide": "guide.md"
+}

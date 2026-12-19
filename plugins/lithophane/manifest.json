@@ -1,0 +1,60 @@
+{
+  "id": "lithophane",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Lithophane",
+  "summary": "Turns a photo into a lithophane that shows the picture when lit from behind: a flat panel, a curved one or a round lamp shade.",
+  "kind": "generate",
+  "category": "surface",
+  "keywords": ["lithophane", "litho", "photo", "picture", "backlit", "lamp", "lamp shade", "night light", "light box", "portrait", "image", "photo panel", "curved photo", "candle"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 300},
+  "limits": {"max_triangles": 1500000},
+  "capabilities": [],
+  "inputs": [
+    {"name": "image", "type": "image", "required": true,
+     "description": "The photo, as a project-relative path under .clay/media."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "width": {"type": "number", "x-unit": "mm", "minimum": 20, "maximum": 400, "default": 100,
+                "description": "Width of the picture, without the frame; for a lamp shade, its circumference."},
+      "height": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 300, "default": 0,
+                 "description": "Height of the picture; 0 follows the photo's shape, anything else crops the photo to fit."},
+      "min_thickness": {"type": "number", "x-unit": "mm", "minimum": 0.4, "maximum": 3, "default": 0.8,
+                        "description": "Thickness of the brightest parts."},
+      "max_thickness": {"type": "number", "x-unit": "mm", "minimum": 1, "maximum": 8, "default": 3.0,
+                        "description": "Thickness of the darkest parts."},
+      "shape": {"type": "string", "enum": ["flat", "curved", "cylinder"], "default": "flat",
+                "description": "flat panel, curved (an arc that stands on its own), or cylinder (a closed lamp shade)."},
+      "arc": {"type": "number", "x-unit": "deg", "minimum": 30, "maximum": 300, "default": 120,
+              "description": "How far a curved lithophane bends."},
+      "frame": {"type": "number", "x-unit": "mm", "minimum": 0, "maximum": 20, "default": 4,
+                "description": "Width of the solid border, max_thickness + 1 mm thick; 0 for none. A lamp shade gets it at the top and bottom only."},
+      "stand": {"type": "boolean", "default": false,
+                "description": "Add a foot under a flat lithophane so it stands on a shelf."},
+      "resolution": {"type": "number", "x-unit": "mm", "minimum": 0.1, "maximum": 1, "default": 0.2,
+                     "description": "Millimetres per pixel; lowered automatically to stay under the triangle cap."},
+      "positive": {"type": "boolean", "default": true,
+                   "description": "Dark parts of the photo are thick (a normal lithophane); false inverts it."},
+      "gamma": {"type": "number", "minimum": 0.3, "maximum": 3, "default": 1,
+                "description": "Tone curve after auto contrast: above 1 darkens the mid tones, below 1 brightens them."}
+    },
+    "required": []
+  },
+  "outputs": [
+    {"name": "mesh", "type": "mesh", "description": "The lithophane, standing up as it prints."},
+    {"name": "backlit", "type": "image", "description": "A simulation of how it looks lit from behind."}
+  ],
+  "examples": [
+    {"say": "make a 100 x 80 lithophane of this photo",
+     "inputs": {"image": ".clay/media/photo.jpg"}, "params": {"width": 100, "height": 80}},
+    {"say": "turn the photo into a curved lithophane with a stand-free arc",
+     "inputs": {"image": ".clay/media/photo.jpg"}, "params": {"shape": "curved", "width": 120}},
+    {"say": "make a lamp shade lithophane from this picture for a tea light",
+     "inputs": {"image": ".clay/media/photo.jpg"}, "params": {"shape": "cylinder", "width": 220, "frame": 5}}
+  ],
+  "guide": "guide.md"
+}

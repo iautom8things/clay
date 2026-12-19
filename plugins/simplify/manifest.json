@@ -1,0 +1,33 @@
+{
+  "id": "simplify",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Simplify mesh",
+  "summary": "Cuts a heavy scan or mesh down to fewer triangles (200,000 by default) while keeping its shape, and says how far the surface moved.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["simplify", "decimate", "reduce", "fewer triangles", "polygons", "poly count", "too heavy", "too big", "slow", "lighter", "lower resolution", "optimize", "file size"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 300},
+  "limits": {"max_triangles": 3000000, "max_growth_mm": 1},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The scan or mesh to lighten."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "target_triangles": {"type": "integer", "minimum": 1000, "maximum": 3000000, "default": 200000,
+                           "description": "How many triangles to keep."},
+      "ratio": {"type": "number", "minimum": 0, "maximum": 0.99, "default": 0,
+                "description": "Keep this share of the triangles instead (0.25 keeps a quarter); 0 uses target_triangles."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The simplified mesh, in place."}],
+  "examples": [
+    {"say": "this scan is too heavy, simplify it", "inputs": {"object": "scan"}, "params": {}},
+    {"say": "cut the statue down to a quarter of its triangles", "inputs": {"object": "statue"}, "params": {"ratio": 0.25}}
+  ],
+  "guide": "guide.md"
+}

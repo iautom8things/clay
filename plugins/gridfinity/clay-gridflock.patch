@@ -1,0 +1,78 @@
+--- a/gridflock.scad
++++ b/gridflock.scad
+@@ -265,6 +265,13 @@
+ 
+ // Resolution of the click latch.
+ click1_steps = 15;
++
++// Clay patch: render only segment [column, row], centred on the origin with its bottom on z = 0; [-1, -1] renders every segment as upstream does.
++clay_segment = [-1, -1];
++// Clay patch: echo the segment plan as clay_plan, one entry per segment: [[column, row], centre, size, padding (N, E, S, W), cells [x, y], number].
++clay_echo_plan = false;
++// Clay patch: corner connectors go in edge padding only when it is at least this wide, since a narrower strip leaves a sliver where the socket cuts it.
++_clay_corner_min = 4;
+ 
+ _MAGNET_GLUE_TOP = 0;
+ _MAGNET_PRESS_FIT = 1;
+@@ -351,8 +358,7 @@
+ _FLIP_X = 1;
+ _FLIP_Y = 2;
+ 
+-firstview = $vpr==[55,0,25];
+-$vpr = firstview ? [0, 0, 0] : $vpr;
++// Clay patch: upstream turns the GUI's first view top-down here by setting $vpr, which makes every render warn "Viewall and autocenter disabled".
+ 
+ /**
+  * @Summary Run some code in each corner, with proper rotation, to add magnets
+@@ -801,11 +807,11 @@
+     if (len(trace.x) > 0 || !positive) intersection() {
+         translate([bounds_min.x, -size.y/2 - 20]) square([bounds_max.x - bounds_min.x, size.y + 40]);
+         union() {
+-            if (!connector[_WEST]) {
++            if (!connector[_WEST] && padding[_WEST] >= _clay_corner_min) {
+                 if (connector[_SOUTH]) navigate_corner(size, trace, padding, [0, 0], _SOUTH, _WEST) rotate([0, 0, -90]) puzzle_female(positive);
+                 if (connector[_NORTH]) navigate_corner(size, trace, padding, [0, last.y], _NORTH, _WEST) mirror([1, 0]) rotate([0, 0, 90]) puzzle_male(positive, size.y);
+             }
+-            if (!connector[_EAST]) {
++            if (!connector[_EAST] && padding[_EAST] >= _clay_corner_min) {
+                 if (connector[_SOUTH]) navigate_corner(size, trace, padding, [last.x, 0], _SOUTH, _EAST) mirror([1, 0]) rotate([0, 0, -90]) puzzle_female(positive);
+                 if (connector[_NORTH]) navigate_corner(size, trace, padding, [last.x, last.y], _NORTH, _EAST) rotate([0, 0, 90]) puzzle_male(positive, size.y);
+             }
+@@ -814,11 +820,11 @@
+     if (len(trace.y) > 0 || !positive) intersection() {
+         translate([-size.x/2 - 20, bounds_min.y]) square([size.x + 40, bounds_max.y - bounds_min.y]);
+         union() {
+-            if (!connector[_SOUTH]) {
++            if (!connector[_SOUTH] && padding[_SOUTH] >= _clay_corner_min) {
+                 if (connector[_WEST]) navigate_corner(size, trace, padding, [0, 0], _SOUTH, _WEST) mirror([0, 1]) rotate([0, 0, 180]) puzzle_female(positive);
+                 if (connector[_EAST]) navigate_corner(size, trace, padding, [last.x, 0], _SOUTH, _EAST) puzzle_male(positive, size.x);
+             }
+-            if (!connector[_NORTH]) {
++            if (!connector[_NORTH] && padding[_NORTH] >= _clay_corner_min) {
+                 if (connector[_WEST]) navigate_corner(size, trace, padding, [0, last.y], _NORTH, _WEST) rotate([0, 0, 180]) puzzle_female(positive);
+                 if (connector[_EAST]) navigate_corner(size, trace, padding, [last.x, last.y], _NORTH, _EAST) mirror([0, 1]) puzzle_male(positive, size.x);
+             }
+@@ -1623,8 +1629,13 @@
+     all_segments = [for (segix = [0:len(plan_x) - 1]) for (segiy = [0:len(get_plan_y(segix)) - 1]) [segix, segiy]];
+     segments_in_order = stacked_print ? quicksort(all_segments, lte=function (a, b) compute_segment_area(a) >= compute_segment_area(b)) : all_segments;
+ 
++    if (clay_echo_plan) echo(clay_plan = [for (segi = all_segments) [
++        segi, compute_segment_position_standard(segi), compute_segment_size(segi), compute_segment_padding(segi),
++        [plan_x[segi.x], get_plan_y(segi.x)[segi.y]],
++        segi.y + ceil(segi.x / 2) * len(plans_y[0]) + floor(segi.x / 2) * len(plans_y[1])]], clay_height = _total_height);
++
+     duplicates = stacked_print ? stacked_print_duplicates : 1;
+-    for (i = [0:len(segments_in_order)*duplicates-1]) {
++    for (i = [0:len(segments_in_order)*duplicates-1]) if (clay_segment == [-1, -1] || segments_in_order[floor(i / duplicates)] == clay_segment) {
+         segi = segments_in_order[floor(i / duplicates)];
+         plan_y = get_plan_y(segi.x);
+         plan_y_cumulate = get_plan_y_cumulate(segi.x);
+@@ -1633,7 +1644,7 @@
+             stacked_print && (i == 0 ? stacked_print_flip_first : stacked_print_flip) == _FLIP_Y
+         ];
+         
+-        translate(stacked_print ? compute_segment_position_stacked(i, segi, flip) : compute_segment_position_standard(segi)) flip_segment_conditional(flip) segment(trace=[
++        translate(clay_segment != [-1, -1] ? [0, 0, _extra_height] : stacked_print ? compute_segment_position_stacked(i, segi, flip) : compute_segment_position_standard(segi)) flip_segment_conditional(flip) segment(trace=[
+             slice(global_trace.x, plan_x_cumulate[segi.x], plan_x[segi.x]),
+             slice(global_trace.y, plan_y_cumulate[segi.y], plan_y[segi.y])
+         ], padding=compute_segment_padding(segi), connector=[

@@ -1,0 +1,13 @@
+{
+  "id": "evt_signed_fixture",
+  "type": "checkout.session.completed",
+  "created": 1700000000,
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "cs_test_fixture",
+      "payment_status": "paid",
+      "livemode": false
+    }
+  }
+}

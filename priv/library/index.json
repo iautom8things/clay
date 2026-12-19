@@ -1,0 +1,640 @@
+[
+  {
+    "name": "pencil",
+    "title": "Carpenter's pencil",
+    "role": "fixture",
+    "description": "A flat carpenter's pencil.",
+    "notes": "Lying on its broad face, length along X, sharpened to a chisel point at +X.",
+    "params": {
+      "length": {
+        "default": 178,
+        "description": "Length (7 in)"
+      },
+      "width": {
+        "default": 13,
+        "description": "Width of the broad face"
+      },
+      "thickness": {
+        "default": 7,
+        "description": "Thickness"
+      },
+      "lead_width": {
+        "default": 5,
+        "description": "Lead width"
+      },
+      "lead_thickness": {
+        "default": 2,
+        "description": "Lead thickness"
+      },
+      "sharpened": {
+        "default": 22,
+        "description": "Length of the sharpened end; 0 = unsharpened"
+      }
+    }
+  },
+  {
+    "name": "chisel",
+    "title": "Chisel",
+    "role": "fixture",
+    "description": "A bench chisel lying flat, 3/4 in by default.",
+    "notes": "Handle at -X resting on z = 0, ferrule and neck, then the blade along +X with its flat back down and the bevel up at the edge.",
+    "params": {
+      "blade_width": {
+        "default": 19,
+        "description": "Blade width (3/4 in)"
+      },
+      "blade_thickness": {
+        "default": 4.5,
+        "description": "Blade thickness at the back"
+      },
+      "blade_length": {
+        "default": 110,
+        "description": "Blade length from the neck to the edge"
+      },
+      "bevel": {
+        "default": 25,
+        "description": "Bevel angle at the edge"
+      },
+      "handle_length": {
+        "default": 115,
+        "description": "Handle length"
+      },
+      "handle_d": {
+        "default": 30,
+        "description": "Handle diameter at its widest"
+      },
+      "ferrule_d": {
+        "default": 22,
+        "description": "Ferrule diameter"
+      },
+      "ferrule_length": {
+        "default": 12,
+        "description": "Ferrule length"
+      }
+    }
+  },
+  {
+    "name": "combination_square",
+    "title": "Combination square",
+    "role": "fixture",
+    "description": "A 12 in combination square lying on the side of its head.",
+    "notes": "Lock nut up. The blade runs along X through the top of the head; the head's 90 degree face points +X and its 45 degree face is at the back. Sized like a Starrett or Irwin 12 in.",
+    "params": {
+      "blade_length": {
+        "default": 304.8,
+        "description": "Blade length (12 in)"
+      },
+      "blade_width": {
+        "default": 25.4,
+        "description": "Blade width"
+      },
+      "blade_thickness": {
+        "default": 2,
+        "description": "Blade thickness"
+      },
+      "head_length": {
+        "default": 100,
+        "description": "Head length along the blade"
+      },
+      "head_height": {
+        "default": 65,
+        "description": "Head height, from the blade's top edge down"
+      },
+      "head_thickness": {
+        "default": 25,
+        "description": "Head thickness"
+      },
+      "head_position": {
+        "default": 110,
+        "description": "Where the head's 90 degree face sits, from the blade's -X end"
+      }
+    }
+  },
+  {
+    "name": "cordless_drill",
+    "title": "Cordless drill",
+    "role": "fixture",
+    "description": "A compact 18/20 V drill-driver standing on its battery.",
+    "notes": "Battery pack, foot, grip with trigger, motor housing along X and a keyless chuck pointing +X. Default sizes are a compact DeWalt or Milwaukee class drill with a 2 Ah pack.",
+    "params": {
+      "chuck_d": {
+        "default": 44,
+        "description": "Chuck diameter (1/2 in keyless chuck)"
+      },
+      "chuck_length": {
+        "default": 50,
+        "description": "Chuck length"
+      },
+      "body_d": {
+        "default": 58,
+        "description": "Motor and gearbox housing diameter"
+      },
+      "body_length": {
+        "default": 135,
+        "description": "Motor and gearbox housing length"
+      },
+      "grip_width": {
+        "default": 36,
+        "description": "Grip width, side to side (Y)"
+      },
+      "grip_depth": {
+        "default": 52,
+        "description": "Grip depth, front to back (X)"
+      },
+      "grip_height": {
+        "default": 90,
+        "description": "Grip height between the foot and the housing"
+      },
+      "battery_length": {
+        "default": 115,
+        "description": "Battery length, front to back"
+      },
+      "battery_width": {
+        "default": 78,
+        "description": "Battery width"
+      },
+      "battery_height": {
+        "default": 60,
+        "description": "Battery height"
+      }
+    }
+  },
+  {
+    "name": "hex_key_set",
+    "title": "Folding hex key set",
+    "role": "fixture",
+    "description": "A fold-up hex key set with the keys folded in.",
+    "notes": "Lying on one side plate. A stadium-shaped handle along X: two side plates, the key pack between them, pivot screws at both ends and the short legs of the keys stepping up in size along the spine (+Y).",
+    "params": {
+      "length": {
+        "default": 110,
+        "description": "Handle length"
+      },
+      "height": {
+        "default": 30,
+        "description": "Handle height, belly to spine"
+      },
+      "thickness": {
+        "default": 28,
+        "description": "Handle thickness, plate to plate"
+      },
+      "plate": {
+        "default": 3,
+        "description": "Side plate thickness"
+      },
+      "key_count": {
+        "default": 8,
+        "description": "Number of keys"
+      }
+    }
+  },
+  {
+    "name": "pliers",
+    "title": "Pliers",
+    "role": "fixture",
+    "description": "Slip-joint pliers, closed and lying flat, 8 in by default.",
+    "notes": "One extruded outline with the jaw tip at +X and the two handles at -X, with the gap between the handles kept open.",
+    "params": {
+      "length": {
+        "default": 200,
+        "description": "Overall length"
+      },
+      "width": {
+        "default": 48,
+        "description": "Overall width across the handle ends, closed"
+      },
+      "thickness": {
+        "default": 12,
+        "description": "Thickness"
+      }
+    }
+  },
+  {
+    "name": "pocket_edge_ruler",
+    "title": "Pocket edge ruler",
+    "role": "fixture",
+    "description": "Your small L-shaped pocket edge ruler.",
+    "notes": "Lying on its blade with the bent foot standing up at -X. Envelope 70 x 40 x 40 and the 3.25 mm blade are measured; the foot thickness is assumed equal to the blade.",
+    "params": {
+      "length": {
+        "default": 70,
+        "description": "Blade length, foot included (measured)"
+      },
+      "width": {
+        "default": 40,
+        "description": "Width (measured)"
+      },
+      "foot_height": {
+        "default": 40,
+        "description": "Foot height (measured)"
+      },
+      "thickness": {
+        "default": 3.25,
+        "description": "Blade thickness (measured)"
+      },
+      "foot_thickness": {
+        "default": 3.25,
+        "description": "Foot thickness (not measured)"
+      }
+    }
+  },
+  {
+    "name": "screwdriver",
+    "title": "Screwdriver",
+    "role": "fixture",
+    "description": "A flat-blade screwdriver lying on the bench.",
+    "notes": "Handle at -X resting on z = 0, shaft and tip along +X on the handle's axis.",
+    "params": {
+      "handle_length": {
+        "default": 100,
+        "description": "Handle length"
+      },
+      "handle_d": {
+        "default": 32,
+        "description": "Handle diameter"
+      },
+      "shaft_length": {
+        "default": 100,
+        "description": "Shaft length out of the handle, tip included"
+      },
+      "shaft_d": {
+        "default": 6,
+        "description": "Shaft diameter"
+      },
+      "tip_width": {
+        "default": 6.5,
+        "description": "Width of the flat tip"
+      }
+    }
+  },
+  {
+    "name": "speed_square",
+    "title": "Speed square",
+    "role": "fixture",
+    "description": "A 7 in rafter square standing on its fence.",
+    "notes": "The fence lies on z = 0 along X; the triangular plate stands up in the XZ plane with its right angle at -X. Fence size is measured from the user's square; plate thickness is assumed. Hang it by the fence by rotating it [180, 0, 0].",
+    "params": {
+      "leg": {
+        "default": 177.8,
+        "description": "Leg length (7 in)"
+      },
+      "thickness": {
+        "default": 4,
+        "description": "Plate thickness (not measured on the user's square)"
+      },
+      "fence_width": {
+        "default": 29.5,
+        "description": "Fence width across the plate (measured)"
+      },
+      "fence_thickness": {
+        "default": 4.5,
+        "description": "Fence thickness (measured)"
+      },
+      "window_frame": {
+        "default": 32,
+        "description": "Frame left around the triangular window; 0 = solid plate"
+      }
+    }
+  },
+  {
+    "name": "steel_ruler",
+    "title": "Steel ruler",
+    "role": "fixture",
+    "description": "A flat steel rule with a hang hole, 24 in (600 mm) by default.",
+    "notes": "Lying on the bench, length along X, with the hang hole near the -X end.",
+    "params": {
+      "length": {
+        "default": 610,
+        "description": "Overall length"
+      },
+      "width": {
+        "default": 30,
+        "description": "Width"
+      },
+      "thickness": {
+        "default": 1.2,
+        "description": "Thickness"
+      },
+      "hole_d": {
+        "default": 6,
+        "description": "Hang hole diameter; 0 = no hole"
+      },
+      "hole_inset": {
+        "default": 10,
+        "description": "Hang hole centre, measured from the end"
+      },
+      "corner_r": {
+        "default": 2,
+        "description": "Corner radius"
+      }
+    }
+  },
+  {
+    "name": "t_square_ruler",
+    "title": "T-square ruler",
+    "role": "fixture",
+    "description": "Your T-square ruler, lying flat.",
+    "notes": "The blade runs along +X; the crossbar head at -X stands proud of the blade's back. Defaults are the user's measured T ruler (head 98 x 30.5, blade 38 x 3, head 10 mm proud of the blade); the blade length is nominal.",
+    "params": {
+      "blade_length": {
+        "default": 254,
+        "description": "Blade length beyond the head (nominal 10 in, not measured)"
+      },
+      "blade_width": {
+        "default": 38,
+        "description": "Blade width (measured)"
+      },
+      "blade_thickness": {
+        "default": 3,
+        "description": "Blade thickness (measured)"
+      },
+      "head_width": {
+        "default": 98,
+        "description": "Head width across the blade (measured)"
+      },
+      "head_height": {
+        "default": 30.5,
+        "description": "Head length along the blade (measured)"
+      },
+      "head_depth": {
+        "default": 13,
+        "description": "Head thickness: 3 mm blade plus 10 mm rear projection (the user measured 12 overall; the larger is used)"
+      },
+      "hole_d": {
+        "default": 0,
+        "description": "Hang hole near the blade's end; 0 = none"
+      }
+    }
+  },
+  {
+    "name": "tape_measure",
+    "title": "Tape measure",
+    "role": "fixture",
+    "description": "A 25 ft tape measure standing on its base.",
+    "notes": "Rounded case, blade mouth and end hook at the bottom front (+X), lock button on the front, belt clip on the +Y side. Centred on the case rather than the bounding box, so width, depth and height are exactly the pocket a holder wraps.",
+    "params": {
+      "width": {
+        "default": 80,
+        "description": "Case length along X, back to front (assumed: tape cases vary, ask)"
+      },
+      "height": {
+        "default": 85,
+        "description": "Case height (assumed: tape cases vary, ask)"
+      },
+      "depth": {
+        "default": 40,
+        "description": "Case thickness along Y, without the belt clip (assumed: 25 ft tapes run 40-50 mm, ask)"
+      },
+      "corner_r": {
+        "default": 16,
+        "description": "Radius of the case corners seen from the side"
+      },
+      "edge_r": {
+        "default": 5,
+        "description": "Rounding on the case's side edges"
+      },
+      "blade_width": {
+        "default": 28.6,
+        "description": "Blade width (1 1/8 in on a standard 25 ft tape)"
+      },
+      "hook_reach": {
+        "default": 9,
+        "description": "How far the blade mouth and end hook stand out from the case front"
+      },
+      "hook_height": {
+        "default": 16,
+        "description": "Height of the end hook tab"
+      },
+      "clip": {
+        "default": 1,
+        "description": "Belt clip on the +Y side: 1 = on, 0 = off"
+      },
+      "clip_length": {
+        "default": 55,
+        "description": "Clip length down the case side"
+      },
+      "clip_width": {
+        "default": 26,
+        "description": "Clip width"
+      },
+      "clip_gap": {
+        "default": 2.5,
+        "description": "Gap between the clip and the case, where the belt goes"
+      },
+      "lock_height": {
+        "default": 22,
+        "description": "Height of the lock button on the case front"
+      }
+    }
+  },
+  {
+    "name": "track_saw_guide_rail_end",
+    "title": "Track saw guide rail end",
+    "role": "fixture",
+    "description": "The end of a Festool or Makita style track saw guide rail.",
+    "notes": "Lying flat, rib up: one cross-section extruded along X. A typical profile (about 185 mm wide, 5 mm plate, guide rib 15 x 8) with the rubber splinter strip on the -Y edge. Approximate: the user's rail hasn't been measured, so measure it and set the params.",
+    "params": {
+      "length": {
+        "default": 200,
+        "description": "Length of rail modelled from the end"
+      },
+      "width": {
+        "default": 185,
+        "description": "Rail width, not counting the splinter strip"
+      },
+      "thickness": {
+        "default": 5,
+        "description": "Base plate thickness, anti-slip strips included"
+      },
+      "rib_width": {
+        "default": 15,
+        "description": "Guide rib width"
+      },
+      "rib_height": {
+        "default": 8,
+        "description": "Guide rib height above the plate"
+      },
+      "rib_offset": {
+        "default": 60,
+        "description": "Guide rib centre, measured from the back (+Y) edge"
+      },
+      "splinter": {
+        "default": 4,
+        "description": "Splinter strip width past the front (-Y) edge"
+      }
+    }
+  },
+  {
+    "name": "track_saw_square",
+    "title": "Track saw square (GOINGMAKE)",
+    "role": "fixture",
+    "description": "Your GOINGMAKE track saw rail square.",
+    "notes": "Lying face down. The black T-shaped head plate is on z = 0 at the -X end, the silver rail bar sits behind it and stands out 20 mm past each side, and the blade runs along +X behind the plate. Head, bar and the 19.51 mm rail depth are caliper readings. Blade width, length and hang hole come from the long ruler in measuring_tool_mount, which matches this tool. The blade is a stepped extrusion, modelled as a solid bar at its thickest; the shoulder shape and neck length are illustrative.",
+    "params": {
+      "blade_length": {
+        "default": 621,
+        "description": "Overall length, head top edge to blade tip (measured 621.1)"
+      },
+      "blade_width": {
+        "default": 56.55,
+        "description": "Blade width (measured)"
+      },
+      "blade_thickness": {
+        "default": 11.09,
+        "description": "Blade thickness behind the head plate: the measured 19.51 rail depth minus the 8.42 plate (its thin edge is 6.26)"
+      },
+      "hole_d": {
+        "default": 9,
+        "description": "Hang hole near the blade tip; 0 = none (measured about 9)"
+      },
+      "head_width": {
+        "default": 110,
+        "description": "Head plate width (measured)"
+      },
+      "head_height": {
+        "default": 31.56,
+        "description": "Head wing height along the blade (measured)"
+      },
+      "head_thickness": {
+        "default": 8.42,
+        "description": "Head plate thickness (measured)"
+      },
+      "neck_length": {
+        "default": 45,
+        "description": "How far the head plate runs down the blade below the wings (not measured)"
+      },
+      "bar_length": {
+        "default": 150,
+        "description": "Silver bar length (measured)"
+      },
+      "bar_height": {
+        "default": 11.52,
+        "description": "Silver bar height (measured)"
+      },
+      "bar_depth": {
+        "default": 8.88,
+        "description": "Silver bar depth behind the head plate (17.30 head envelope minus the plate)"
+      },
+      "bar_offset": {
+        "default": 16.93,
+        "description": "Silver bar underside, measured up from the wing's underside"
+      }
+    }
+  },
+  {
+    "name": "utility_knife",
+    "title": "Utility knife",
+    "role": "fixture",
+    "description": "A retractable utility knife, stored with the blade in.",
+    "notes": "Lying on its side: wedge-shaped body along X with the nose at +X, thumb slider on the spine (+Y). blade_out shows the blade extended.",
+    "params": {
+      "length": {
+        "default": 160,
+        "description": "Body length"
+      },
+      "height": {
+        "default": 38,
+        "description": "Body height, belly to spine"
+      },
+      "thickness": {
+        "default": 19,
+        "description": "Body thickness"
+      },
+      "blade_out": {
+        "default": 0,
+        "description": "Blade sticking out of the nose; 0 = retracted"
+      }
+    }
+  },
+  {
+    "name": "french_cleat_rail",
+    "title": "French cleat rail",
+    "role": "context",
+    "description": "A wooden French cleat rail like the ones on your shop wall, optionally with the next rail up.",
+    "notes": "Ripped from 3/4 in stock with a 45 degree bevel: flat bottom on z = 0, high edge toward the room (-Y), the V between bevel and wall at +Y. The optional next rail up sits at the spacing measured on the user's wall, so a hook's lock can be fit-checked against the gap. Echoes anchors seat (bottom of the V at the wall), top (the rail's top edge) and above (underside of the rail above). Pin a hanging part to seat: in that frame the wall is y = 0, the room is -Y, the bevel rises to the rail's top edge at [0, -19.05, 19.05], and the rail above starts at z = 52.5.",
+    "params": {
+      "length": {
+        "default": 600,
+        "description": "Rail length along X"
+      },
+      "thickness": {
+        "default": 19.05,
+        "description": "Stock thickness (3/4 in)"
+      },
+      "rail_height": {
+        "default": 88.9,
+        "description": "Height of the room-side face, from the bottom to the top of the bevel"
+      },
+      "bevel": {
+        "default": 45,
+        "description": "Bevel angle from horizontal"
+      },
+      "upper_rail": {
+        "default": 1,
+        "description": "Next rail up: 1 = on, 0 = off"
+      },
+      "gap": {
+        "default": 21,
+        "description": "Gap from the top of a hook seated on this rail to the underside of the rail above (measured)"
+      },
+      "hook_rise": {
+        "default": 12.45,
+        "description": "How far that hook's top sits above this rail's top edge"
+      }
+    }
+  },
+  {
+    "name": "pegboard",
+    "title": "Pegboard",
+    "role": "context",
+    "description": "A pegboard panel with 1/4 in holes on 1 in centres.",
+    "notes": "Standing upright like a wall panel, front face toward -Y, the grid centred on the board. Echoes an anchor hole at the front of the hole nearest the centre.",
+    "params": {
+      "width": {
+        "default": 600,
+        "description": "Width along X"
+      },
+      "height": {
+        "default": 600,
+        "description": "Height"
+      },
+      "thickness": {
+        "default": 6.35,
+        "description": "Board thickness (1/4 in hardboard)"
+      },
+      "hole_d": {
+        "default": 6.35,
+        "description": "Hole diameter (1/4 in)"
+      },
+      "pitch": {
+        "default": 25.4,
+        "description": "Hole spacing (1 in)"
+      },
+      "margin": {
+        "default": 12.7,
+        "description": "Minimum distance from an edge to a hole centre"
+      }
+    }
+  },
+  {
+    "name": "plywood_panel",
+    "title": "Plywood panel",
+    "role": "context",
+    "description": "A sheet of plywood standing upright like a wall, 3/4 in thick by default.",
+    "notes": "Width along X, height up Z, thickness along Y with the front face toward -Y. Defaults are 3/4 in (19.05 mm) plywood, 600 mm square. Echoes an anchor front at the middle of the front face.",
+    "params": {
+      "width": {
+        "default": 600,
+        "description": "Width along X"
+      },
+      "height": {
+        "default": 600,
+        "description": "Height"
+      },
+      "thickness": {
+        "default": 19.05,
+        "description": "Thickness (3/4 in)"
+      }
+    }
+  }
+]

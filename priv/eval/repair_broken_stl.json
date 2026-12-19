@@ -1,0 +1,38 @@
+{
+  "name": "repair_broken_stl",
+  "title": "Repair a downloaded planter STL that won't slice",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "planter",
+          "name": "Planter",
+          "role": "part",
+          "source": {"type": "mesh", "file": "planter.stl"},
+          "color": "#84cc16"
+        }
+      ]
+    },
+    "files": {"planter.stl": "priv/eval/files/broken_planter.stl"}
+  },
+  "turns": [
+    "I downloaded this planter and Bambu Studio says the STL has errors. Fix it so it prints."
+  ],
+  "answers": [
+    {"when": "export|3mf|bambu|print files|guide", "reply": "Not yet"},
+    {"when": "*", "reply": "first"}
+  ],
+  "max_turns": 4,
+  "expect": {
+    "parts": {"min": 1},
+    "plugin_ran": [{"plugin": "repair", "object": "planter"}],
+    "watertight": true,
+    "printable": {"max_islands": 0, "max_overhang_area_mm2": 100},
+    "provenance": true,
+    "undo_restores": true,
+    "no_own_code": true,
+    "tools_used": ["plugins_search", "plugin_describe", "plugin_run"],
+    "max_minutes": 15
+  }
+}

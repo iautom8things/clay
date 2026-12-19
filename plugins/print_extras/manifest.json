@@ -1,0 +1,275 @@
+{
+  "id": "print_extras",
+  "version": "1.3.0",
+  "api_version": 1,
+  "title": "Print extras",
+  "summary": "Per-part seams, painted seam lines, AMS colour paint, fuzzy skin, walls and infill in the 3MF.",
+  "kind": "export-extra",
+  "category": "print",
+  "keywords": ["paint", "colour", "color", "ams", "multicolour", "two colour", "fuzzy", "fuzzy skin", "grip", "walls", "wall loops", "infill", "stronger", "strength", "perimeters", "ironing", "brim", "top layers", "print settings", "per part settings", "seam", "seams", "hide seam", "seam painting", "scarf"],
+  "license": "LicenseRef-Clay",
+  "vendored": [],
+  "runtime": {"env": "clay-py", "entry": "main.py", "timeout_s": 300},
+  "capabilities": [],
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The part to set print extras on."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "strength": {"type": "string", "enum": ["keep", "strong", "max"], "default": "keep",
+                   "description": "A strength preset: strong is 6 walls, 30% gyroid infill, 6 top and 5 bottom layers; max is 10 walls, 60% gyroid, 8 and 8. keep leaves the settings as they are."},
+      "settings": {"type": "object", "default": {},
+                   "description": "Per-part Bambu settings over the strength preset: wall_loops, sparse_infill_density (%), sparse_infill_pattern, top_shell_layers, bottom_shell_layers, brim_type, brim_width (mm), ironing_type, enable_support (0 or 1, over the export's own choice). A null value drops that key. Also seam_position (nearest, aligned, back, random) and seam_slope_type (none, external, all). Prefer seam for a location and reason."},
+      "seam": {
+        "type": "object",
+        "default": {},
+        "description": "Choose seams after looking at the assembled part from front, iso and rear. Regions are in the source STL frame; painting follows print rotation and plate packing. Leave out to keep, on:false clears only the seam plan.",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "default": true,
+            "description": "Apply the seam plan; false clears it while retaining other extras."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "nearest",
+              "aligned",
+              "back",
+              "random"
+            ],
+            "default": "aligned",
+            "description": "Bambu seam mode. Back is bed +Y after packing; aligned painting is preferable for a specific line."
+          },
+          "note": {
+            "type": "string",
+            "default": "",
+            "description": "Required location and why it is least visible; include unavoidable exceptions. This is expected placement, not measured G-code."
+          },
+          "enforce": {
+            "type": "object",
+            "x-clay": "region",
+            "default": {},
+            "description": "Optional narrow preferred line. Empty means no painting, never paint the whole part by default."
+          },
+          "avoid": {
+            "type": "object",
+            "x-clay": "region",
+            "default": {},
+            "description": "Optional faces to discourage seams on; keep socket and mating surfaces clear."
+          }
+        },
+        "required": []
+      },
+      "fuzzy_skin": {
+        "type": "object", "default": {},
+        "description": "Fuzzy skin on the part's walls. Leave it out to keep what is set; {\"on\": false} turns it off.",
+        "properties": {
+          "on": {"type": "boolean", "default": true, "description": "Fuzzy skin on or off."},
+          "region": {"type": "object", "x-clay": "region", "default": {"include": [{"side": "sides"}]},
+                     "description": "Which faces get it. Every side means every outer wall; a narrower region paints just those faces."},
+          "thickness": {"type": "number", "x-unit": "mm", "minimum": 0.1, "maximum": 1, "default": 0.3,
+                        "description": "How far the nozzle wanders in and out of the wall."},
+          "point_distance": {"type": "number", "x-unit": "mm", "minimum": 0.2, "maximum": 3, "default": 0.8,
+                             "description": "Distance between the wobbles along the wall: smaller is finer."}
+        },
+        "required": []
+      },
+      "paint": {
+        "type": "array", "default": [],
+        "description": "AMS colours painted on faces, later entries over earlier ones. Each adds a filament slot at export. Paint for a region already painted replaces it; paint in the part's own colour and material takes paint off, and stays as an eraser so it takes it off again when the part changes. A part rule (docs/PLUGINS.md 2.7) picks a part the way Colors mode does: {\"part\": {\"at\": [x, y, z]}} is the natural part at that point.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "color": {"type": "string", "x-clay": "color", "description": "The paint's colour, #rrggbb."},
+            "material": {"type": "string", "enum": ["same", "pla", "pla_matte", "petg", "abs"], "default": "same",
+                         "description": "Its filament; same is the part's own material."},
+            "region": {"type": "object", "x-clay": "region", "default": {},
+                       "description": "Which faces: a region of docs/PLUGINS.md 2.7, such as a part rule or a selection the user made in the viewer."}
+          },
+          "required": ["color"]
+        }
+      },
+      "repaint": {"type": "boolean", "default": false,
+                  "description": "Replace the part's part-rule paint (what Colors mode makes) with this paint list, in order; paint from other rules and colour volumes stays under it. With an empty paint list it takes all Colors paint off."},
+      "simplify": {
+        "type": "object",
+        "default": {},
+        "description": "Simplify painted colours and clean tiny isolated stray specks below an area threshold into their surrounding filament colour.",
+        "properties": {
+          "min_island_mm2": {"type": "number", "minimum": 0, "maximum": 500, "default": 0,
+                             "description": "Merge isolated painted triangle islands smaller than this surface area (mm²) into their surrounding colour (0 skips speck cleanup)."},
+          "max_filaments": {"type": "integer", "minimum": 0, "maximum": 16, "default": 0,
+                            "description": "Reduce total filaments on the part (including the part's own colour) to at most this many by merging excess colours into their nearest kept filament in CIE L*a*b* (0 keeps all colours; 4 fits one AMS)."}
+        },
+        "required": []
+      },
+      "clear": {"type": "boolean", "default": false,
+                "description": "Drop the part's print extras first; alone, it removes them."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "preview", "type": "image", "description": "Part with colour/fuzzy paint and seam preferences: green preferred, red avoided. Seam preview includes front, iso and back."}],
+  "extras": {
+    "hook": "hook.py",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "settings": {"type": "object", "default": {}, "description": "Bambu per-object settings, key to value as Bambu writes it."},
+        "seam": {
+          "type": "object",
+          "description": "Seam mode, viewing-angle reason and optional preferred or avoided face sets.",
+          "properties": {
+            "position": {
+              "type": "string",
+              "description": "Bambu seam mode.",
+              "enum": [
+                "nearest",
+                "aligned",
+                "back",
+                "random"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "Where the seam belongs and why it is least visible.",
+              "pattern": "\\S"
+            },
+            "enforce": {
+              "type": "object",
+              "description": "Source-frame seam face set, remapped at export.",
+              "properties": {
+                "region": {
+                  "type": "object",
+                  "description": "Original region with object or selection IDs, resolved again by the host.",
+                  "x-clay": "region"
+                },
+                "faces": {
+                  "type": "string",
+                  "description": "Project-relative face set archive.",
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.npz$"
+                },
+                "key": {
+                  "type": "string",
+                  "description": "Face set key.",
+                  "enum": [
+                    "seam_enforce"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of selected faces.",
+                  "minimum": 1
+                },
+                "area_mm2": {
+                  "type": "number",
+                  "description": "Selected area in square millimeters.",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "region",
+                "faces",
+                "key",
+                "count",
+                "area_mm2"
+              ]
+            },
+            "avoid": {
+              "type": "object",
+              "description": "Source-frame seam face set, remapped at export.",
+              "properties": {
+                "region": {
+                  "type": "object",
+                  "description": "Original region with object or selection IDs, resolved again by the host.",
+                  "x-clay": "region"
+                },
+                "faces": {
+                  "type": "string",
+                  "description": "Project-relative face set archive.",
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.npz$"
+                },
+                "key": {
+                  "type": "string",
+                  "description": "Face set key.",
+                  "enum": [
+                    "seam_avoid"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of selected faces.",
+                  "minimum": 1
+                },
+                "area_mm2": {
+                  "type": "number",
+                  "description": "Selected area in square millimeters.",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "region",
+                "faces",
+                "key",
+                "count",
+                "area_mm2"
+              ]
+            }
+          },
+          "required": [
+            "position",
+            "note"
+          ]
+        },
+        "fuzzy_skin": {"type": "object", "default": {}, "description": "mode (object or painted), thickness, point_distance, region, and for painted: faces, key, count."},
+        "paint": {
+          "type": "array", "default": [], "description": "Painted face sets, one colour per face, erasers and colour volumes, in the order they were painted.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "erase": {"type": "boolean", "default": false, "description": "An eraser: paint in the part's own colour and material that took earlier paint off its region. It has no face set or filament; it erases again when the part changes."},
+              "color": {"type": "string", "x-clay": "color", "description": "Paint colour."},
+              "material": {"type": "string", "enum": ["pla", "pla_matte", "petg", "abs"], "description": "Paint filament."},
+              "region": {"type": "object", "default": {}, "description": "The region it came from, to follow a changed part."},
+              "faces": {"type": "string", "default": "", "description": "Project-relative .npz holding the face set."},
+              "key": {"type": "string", "default": "", "description": "The face set's name in the .npz."},
+              "count": {"type": "integer", "minimum": 0, "default": 0, "description": "Faces painted."},
+              "area_mm2": {"type": "number", "minimum": 0, "default": 0, "description": "Area painted."},
+              "volume": {"type": "string", "default": "", "description": "Instead of faces: a project-relative STL, a closed solid in the part's own frame, printed in this colour wherever it overlaps the part (emboss makes these)."}
+            },
+            "required": ["color", "material"]
+          }
+        },
+        "filaments": {
+          "type": "array", "default": [], "description": "Filament slots the export adds for the paint.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {"type": "string", "x-clay": "color", "description": "Slot colour."},
+              "material": {"type": "string", "enum": ["pla", "pla_matte", "petg", "abs"], "description": "Slot filament."}
+            },
+            "required": ["color", "material"]
+          }
+        },
+        "view": {"type": "object", "default": {}, "description": "What the viewer draws: file, a project-relative .bin of one byte per STL face (0 no paint, k the k-th paint entry), and colors, entry k's colour at k - 1 (null for an eraser)."},
+        "mesh_sha256": {"type": "string", "default": "", "description": "The part's STL when the face sets were made."},
+        "triangles": {"type": "integer", "minimum": 0, "default": 0, "description": "Its triangle count then."}
+      },
+      "required": []
+    }
+  },
+  "examples": [
+    {"say": "hide the football seam on the rearward line", "inputs": {"object": "ball_right"}, "params": {"seam": {"position": "aligned", "note": "Rearward meridian away from the plaque and front viewing angle. Lace contours may still have separate starts.", "enforce": {"include": [{"box": [[0, 0, -0.6], [40, 30, 0.6]]}], "exclude": [{"box": [[0, 0, -2], [25, 6, 2]]}]}}}},
+    {"say": "make the lid's raised text white", "inputs": {"object": "lid"},
+     "params": {"paint": [{"color": "#ffffff", "region": {"include": [{"z": [4.1, 6]}]}}]}},
+    {"say": "make the handle grip fuzzy", "inputs": {"object": "handle"}, "params": {"fuzzy_skin": {"on": true}}},
+    {"say": "print the bracket stronger, 6 walls", "inputs": {"object": "bracket"}, "params": {"strength": "strong"}},
+    {"say": "make his head beige", "inputs": {"object": "boy"},
+     "params": {"paint": [{"color": "#f7e6de", "material": "pla", "region": {"include": [{"part": {"at": [0.4, -11.8, 88.2]}}]}}]}},
+    {"say": "paint the surface I selected red", "inputs": {"object": "knob"},
+     "params": {"paint": [{"color": "#dc2626", "region": {"include": [{"selection": "sel_1696341234"}]}}]}},
+    {"say": "take the print extras off the lid", "inputs": {"object": "lid"}, "params": {"clear": true}}
+  ],
+  "guide": "guide.md"
+}

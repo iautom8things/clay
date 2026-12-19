@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Clay" />
+    <%!-- Match --k-canvas until app.js resolves the saved theme. --%>
+    <meta name="theme-color" content="#F7FBFD" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#020D1C" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/images/icon-512.png" />
+    <meta name="csrf-token" content={get_csrf_token()} />
+    <.live_title default="Clay" suffix=" · Clay">
+      {assigns[:page_title]}
+    </.live_title>
+    <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <script
+      defer
+      blocking={assigns[:live_module] == ClayWeb.ProjectLive && "render"}
+      phx-track-static
+      type="text/javascript"
+      src={~p"/assets/js/app.js"}
+    >
+    </script>
+  </head>
+  <body>
+    {@inner_content}
+  </body>
+</html>

@@ -1,0 +1,73 @@
+{
+  "tasks": [
+    {
+      "attachments": [
+        {
+          "details": [
+            {
+              "name": "subnetId",
+              "value": "subnet_value"
+            }
+          ],
+          "id": "<uuid:2>",
+          "status": "PRECREATED",
+          "type": "ElasticNetworkInterface"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "ecs.cpu-architecture",
+          "value": "x86_64"
+        }
+      ],
+      "availabilityZone": "<region>b",
+      "clusterArn": "arn:aws:ecs:us-east-1:000000000000:cluster/replay",
+      "containers": [
+        {
+          "containerArn": "<container_arn:1>",
+          "cpu": "0",
+          "gpuIds": [],
+          "image": "busybox",
+          "lastStatus": "PENDING",
+          "managedAgents": [],
+          "name": "task_definition_container_name",
+          "networkBindings": [],
+          "networkInterfaces": [],
+          "taskArn": "arn:aws:ecs:us-east-1:000000000000:task/replay/8bef0436340b4a169df6f92ae0584467"
+        }
+      ],
+      "cpu": "256",
+      "createdAt": 1708877946.123,
+      "desiredStatus": "RUNNING",
+      "enableExecuteCommand": false,
+      "ephemeralStorage": {
+        "sizeInGiB": 20
+      },
+      "group": "family:task_definition_family",
+      "inferenceAccelerators": [],
+      "lastStatus": "PROVISIONING",
+      "launchType": "FARGATE",
+      "memory": "512",
+      "overrides": {
+        "containerOverrides": [
+          {
+            "command": [],
+            "environment": [],
+            "environmentFiles": [],
+            "name": "task_definition_container_name",
+            "resourceRequirements": []
+          }
+        ],
+        "inferenceAcceleratorOverrides": []
+      },
+      "platformFamily": "Linux",
+      "platformVersion": "1.4.0",
+      "tags": [],
+      "taskArn": "arn:aws:ecs:us-east-1:000000000000:task/replay/8bef0436340b4a169df6f92ae0584467",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:000000000000:task-definition/replay:17",
+      "version": 1,
+      "startedBy": "b934c4c7-54b7-46a4-afc7-2ddcfe936b39"
+    }
+  ],
+  "failures": []
+}

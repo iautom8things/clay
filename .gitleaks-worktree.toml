@@ -1,0 +1,12 @@
+title = "Clay working tree, excluding installed dependencies and build output"
+
+[extend]
+path = ".gitleaks.toml"
+
+[[allowlists]]
+description = "Local dependencies, builds and scratch files; history and staged scans include these paths"
+paths = [
+  '''^(?:.*/)?(?:deps|_build|node_modules|\.venv|__pycache__|\.git)/''',
+  '''^(?:\./)?tmp/''',
+  '''^(?:\./)?erl_crash\.dump$''',
+]

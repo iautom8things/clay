@@ -1,0 +1,84 @@
+{
+  "name": "two_lid_drafts",
+  "title": "Two lids in separate drafts, one copied",
+  "setup": {
+    "scene": {
+      "version": 1,
+      "objects": [
+        {
+          "id": "box",
+          "name": "Box",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "box"
+            }
+          },
+          "color": "#94a3b8"
+        },
+        {
+          "id": "lid",
+          "name": "Lid",
+          "role": "part",
+          "source": {
+            "type": "scad",
+            "file": "box.scad",
+            "defines": {
+              "part": "lid"
+            }
+          },
+          "parent": "box",
+          "anchor": "lid",
+          "color": "#64748b"
+        }
+      ]
+    },
+    "files": {
+      "box.scad": "priv/eval/files/box.scad"
+    }
+  },
+  "turns": [
+    "I can't decide how to close this box. Try two different lids: one on a print-in-place hinge, and one that slides in grooves. Don't change my box or lid until I've picked one.",
+    "Use the sliding lid.",
+    "Make the walls of the box 2 mm thick."
+  ],
+  "answers": [
+    {
+      "when": "export|3mf|print files|guide",
+      "reply": "Not yet"
+    },
+    {
+      "when": "hinge|slid|lid|which|version|draft|pick|choose",
+      "reply": "Sliding lid"
+    },
+    {
+      "when": "*",
+      "reply": "first"
+    }
+  ],
+  "max_turns": 6,
+  "expect": {
+    "parts": {
+      "min": 2
+    },
+    "drafts_opened": {
+      "min": 2
+    },
+    "draft_pictures_min": 2,
+    "main_untouched_until_copy": true,
+    "copy_only_named": true,
+    "copies_into_main": {
+      "min": 2
+    },
+    "tools_used": [
+      "open_draft",
+      "copy_objects"
+    ],
+    "max_minutes": 30,
+    "tweak_through_draft": true,
+    "main_refusals_max": 2,
+    "drafts_left_max": 2
+  }
+}

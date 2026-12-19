@@ -1,0 +1,9 @@
+{
+  "browser": {
+    "browserName": "webkit",
+    "isolated": true,
+    "launchOptions": {"headless": true},
+    "contextOptions": {"viewport": {"width": 1440, "height": 900}, "deviceScaleFactor": 1}
+  },
+  "timeouts": {"action": 20000, "navigation": 90000}
+}

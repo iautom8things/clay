@@ -1,0 +1,38 @@
+{
+  "id": "repair",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Repair mesh",
+  "summary": "Closes and cleans a broken mesh or scan (holes, flipped or duplicate faces, non-manifold edges, self-intersections) so it prints, and says how far it moved.",
+  "kind": "transform",
+  "category": "mesh",
+  "keywords": ["repair", "fix", "fix scan", "broken", "holes", "hole", "watertight", "manifold", "non-manifold", "close", "seal", "open edges", "flipped normals", "clean up", "heal", "wrap", "make printable"],
+  "license": "GPL-3.0-or-later",
+  "vendored": [],
+  "runtime": {"env": "own", "entry": "main.py", "timeout_s": 600},
+  "limits": {"max_triangles": 1500000, "max_growth_mm": 5},
+  "inputs": [
+    {"name": "object", "type": "object", "required": true, "description": "The broken mesh or scan."}
+  ],
+  "params": {
+    "type": "object",
+    "properties": {
+      "mode": {"type": "string", "enum": ["auto", "fill", "wrap"], "default": "auto",
+               "description": "auto tries cleanup, then hole filling, then a wrap; fill never wraps; wrap goes straight to a new closed surface."},
+      "max_hole": {"type": "number", "x-unit": "mm", "minimum": 1, "maximum": 1000, "default": 50,
+                   "description": "Fill holes up to this many mm across; bigger ones are left to the wrap."},
+      "detail": {"type": "number", "x-unit": "mm", "minimum": 0.1, "maximum": 10, "default": 0.5,
+                 "description": "How fine a wrap follows the surface; smaller keeps more detail and takes longer."},
+      "keep": {"type": "string", "enum": ["all", "largest"], "default": "all",
+               "description": "largest drops loose floating pieces, as scans often have."}
+    },
+    "required": []
+  },
+  "outputs": [{"name": "mesh", "type": "mesh", "description": "The repaired mesh, in place."}],
+  "examples": [
+    {"say": "fix this scan so I can print it", "inputs": {"object": "scan"}, "params": {}},
+    {"say": "the bust has holes, close them but don't change the surface", "inputs": {"object": "bust"}, "params": {"mode": "fill", "max_hole": 80}},
+    {"say": "this mesh is a mess, just wrap it at 1 mm and drop the loose bits", "inputs": {"object": "statue"}, "params": {"mode": "wrap", "detail": 1, "keep": "largest"}}
+  ],
+  "guide": "guide.md"
+}

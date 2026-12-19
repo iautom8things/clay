@@ -1,0 +1,20 @@
+{
+  "id": "measure",
+  "version": "1.0.0",
+  "api_version": 1,
+  "title": "Measure",
+  "summary": "Reports an object's box and can save a fit, a test fixture for analyze runs and fits.",
+  "kind": "analyze",
+  "category": "mesh",
+  "keywords": ["measure", "size", "report"],
+  "license": "LicenseRef-Clay",
+  "runtime": {"env": "system", "entry": "main.py", "timeout_s": 30},
+  "inputs": [{"name": "object", "type": "object", "required": true, "description": "The object to measure."}],
+  "params": {"type": "object", "properties": {
+    "record": {"type": "boolean", "default": false, "description": "Also save a measured fit."},
+    "printer": {"type": "string", "x-clay": "printer", "default": "x1c", "description": "The printer the fit is for."}
+  }, "required": []},
+  "outputs": [],
+  "examples": [{"say": "measure the knob", "inputs": {"object": "knob"}, "params": {}}, {"say": "save my fit", "inputs": {"object": "knob"}, "params": {"record": true, "printer": "a1mini"}}],
+  "guide": "guide.md"
+}

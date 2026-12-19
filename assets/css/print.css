@@ -1,0 +1,36 @@
+/* Delivery owns its space in the scrolling sheet, including the iOS Save gesture. */
+#print-body {
+  scroll-padding-block: var(--k-gutter);
+}
+#print .k-print-action,
+#print .k-print-primary {
+  display: grid;
+  gap: var(--k-gap);
+}
+#print [data-target] p {
+  color: var(--k-text-2);
+  margin-block-end: var(--k-gap);
+}
+#print [data-target]:not(:empty) + .k-print-primary {
+  display: none;
+}
+#print .k-print-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--k-gap) / 3);
+  padding: var(--k-gap);
+  border-radius: var(--k-r-card);
+  background: var(--k-fill-3);
+  font-size: var(--k-footnote);
+  color: var(--k-text-2);
+}
+#print .k-print-stages li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--k-gap) / 3);
+}
+#print .k-print-stages [data-state="running"] {
+  color: var(--k-text-1);
+  font-weight: var(--k-headline-w);
+}

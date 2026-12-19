@@ -1,0 +1,337 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      full: ${{ steps.detect.outputs.full }}
+      plugins: ${{ steps.detect.outputs.plugins }}
+      connectors: ${{ steps.detect.outputs.connectors }}
+      viewer: ${{ steps.detect.outputs.viewer }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Detect changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$EVENT_NAME" = "schedule" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo "plugins=true" >> "$GITHUB_OUTPUT"
+            echo "connectors=true" >> "$GITHUB_OUTPUT"
+            echo "viewer=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$'; then
+            files=""
+            no_base=true
+          else
+            files=$(git diff --name-only "$BASE" "$HEAD")
+            no_base=false
+          fi
+
+          matches() {
+            [ "$no_base" = true ] && return 0
+            printf '%s\n' "$files" | grep -qE "$1"
+          }
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo "plugins=true" >> "$GITHUB_OUTPUT"
+            echo "connectors=true" >> "$GITHUB_OUTPUT"
+            echo "viewer=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            matches '^(plugins/|py/|\.github/workflows/ci\.yml$)' && echo "plugins=true" >> "$GITHUB_OUTPUT" || echo "plugins=false" >> "$GITHUB_OUTPUT"
+            matches '^(py/|plugins/split/|plugins/curve_split/|lib/clay/cut_|\.github/workflows/ci\.yml$)' && echo "connectors=true" >> "$GITHUB_OUTPUT" || echo "connectors=false" >> "$GITHUB_OUTPUT"
+            matches '^(assets/|\.github/workflows/ci\.yml$)' && echo "viewer=true" >> "$GITHUB_OUTPUT" || echo "viewer=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  validate:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # bin/test-parallel --ci-shard INDEX/13: shard 0 is the viewer and plugins
+        # job, which the viewer-unit and plugin-tests jobs below run. Shards 1 to
+        # 12 are ExUnit partitions balanced with test/support/timings.json.
+        partition: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clay_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      MIX_ENV: test
+      QT_QPA_PLATFORM: offscreen
+      TEST_DATABASE_URL: ecto://postgres:postgres@localhost:5432/clay_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: '28.3.1'
+          elixir-version: '1.19.5'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.8.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.9.26'
+          enable-cache: true
+          cache-dependency-glob: py/uv.lock
+      - name: Cache Mix deps and test build
+        if: matrix.partition == 1
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            deps
+            _build/test
+          key: mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-${{ hashFiles('mix.lock') }}-${{ github.sha }}
+          restore-keys: |
+            mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-${{ hashFiles('mix.lock') }}-
+            mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-
+      - name: Restore Mix deps and test build
+        if: matrix.partition != 1
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            deps
+            _build/test
+          key: mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-${{ hashFiles('mix.lock') }}-${{ github.sha }}
+          restore-keys: |
+            mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-${{ hashFiles('mix.lock') }}-
+            mix-v3-${{ runner.os }}-${{ runner.arch }}-otp28.3.1-ex1.19.5-
+      - name: Restore source mtimes for incremental Mix compile
+        run: python3 scripts/ci_mtime_cache.py restore _build/test/.ci-mtimes.json
+      - name: Cache Node modules
+        id: node-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            assets/node_modules
+            priv/agent/claude_sdk/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('assets/package-lock.json', 'priv/agent/claude_sdk/package-lock.json') }}
+      - run: uv sync --frozen --project py --python 3.12
+      - if: steps.node-cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci --prefix assets --ignore-scripts
+          make agent-sdk
+      - run: mix deps.get
+      # Precompiled NIFs download from GitHub releases at deps compile time,
+      # which intermittently returns 504. Retry only that download.
+      - name: Compile dependencies, retrying NIF downloads
+        run: |
+          for attempt in 1 2 3 4; do
+            mix deps.compile && exit 0
+            echo "deps.compile failed (attempt $attempt), retrying"
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Cache pinned OpenSCAD
+        id: openscad-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/clay-openscad
+          key: openscad-${{ runner.os }}-${{ runner.arch }}-2026.09.29-bae04224
+      - name: Install pinned OpenSCAD for integration tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          pkgs="zsh fonts-dejavu-core fontconfig libgl1-mesa-dri libglx-mesa0 libegl1 libopengl0 libglu1-mesa libxrender1 libxkbcommon-x11-0 libxcb-cursor0 libharfbuzz0b libdbus-1-3 libxi6 libxrandr2 libxinerama1 libxcursor1 libgomp1"
+          if [ ! -d "$HOME/.cache/clay-openscad/extracted" ]; then
+            pkgs="$pkgs squashfs-tools"
+          fi
+          missing=""
+          for pkg in $pkgs; do
+            dpkg -s "$pkg" >/dev/null 2>&1 || missing="$missing $pkg"
+          done
+          if [ -n "$missing" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-upgrade --no-install-recommends $missing
+          fi
+          if [ ! -d "$HOME/.cache/clay-openscad/extracted" ]; then
+            mkdir -p "$HOME/.cache/clay-openscad"
+            curl -fSL https://files.openscad.org/snapshots/OpenSCAD-2026.09.29-x86_64.AppImage -o "$RUNNER_TEMP/openscad.AppImage"
+            echo "bae042240484a2c972688d8bb714c04b3422a4d731b3c573e104b3a21854d23c  $RUNNER_TEMP/openscad.AppImage" | sha256sum -c -
+            python infra/worker-images/extract-appimage.py "$RUNNER_TEMP/openscad.AppImage" "$HOME/.cache/clay-openscad/extracted"
+          fi
+          mkdir -p "$RUNNER_TEMP/clay-bin"
+          sed "s|/opt/openscad|$HOME/.cache/clay-openscad/extracted|g" infra/worker-images/openscad > "$RUNNER_TEMP/clay-bin/openscad"
+          chmod +x "$RUNNER_TEMP/clay-bin/openscad"
+          "$RUNNER_TEMP/clay-bin/openscad" --version
+          echo "$RUNNER_TEMP/clay-bin" >> "$GITHUB_PATH"
+      - name: Cache pinned Codex CLI
+        id: codex-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/clay-codex
+          key: codex-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('priv/agent/codex.json') }}
+      - name: Install the pinned Codex CLI for worker integration tests
+        run: |
+          if [ ! -x "$HOME/.cache/clay-codex/bin/codex" ]; then
+            python infra/worker-images/install-codex.py priv/agent/codex.json "$HOME/.cache/clay-codex"
+          fi
+          echo "$HOME/.cache/clay-codex/bin" >> "$GITHUB_PATH"
+      - run: mix compile --warnings-as-errors
+      - name: Save source mtimes for incremental Mix compile
+        if: matrix.partition == 1
+        run: python3 scripts/ci_mtime_cache.py save _build/test/.ci-mtimes.json lib config test/support mix.exs mix.lock
+      - if: matrix.partition == 1
+        run: mix format --check-formatted
+      - name: Run ExUnit shard ${{ matrix.partition }}/12
+        env:
+          CLAY_SKIP_COMPILE: '1'
+        run: bin/test-parallel --ci-shard "${{ matrix.partition }}/13"
+
+  viewer-unit:
+    needs: [changes]
+    if: needs.changes.outputs.viewer == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.8.0'
+      - name: Cache viewer Node modules
+        id: viewer-node-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: assets/node_modules
+          key: viewer-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('assets/package-lock.json') }}
+      - if: steps.viewer-node-cache.outputs.cache-hit != 'true'
+        run: npm ci --prefix assets --ignore-scripts
+      - run: make viewer-unit
+
+  plugin-tests:
+    needs: [changes]
+    if: needs.changes.outputs.plugins == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [curve-split, plugins-and-py]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - if: matrix.suite == 'plugins-and-py'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.8.0'
+      - name: Cache viewer Node modules
+        if: matrix.suite == 'plugins-and-py'
+        id: plugin-node-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: assets/node_modules
+          key: viewer-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('assets/package-lock.json') }}
+      - if: matrix.suite == 'plugins-and-py' && steps.plugin-node-cache.outputs.cache-hit != 'true'
+        run: npm ci --prefix assets --ignore-scripts
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.9.26'
+          enable-cache: true
+          cache-dependency-glob: py/uv.lock
+      - run: uv sync --frozen --project py --python 3.12
+      - name: Cache pinned OpenSCAD
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/clay-openscad
+          key: openscad-${{ runner.os }}-${{ runner.arch }}-2026.09.29-bae04224
+      - name: Install pinned OpenSCAD for plugin tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools fonts-dejavu-core fontconfig libgl1-mesa-dri libglx-mesa0 libegl1 libopengl0 libglu1-mesa libxrender1 libxkbcommon-x11-0 libxcb-cursor0 libharfbuzz0b libdbus-1-3 libxi6 libxrandr2 libxinerama1 libxcursor1 libgomp1
+          if [ ! -d "$HOME/.cache/clay-openscad/extracted" ]; then
+            mkdir -p "$HOME/.cache/clay-openscad"
+            curl -fSL https://files.openscad.org/snapshots/OpenSCAD-2026.09.29-x86_64.AppImage -o "$RUNNER_TEMP/openscad.AppImage"
+            echo "bae042240484a2c972688d8bb714c04b3422a4d731b3c573e104b3a21854d23c  $RUNNER_TEMP/openscad.AppImage" | sha256sum -c -
+            python infra/worker-images/extract-appimage.py "$RUNNER_TEMP/openscad.AppImage" "$HOME/.cache/clay-openscad/extracted"
+          fi
+          mkdir -p "$RUNNER_TEMP/clay-bin"
+          sed "s|/opt/openscad|$HOME/.cache/clay-openscad/extracted|g" infra/worker-images/openscad > "$RUNNER_TEMP/clay-bin/openscad"
+          chmod +x "$RUNNER_TEMP/clay-bin/openscad"
+          "$RUNNER_TEMP/clay-bin/openscad" --version
+          echo "$RUNNER_TEMP/clay-bin" >> "$GITHUB_PATH"
+      - if: matrix.suite == 'curve-split'
+        run: uv run --project py pytest -n auto --dist loadgroup plugins/curve_split/tests
+      - if: matrix.suite == 'plugins-and-py'
+        run: uv run --project py pytest -n auto --dist worksteal plugins/print_extras/tests plugins/mirror/tests plugins/flatten_bottom/tests plugins/fit_bed/tests plugins/texture/tests
+      - if: matrix.suite == 'plugins-and-py'
+        run: uv run --project py pytest -n auto --dist worksteal py/tests/test_pieces.py py/tests/test_export3mf.py py/tests/test_export3mf_volumes.py py/tests/test_compose.py py/tests/test_negative.py py/tests/test_parts.py py/tests/test_parts_parity.py py/tests/test_seams.py py/tests/test_caps.py py/tests/test_plug.py py/tests/test_curve_split_cli.py py/tests/test_mechanics_sequence.py
+
+  connector-contracts:
+    name: Connector and drawing contracts
+    needs: [changes]
+    if: needs.changes.outputs.connectors == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: '0.9.26'
+          enable-cache: true
+          cache-dependency-glob: py/uv.lock
+      - run: uv sync --frozen --project py --python 3.12
+      - name: Cache pinned OpenSCAD
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/clay-openscad
+          key: openscad-${{ runner.os }}-${{ runner.arch }}-2026.09.29-bae04224
+      - name: Install pinned OpenSCAD for connector contracts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools fonts-dejavu-core fontconfig libgl1-mesa-dri libglx-mesa0 libegl1 libopengl0 libglu1-mesa libxrender1 libxkbcommon-x11-0 libxcb-cursor0 libharfbuzz0b libdbus-1-3 libxi6 libxrandr2 libxinerama1 libxcursor1 libgomp1
+          if [ ! -d "$HOME/.cache/clay-openscad/extracted" ]; then
+            mkdir -p "$HOME/.cache/clay-openscad"
+            curl -fSL https://files.openscad.org/snapshots/OpenSCAD-2026.09.29-x86_64.AppImage -o "$RUNNER_TEMP/openscad.AppImage"
+            echo "bae042240484a2c972688d8bb714c04b3422a4d731b3c573e104b3a21854d23c  $RUNNER_TEMP/openscad.AppImage" | sha256sum -c -
+            python infra/worker-images/extract-appimage.py "$RUNNER_TEMP/openscad.AppImage" "$HOME/.cache/clay-openscad/extracted"
+          fi
+          mkdir -p "$RUNNER_TEMP/clay-bin"
+          sed "s|/opt/openscad|$HOME/.cache/clay-openscad/extracted|g" infra/worker-images/openscad > "$RUNNER_TEMP/clay-bin/openscad"
+          chmod +x "$RUNNER_TEMP/clay-bin/openscad"
+          "$RUNNER_TEMP/clay-bin/openscad" --version
+          echo "$RUNNER_TEMP/clay-bin" >> "$GITHUB_PATH"
+      - run: uv run --project py pytest -n auto --dist loadgroup py/tests/test_cut_connectors.py py/tests/test_drawing.py plugins/split/tests

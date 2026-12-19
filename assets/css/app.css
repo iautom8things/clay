@@ -1,0 +1,22 @@
+/* Clay's stylesheet. This file only wires things together: Tailwind, Kiln
+   (tokens, the Tailwind theme, the component library), then one file per
+   area of the app. See docs/DESIGN.md. */
+
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+@import "./theme.css";
+@import "./ui.css";
+@import "./shell.css";
+@import "./chat.css";
+@import "./panels.css";
+@import "./print.css";
+@import "./viewer.css";
+@import "./multicam.css";
+@import "./sketch.css";
+
+@source "../css";
+@source "../js";
+@source "../../lib/clay_web";
+
+/* "hero-#{ICON}" classes; the heroicons checkout is managed by mix.exs. */
+@plugin "../vendor/heroicons";

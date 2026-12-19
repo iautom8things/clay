@@ -1,0 +1,14 @@
+[project]
+name = "clay-plugin-step-import"
+version = "1.0.0"
+description = "Clay plugin: STEP files to meshes (build123d and OpenCascade)."
+requires-python = ">=3.12,<3.14"
+dependencies = ["build123d==0.13.0"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+# Clay runs on an Apple silicon Mac: resolve to versions with wheels for it.
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
