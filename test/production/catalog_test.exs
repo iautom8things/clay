@@ -29,7 +29,7 @@ defmodule Clay.Gates.CatalogTest do
     end
   end
 
-  test "network checks are staging only until M8 and require denial evidence" do
+  test "network checks are staging only and require denial evidence" do
     ids =
       ~w(G2.public_ip G2.dns_txt G2.control_plane G2.database G2.epmd G2.distribution G2.foreign_bucket G2.credentials G2.metadata G5.reaper G5.reaper_alert G7.rds_restore G7.s3_restore G7.incident_drill G7.key_suspension G7.idle_bill)
 
@@ -65,7 +65,7 @@ defmodule Clay.Gates.CatalogTest do
   defp assert_staging_labels(checks) do
     for check <- checks do
       assert check.environment == :staging_only
-      if check.pending, do: assert(check.pending =~ "staging only until M8")
+      if check.pending, do: assert(check.pending =~ "staging only")
     end
   end
 
