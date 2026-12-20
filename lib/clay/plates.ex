@@ -140,6 +140,43 @@ defmodule Clay.Plates do
   end
 
   @doc """
+  The layout's parts too big for the printer's bed: the planner's
+  `bed_overflow` issues. Each such part prints anyway, centred on a plate of
+  its own, so it can be scaled or cut in Bambu Studio.
+  """
+  @spec overflow(layout() | nil) :: [map()]
+  def overflow(%{"issues" => issues}) when is_list(issues),
+    do: Enum.filter(issues, &(&1["code"] == "bed_overflow"))
+
+  def overflow(_layout), do: []
+
+  @doc """
+  What a dismissed overflow notice covers: the same parts with the same
+  messages, which name their sizes and the printer, give the same key.
+  """
+  @spec overflow_key([map()]) :: non_neg_integer()
+  def overflow_key(issues),
+    do: issues |> Enum.map(&{&1["objects"], &1["message"]}) |> Enum.sort() |> :erlang.phash2()
+
+  @doc "The overflow key the user last dismissed in Print, or nil."
+  @spec dismissed(Project.t()) :: non_neg_integer() | nil
+  def dismissed(%Project{} = project) do
+    with {:ok, body} <- File.read(dismissed_path(project)),
+         {:ok, %{"bed_overflow" => key}} when is_integer(key) <- Jason.decode(body) do
+      key
+    else
+      _ -> nil
+    end
+  end
+
+  @doc "Keeps the overflow notice for `key` hidden in this project until the key changes."
+  @spec dismiss(Project.t(), non_neg_integer()) :: :ok
+  def dismiss(%Project{} = project, key) when is_integer(key),
+    do: write!(dismissed_path(project), Jason.encode!(%{"bed_overflow" => key}))
+
+  defp dismissed_path(project), do: Project.path(project, "dismissed.json")
+
+  @doc """
   The user's arrangement for `printer` as the planner takes it
   (`%{"plates" => [%{"objects" => [%{"id", "at", "turn_z"}]}]}`), or nil
   when Clay arranges, or the arrangement was made for another printer or

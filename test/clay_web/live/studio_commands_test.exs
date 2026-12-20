@@ -75,6 +75,20 @@ defmodule ClayWeb.StudioCommandsTest do
              ~w(arrange bed colors dims explode fit full hide isolate labels measure motion move photo point ref rotate scale section send split surface view wire)
   end
 
+  @tag spec: "clay.studio_shell.direct_cad"
+  test "Auto-arrange and Fit to bed stay in the command list on Local Main" do
+    local = Map.new(Commands.registry(context()), &{&1.id, &1})
+    assert local["view-arrange"].available?
+    assert local["fit-to-bed"].available?
+    assert local["fit-to-bed"].action == {:event, "fit_to_bed", %{id: "part"}}
+
+    for ctx <- [context(%{area: %{id: "draft"}}), context(%{hosted: true})] do
+      commands = Map.new(Commands.registry(ctx), &{&1.id, &1})
+      refute commands["view-arrange"].available?
+      refute commands["fit-to-bed"].available?
+    end
+  end
+
   @tag spec: "clay.studio_feedback.pending"
   test "async command destinations retain busy availability after acknowledgement" do
     commands =

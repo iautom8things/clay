@@ -1159,6 +1159,40 @@ defmodule ClayWeb.PrintModeTest do
     assert has_element?(view, "#plates-tower", "Plate 1 (Base, Lid) prints in several colours")
   end
 
+  @tag spec: "clay.print_flow.too_big"
+  test "a part too big for the bed says so in Print until dismissed, and again once it changes",
+       %{conn: conn, project: project} do
+    too_big = fn width ->
+      project
+      |> PlatesFixture.layout()
+      |> Map.put("issues", [
+        %{
+          "code" => "bed_overflow",
+          "severity" => "warning",
+          "objects" => ["base"],
+          "message" =>
+            "base is #{width} x 40 mm: it doesn't fit the X1C's usable 244 x 244 mm bed at any turn. Split it. Centred on its own plate so you can scale or cut it in Bambu Studio."
+        }
+      ])
+      |> then(&PlatesFixture.cache!(project, &1))
+    end
+
+    too_big.(300)
+    {:ok, view, _} = live(conn, ~p"/p/zt_print?tab=print")
+    assert has_element?(view, "#plates-overflow", "Base is 300 x 40 mm")
+
+    view |> element("#plates-overflow-dismiss") |> render_click()
+    refute has_element?(view, "#plates-overflow")
+
+    {:ok, view, _} = live(conn, ~p"/p/zt_print?tab=print")
+    assert has_element?(view, "#plates-arrange")
+    refute has_element?(view, "#plates-overflow")
+
+    too_big.(320)
+    {:ok, view, _} = live(conn, ~p"/p/zt_print?tab=print")
+    assert has_element?(view, "#plates-overflow", "Base is 320 x 40 mm")
+  end
+
   test "the printer picker switches the account's printer and lays out for it", %{
     conn: conn,
     project: project,

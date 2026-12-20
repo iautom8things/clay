@@ -8,7 +8,8 @@ defmodule ClayWeb.Chat.Composer do
 
   `#composer` keeps its hook: it grows with the text, sends on Enter with a
   hardware keyboard, clears once the server says the message went out
-  (`composer:sent`), and turns a pasted image into an attachment. It also
+  (`composer:sent`), and turns a pasted image, or files dropped anywhere on
+  the page, the stage included, into attachments. It also
   takes the handoff from the projects page's make bar: the text and files
   sent from there, which it sends once the files are up.
   """
@@ -17,9 +18,14 @@ defmodule ClayWeb.Chat.Composer do
   alias ClayWeb.{ChatComponents, ChatOnly}
 
   # Explicit MIME wildcards make iOS offer "Take Photo or Video" and the whole library.
-  @accept ~w(image/* video/* .usdz .usd .obj .ply .stl .glb .gltf .3mf .off .step .stp .scad)
+  # The image extensions catch photos the browser gives no type, like HEIC from Finder.
+  @accept ~w(image/* video/* .jpg .jpeg .png .webp .heic .heif .usdz .usd .obj .ply .stl .glb .gltf .3mf .off .step .stp .scad)
   @max_file_size 2_000_000_000
   @max_entries 8
+  # Two rows of photo thumbnails hold 8. Past that, 7 show with a "+N more" chip
+  # (`.kc-attachments[data-capped]` in chat.css hides the rest).
+  @attachments_fit 8
+  @attachments_shown 7
 
   @doc "What `+` takes, before hosted narrows it (`Clay.Uploads.options/1`)."
   def accept, do: @accept
@@ -96,10 +102,16 @@ defmodule ClayWeb.Chat.Composer do
   attr :compare_files, :list, default: []
 
   def composer(assigns) do
+    count =
+      length(entries(assigns.upload)) + length(assigns.snapshots) +
+        length(assigns.compare_images) + length(assigns.compare_files)
+
     assigns =
       assign(assigns,
         attach_label: attach_label(),
-        upload_errors: if(assigns.upload, do: upload_errors(assigns.upload), else: [])
+        upload_errors: if(assigns.upload, do: upload_errors(assigns.upload), else: []),
+        attachments: count,
+        hidden: if(count > @attachments_fit, do: count - @attachments_shown, else: 0)
       )
 
     ~H"""
@@ -114,10 +126,10 @@ defmodule ClayWeb.Chat.Composer do
       data-agent-stopping={@stopping}
     >
       <div
-        :if={
-          entries(@upload) != [] or @snapshots != [] or @compare_images != [] or @compare_files != []
-        }
+        :if={@attachments > 0}
+        id={"#{@id}-attachments"}
         class="kc-attachments"
+        data-capped={@hidden > 0}
       >
         <.chip
           :for={snap <- @snapshots}
@@ -133,6 +145,7 @@ defmodule ClayWeb.Chat.Composer do
         <.chip
           :for={path <- @compare_images}
           variant="attachment"
+          thumb
           image={ChatComponents.image_url(@project, path)}
           on_remove={JS.push("compare_image_remove", value: %{path: path})}
           remove_label="Remove photo"
@@ -149,6 +162,18 @@ defmodule ClayWeb.Chat.Composer do
           {ext_label(path)}
         </.chip>
         <.attachment :for={entry <- entries(@upload)} entry={entry} upload={@upload} />
+        <.chip
+          :if={@hidden > 0}
+          id={"#{@id}-more"}
+          aria-expanded="false"
+          phx-click={
+            JS.toggle_attribute({"data-open", ""}, to: "##{@id}-attachments")
+            |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+          }
+        >
+          <span class="kc-more-shut">+{@hidden} more</span>
+          <span class="kc-more-open">Show less</span>
+        </.chip>
       </div>
       <.notice :for={err <- @upload_errors} tone="fail">
         {upload_error(err)}
@@ -346,6 +371,34 @@ defmodule ClayWeb.Chat.Composer do
             })
             this.upload("attach", files)
           })
+          // Files dropped anywhere on the page, the stage included, join the attachments, unless
+          // they land on a drop target of their own (this form, Media's tile, the Texture panel),
+          // which LiveView fills. The field lights up while files are over the page; dragover
+          // repeats, so when it stops the drag has left. A drop on another tab opens Talk.
+          const dragging = e => [...(e.dataTransfer?.types || [])].includes("Files")
+          const ownTarget = e => e.target instanceof Element && e.target.closest("[phx-drop-target]")
+          this.js().ignoreAttributes(el.form, ["data-dropping"])
+          this.onDragOver = e => {
+            if (!dragging(e)) return
+            e.preventDefault()
+            el.form.toggleAttribute("data-dropping", !ownTarget(e))
+            clearTimeout(this.dragEnd)
+            this.dragEnd = setTimeout(() => el.form.removeAttribute("data-dropping"), 150)
+          }
+          this.onDrop = e => {
+            if (!dragging(e)) return
+            el.form.removeAttribute("data-dropping")
+            const files = [...e.dataTransfer.files]
+            if (ownTarget(e) || files.length === 0) return
+            e.preventDefault()
+            this.upload("attach", files)
+            if (!el.checkVisibility()) this.pushEvent("tab", {tab: "chat"})
+          }
+          // The /design catalog draws the composer with no upload.
+          if (el.form.querySelector("input[type=file]")) {
+            window.addEventListener("dragover", this.onDragOver)
+            window.addEventListener("drop", this.onDrop)
+          }
           // A claim or an example that starts a sentence leaves the caret after it.
           this.handleEvent("composer:focus", ({detent}) => {
             el.focus({preventScroll: true})
@@ -384,6 +437,11 @@ defmodule ClayWeb.Chat.Composer do
           if (this.handoff) this.handOff()
           else composerDelivery.recover(this.el)
         },
+        destroyed() {
+          window.removeEventListener("dragover", this.onDragOver)
+          window.removeEventListener("drop", this.onDrop)
+          clearTimeout(this.dragEnd)
+        },
         // Fresh File objects: the uploader skips files it already tracks, and a rejoin leaves
         // the old ones marked as uploading.
         handOff() {
@@ -408,13 +466,15 @@ defmodule ClayWeb.Chat.Composer do
   attr :upload, :any, default: nil
 
   # A file waiting to send: a photo shows itself; a video or a scan shows its kind.
+  # Chrome can't draw a HEIC, so one shows the photo icon until it's a JPEG.
   defp attachment(assigns) do
     errs = if assigns.upload, do: upload_errors(assigns.upload, assigns.entry), else: []
+    %{client_name: name, client_type: type} = assigns.entry
 
     assigns =
       assign(assigns,
         errors: errs,
-        image?: String.starts_with?(assigns.entry.client_type, "image/"),
+        image?: photo?(name, type) and not Clay.Pipeline.heic?(name),
         progress:
           if(errs == [] and assigns.entry.progress < 100, do: assigns.entry.progress / 100)
       )
@@ -422,6 +482,7 @@ defmodule ClayWeb.Chat.Composer do
     ~H"""
     <.chip
       variant="attachment"
+      thumb={@image? and !@progress and @errors == []}
       progress={@progress}
       icon={
         cond do
@@ -447,10 +508,17 @@ defmodule ClayWeb.Chat.Composer do
   defp upload_error(%{reason: reason}) when is_binary(reason), do: reason
   defp upload_error(err), do: "Upload failed (#{inspect(err)})."
 
+  @doc """
+  Whether a file is a photo, by its MIME type, or by its extension when the
+  browser gives none (macOS often sends HEIC with an empty type).
+  """
+  def photo?(name, type),
+    do: String.starts_with?(type, "image/") or Clay.Uploads.image_type?(name)
+
   @doc "An attachment's icon on its chip, for when it shows no picture."
   def kind_icon(entry) do
     cond do
-      String.starts_with?(entry.client_type, "image/") -> "hero-photo-mini"
+      photo?(entry.client_name, entry.client_type) -> "hero-photo-mini"
       String.starts_with?(entry.client_type, "video/") -> "hero-video-camera-mini"
       true -> "hero-cube-mini"
     end
@@ -459,7 +527,7 @@ defmodule ClayWeb.Chat.Composer do
   @doc "What an attachment is, in a word or two: Photo, Video, or the file's kind (STL, STEP)."
   def kind_label(entry) do
     cond do
-      String.starts_with?(entry.client_type, "image/") -> "Photo"
+      photo?(entry.client_name, entry.client_type) -> "Photo"
       String.starts_with?(entry.client_type, "video/") -> "Video"
       true -> ext_label(entry.client_name)
     end

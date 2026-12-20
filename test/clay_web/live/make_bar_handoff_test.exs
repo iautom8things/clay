@@ -13,6 +13,8 @@ defmodule ClayWeb.MakeBarHandoffTest do
   alias ClayWeb.Chat.Composer
 
   @png <<0x89, "PNG", "\r\n", 0x1A, "\n">>
+  # A 640x480 HEIC made with sips from a flat test card.
+  @heic Path.expand("../../fixtures/uploads/photo.heic", __DIR__)
 
   setup do
     tmp =
@@ -210,6 +212,31 @@ defmodule ClayWeb.MakeBarHandoffTest do
       assert_push_event(view, "composer:send", %{})
     end
 
+    @tag :integration
+    @tag skip: is_nil(System.find_executable("sips")) && "needs macOS sips"
+    @tag spec: "clay.uploads.photos_heic"
+    test "a HEIC turns into a JPEG on arrival, keeps its original and counts for the handoff",
+         %{conn: conn, project: project} do
+      {:ok, view, _html} = live(conn, ~p"/p/#{project.id}")
+      # macOS often hands the browser a HEIC with no type.
+      heic = %{name: "IMG_0001.HEIC", content: File.read!(@heic), type: ""}
+      files = file_input(view, "#composer-form", :attach, [heic, png("a.png")])
+
+      view
+      |> element("#composer")
+      |> render_hook("send_when_attached", %{"text" => "A knob like this", "count" => 2})
+
+      render_upload(files, "a.png")
+      refute_push_event(view, "composer:send", %{})
+
+      # The converted photo has left the entries and still counts as the second file.
+      render_upload(files, "IMG_0001.HEIC")
+      assert has_element?(view, "#composer-form .kc-attachments img[src*='_IMG_0001.jpg']")
+      media = Clay.Project.media_dir(project)
+      assert [_] = Path.wildcard(Path.join(media, "originals/*_IMG_0001.HEIC"))
+      assert_push_event(view, "composer:send", %{})
+    end
+
     test "sends at once when the files beat the handoff", %{conn: conn, project: project} do
       {:ok, view, _html} = live(conn, ~p"/p/#{project.id}")
       files = file_input(view, "#composer-form", :attach, [png("a.png")])
@@ -233,6 +260,16 @@ defmodule ClayWeb.MakeBarHandoffTest do
       assert :ok = Composer.check_attachment("notes.txt", "text/plain", 1_000)
       assert :ok = Composer.check_attachment("huge.mov", "video/quicktime", 5_000_000_000)
       assert {:error, :empty} = Composer.check_attachment("rail.jpg", "image/jpeg", 0)
+    end
+
+    @tag spec: "clay.uploads.photos_heic"
+    test "a HEIC or HEIF photo passes by its extension when the browser gives no type" do
+      assert ~w(.heic .heif) -- Composer.accept() == []
+      assert :ok = Composer.check_attachment("IMG_0001.HEIC", "", 1_000)
+
+      put_env(:hosted, true)
+      assert :ok = Composer.check_attachment("IMG_0001.HEIC", "", 1_000)
+      assert :ok = Composer.check_attachment("pear.heif", "image/heif", 1_000)
     end
 
     @tag spec: "clay.uploads.hosted_limits"

@@ -268,31 +268,6 @@
 /* ---- Ambient chips, full screen exit, the axis gizmo -------------------- */
 .cv-ambient { position: absolute; z-index: var(--k-z-canvas-chrome); top: calc(var(--cv-inset-t) + 12px); left: calc(var(--cv-inset-l) + 12px); right: calc(var(--cv-inset-r) + 100px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
 .cv-ambient > * { pointer-events: auto; }
-.cv-bed-fit {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%;
-  padding: 4px 6px 4px 12px; border-radius: var(--k-r-capsule);
-  background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
-  box-shadow: var(--k-glass-edge), var(--k-shadow-float);
-  border: 1px solid color-mix(in srgb, var(--k-fail) 42%, transparent);
-  color: var(--k-label); font-size: var(--k-footnote); font-weight: 600; font-variant-numeric: tabular-nums;
-  animation: cv-fade var(--k-dur-fast) var(--k-ease-out);
-}
-.cv-bed-fit-dot {
-  flex: none; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--k-fail); box-shadow: 0 0 0 3px var(--k-fail-soft);
-}
-.cv-bed-fit-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--k-fail-text); }
-.cv-bed-fit-btn {
-  flex: none; height: 26px; padding: 0 10px; border-radius: var(--k-r-capsule); cursor: pointer;
-  background: var(--k-fill-2); color: var(--k-label); font-size: var(--k-caption); font-weight: 600;
-  white-space: nowrap; transition: background-color var(--k-dur-fast) var(--k-ease-out), transform var(--k-dur-instant);
-}
-@media (max-width: 639px) {
-  .cv-bed-fit { gap: 6px; padding: 4px 5px 4px 10px; font-size: var(--k-caption); }
-  .cv-bed-fit-btn { padding: 0 8px; }
-}
-.cv-bed-fit-btn:hover { background: var(--k-fill); }
-.cv-bed-fit-btn:active { transform: scale(var(--k-press-scale)); }
 .cv-alert {
   display: inline-flex; align-items: center; gap: 6px; height: 36px; max-width: 100%; padding: 0 14px 0 10px; border-radius: var(--k-r-capsule); cursor: pointer;
   background: var(--k-glass-strong); -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
@@ -701,17 +676,18 @@
 .studio-measure-badge[data-tone="fail"] { border-color: var(--k-fail); color: var(--k-fail-text); }
 .studio-measure-badge[data-tone="pass"] { border-color: var(--k-pass); color: var(--k-pass-text); }
 
-.studio-note-callout {
-  position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform;
-}
+/* The dot sits on the anchor and the card is placed beside it in the free stage
+   (stage_overlays.js placeNote), both in the layer's coordinates. */
+.studio-note-callout { position: absolute; left: 0; top: 0; pointer-events: none; }
 .studio-note-dot {
-  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; will-change: transform;
   background: var(--k-agent); box-shadow: 0 0 0 2px var(--k-surface);
 }
 .studio-note-callout[data-kind="problem"] .studio-note-dot { background: var(--k-warn); }
 .studio-note-box {
-  position: absolute; left: 12px; bottom: 10px; pointer-events: auto;
-  display: flex; align-items: flex-start; gap: 6px; max-width: 240px; padding: 7px 9px;
+  position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform;
+  box-sizing: border-box; width: 320px; max-height: 220px;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 9px;
   border-radius: 12px; background: var(--k-glass-strong);
   -webkit-backdrop-filter: var(--k-glass-blur); backdrop-filter: var(--k-glass-blur);
   box-shadow: var(--ring, var(--k-glass-edge)), var(--k-shadow-overlay);
@@ -724,10 +700,11 @@
   padding: 2px 5px; border-radius: 5px; background: var(--k-agent-soft); color: var(--k-agent-text);
 }
 .studio-note-callout[data-kind="problem"] .studio-note-kind { background: var(--k-warn-soft); color: var(--k-warn-text); }
-.studio-note-text { min-width: 0; overflow-wrap: anywhere; }
+.studio-note-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.studio-note-text { margin: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: break-word; }
 .studio-note-close {
-  flex: none; width: 20px; height: 20px; margin: -2px -3px 0 0; border-radius: 50%;
-  display: grid; place-items: center; color: var(--k-label-2); font-size: 14px; cursor: pointer;
+  flex: none; width: 28px; height: 28px; margin: 0 -6px 0 0; border-radius: 50%;
+  display: grid; place-items: center; color: var(--k-label-2); font-size: 18px; line-height: 1; cursor: pointer;
 }
 .studio-note-close:hover { background: var(--k-fill-2); color: var(--k-label); }
 

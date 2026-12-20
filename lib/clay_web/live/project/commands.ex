@@ -170,6 +170,13 @@ defmodule ClayWeb.Project.Commands do
           edit_reason(local?, main?, selected?)
         ),
         command(
+          "fit-to-bed",
+          "Part · Fit to bed",
+          {:event, "fit_to_bed", %{id: c.selected}},
+          part_edit?,
+          edit_reason(local?, main?, selected?)
+        ),
+        command(
           "duplicate",
           "Part · Duplicate (⌘D)",
           {:event, "duplicate", %{id: c.selected}},
@@ -327,7 +334,7 @@ defmodule ClayWeb.Project.Commands do
         do:
           Enum.reject(
             commands,
-            &(&1.id in ~w(print plugins add quick-add-box quick-add-cylinder quick-add-sphere undo redo drop-to-bed center-on-bed duplicate mirror-x mirror-y mirror-z flatten-bottom laser render fit-check texture model comparisons calibration antigravity view-point view-send view-move view-rotate view-scale view-arrange view-hide view-surface view-colors view-split))
+            &(&1.id in ~w(print plugins add quick-add-box quick-add-cylinder quick-add-sphere undo redo drop-to-bed center-on-bed fit-to-bed duplicate mirror-x mirror-y mirror-z flatten-bottom laser render fit-check texture model comparisons calibration antigravity view-point view-send view-move view-rotate view-scale view-arrange view-hide view-surface view-colors view-split))
           ),
         else: commands
 

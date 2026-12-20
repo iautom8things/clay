@@ -157,8 +157,6 @@ export class Viewer {
       dismissNotice: () => this.chrome({notice: null, noticeKind: null}),
       quickColorPreview: hex => this.quickColor(hex, {commit: false}),
       quickColor: hex => this.quickColor(hex, {commit: true}),
-      switchPrinter: id => this.callbacks.onSwitchPrinter?.(id),
-      fitToBed: partId => this.callbacks.onFitToBed?.(partId),
     })
 
     // Hemisphere for ambient, plus key and fill lights that ride with the camera so
@@ -606,7 +604,7 @@ export class Viewer {
     }
     if (patch.visible !== undefined) {
       this.rebuildGrid()
-      this.refreshBedFit()
+      this.syncBed()
     }
     this.requestRender()
     return true
@@ -623,29 +621,19 @@ export class Viewer {
     return true
   }
 
-  setPrinter(printer, printers = null) {
+  setPrinter(printer) {
     if (!this.bedVolume) return
-    this.bedVolume.setPrinter(printer || DEFAULT_PRINTER, printers)
+    this.bedVolume.setPrinter(printer || DEFAULT_PRINTER)
     this.state.printer = this.bedVolume.printer
-    this.refreshBedFit()
+    this.syncBed()
     this.ui.render(this.state)
     this.requestRender()
   }
 
-  refreshBedFit({focusId = this.drag?.id || this.state.selected || null} = {}) {
-    if (!this.bedVolume) return null
+  syncBed() {
+    if (!this.bedVolume) return
     this.bedVolume.setVisible(this.state.hasContent && !this.plates?.on && !this.guide?.on)
     this.bedVolume.setExpanded(!!this.state.bedVolume)
-    const fit = this.bedVolume.evaluate(this.objects, {focusId})
-    const prev = this.state.bedFit
-    const changed =
-      !!fit.exceeds !== !!prev?.exceeds ||
-      fit.label !== prev?.label ||
-      fit.suggestedPrinter?.id !== prev?.suggestedPrinter?.id ||
-      fit.primary?.id !== prev?.primary?.id
-    this.state.bedFit = fit
-    if (changed) this.ui.render(this.state)
-    return fit
   }
 
   // Hosted, a version whose render the worker didn't finish: an empty view says so
@@ -1158,7 +1146,7 @@ export class Viewer {
     if (s.isolated && !this.objects.get(s.isolated)) s.isolated = null
     this.objects.setStyle({isolated: s.isolated})
     this.rebuildGrid()
-    this.refreshBedFit()
+    this.syncBed()
     this.refreshSelection()
     this.syncTags()
     this.set({sizes: this.printSizes(), sectionRange: this.rangeFor(s.sectionAxis, box), sectionPos: this.clampSection(s.sectionPos, box, first)})
@@ -1362,7 +1350,7 @@ export class Viewer {
     }
     if (has("section", "sectionAxis", "sectionPos", "sectionFlip", "t", "motion", "explode", "explodeF")) this.updatePlane()
     if (has("move", "moveMode", "refVisible", "t", "motion", "explode")) this.attachGizmo()
-    if (has("bedVolume")) this.refreshBedFit()
+    if (has("bedVolume")) this.syncBed()
     if (has("labels", "refVisible")) this.syncTags()
     if (has("full")) {
       this.root.classList.toggle("cv-full", s.full)
@@ -1712,14 +1700,12 @@ export class Viewer {
       this.dragNote = `${w} × ${d} × ${h} mm (${pct}%)`
       this.updateDragHud(this.proxy.position, `${w} × ${d} × ${h} mm`, `${pct}% scale`)
       if (this.ui.moveNote) this.ui.moveNote.textContent = this.dragNote
-      this.refreshBedFit({focusId: this.drag.id})
       this.requestRender()
       return
     }
     const delta = this.dragDelta()
     for (const [e, base] of this.drag.bases) e.base.copy(base).premultiply(delta)
     this.updatePose()
-    this.refreshBedFit({focusId: this.drag.id})
     const sz = this.drag.startSize
     const dimText = `${sz.x.toFixed(1)} × ${sz.y.toFixed(1)} × ${sz.z.toFixed(1)} mm`
     if (mode === "translate") {
@@ -1799,7 +1785,6 @@ export class Viewer {
       }
       const {payload} = this.scaledDims(drag.startSource, drag.startSize, sv)
       this.shadowDirty = true
-      this.refreshBedFit({focusId: drag.id})
       this.callbacks.onResize?.(drag.id, payload)
       this.attachGizmo()
       return
@@ -1814,7 +1799,6 @@ export class Viewer {
     const e = this.objects.get(drag.id)
     if (!e) return this.set({})
     this.shadowDirty = true
-    this.refreshBedFit({focusId: drag.id})
     this.callbacks.onMove?.(drag.id, toRowMajor(e.base))
     this.attachGizmo()
     this.set({

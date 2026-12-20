@@ -28,8 +28,6 @@ export const ModelViewer = {
       onResize: (id, payload) => this.pushServerEvent("viewer:resized", {id, ...payload}),
       onQuickColor: (id, color) => this.pushServerEvent("quick_color", {id, color}),
       onArrange: () => this.pushServerEvent("auto_arrange", {}),
-      onSwitchPrinter: printer => this.pushServerEvent("stage_printer", {printer}),
-      onFitToBed: id => this.pushServerEvent("fit_to_bed", id ? {id} : {}),
       onAlign: payload => this.pushServerEvent("align_parts", payload),
       onDistribute: payload => this.pushServerEvent("distribute_parts", payload),
       onSnapFace: payload => this.pushServerEvent("viewer:snap_face", payload),
@@ -172,7 +170,7 @@ export const ModelViewer = {
     this.handleEvent("viewer:select", ({id, ids}) =>
       this.viewer.select(id, {silent: true, ...(Array.isArray(ids) ? {ids} : {})}),
     )
-    this.handleEvent("viewer:printer", ({printer, printers}) => this.viewer.setPrinter(printer, printers))
+    this.handleEvent("viewer:printer", ({printer}) => this.viewer.setPrinter(printer))
     this.mountOptimisticStyle()
     this.handleEvent("viewer:camera", ({view, director}) => {
       if (director) return this.directorScene()
@@ -527,14 +525,10 @@ export const ModelViewer = {
 
   syncPrinterFromDataset() {
     const rawPrinter = this.el.dataset.printer
-    const rawPrinters = this.el.dataset.printers
-    const key = `${rawPrinter || ""}|${rawPrinters || ""}`
-    if (!rawPrinter || key === this.printerDatasetKey) return
-    this.printerDatasetKey = key
+    if (!rawPrinter || rawPrinter === this.printerDatasetKey) return
+    this.printerDatasetKey = rawPrinter
     try {
-      const printer = JSON.parse(rawPrinter)
-      const printers = rawPrinters ? JSON.parse(rawPrinters) : null
-      this.viewer?.setPrinter(printer, printers)
+      this.viewer?.setPrinter(JSON.parse(rawPrinter))
     } catch {}
   },
 

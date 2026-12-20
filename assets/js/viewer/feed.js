@@ -55,7 +55,6 @@ export class Feed {
       labels: false,
       bedVolume: false,
       printer: null,
-      bedFit: null,
       canArrange: !!callbacks.onArrange,
       canQuickColor: !!callbacks.onQuickColor,
       dims: true,

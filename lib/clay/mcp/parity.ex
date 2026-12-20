@@ -344,6 +344,8 @@ defmodule Clay.MCP.Parity do
        "sets the account's default printer; export_print's printer exports for another without changing it"},
     "plates_retry" => ["export_print"],
     "plates_undo" => {:user_only, "puts back the arrangement the user's own Arrange replaced"},
+    "plates_dismiss" =>
+      {:user_only, "hides Print's too-big notice until the parts or printer it names change"},
     "export_again" => ["export_print"],
     "print_download" => ["export_print"],
     "print_open" => ["export_print"],
