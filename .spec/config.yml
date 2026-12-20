@@ -1,0 +1,82 @@
+default_base: origin/main
+test_paths:
+  - test
+# Match the test environment compilation paths, including the suite guard tools.
+lib_paths:
+  - lib
+  - test/support
+severities: {}
+
+overrides:
+  - file: lib/clay_web/endpoint.ex
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      Phoenix generates ClayWeb.Endpoint.call/2 and init/1 from the
+      use Phoenix.Endpoint macro, so Ancora's call graph attributes those calls
+      to Phoenix rather than lib/clay_web/endpoint.ex. UploadsOverhaulTest
+      exercises ClayWeb.Endpoint.call/2 directly and UploadsTest verifies
+      ClayWeb.Plugs.Parsers under clay.uploads.local_unrestricted.
+  - file: lib/clay_web/components/layouts/root.html.heex
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      Phoenix compiles this template into ClayWeb.Layouts.root/1 through
+      embed_templates. Ancora cannot trace that function to its HEEx file.
+      SignalThemeTest renders root/1 and checks the theme metadata.
+      StudioMountTest checks the startup script on the real project route.
+  - file: lib/clay_web/live/comparisons_live.ex
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      The tagged agents.proposals.screens.record test "Comparisons shows an
+      undone pick without a league win after reload" opens the authenticated
+      /comparisons route before and after a real pick and History restore.
+      Ancora cannot trace Phoenix LiveView router dispatch from live/2.
+  - subject: clay.connector_qualification
+    code: derived/unanchored_subject
+    severity: info
+    reason: >-
+      Qualification admission is exercised by py/tests/test_cut_connectors.py
+      outside Ancora's Elixir call graph. Printed S1c and S4 qualification is
+      still pending; no ExUnit tag can establish force, play or specimen custody.
+  - file: test/support/areas.exs
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      TestAreas loads this ownership map with Code.eval_file at compile time.
+      The combined hygiene/area guard compares every test module against that
+      map and its parser controls pin missing, unknown and duplicate tags.
+      Ancora cannot trace the external resource into the compiled module.
+  - file: test/support/timings.json
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      bin/test-plan.exs reads this checked-in timing baseline at runtime to
+      balance CI ExUnit shards deterministically. Clay.TestAreasTest executes
+      bin/test-plan.exs under clay.test_suite.suite_budget; Ancora cannot trace
+      data files read through System.cmd.
+  - file: test/support/fake_acp_agent
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      The agents.antigravity.permissions test in antigravity_test.exs launches
+      this executable through Clay.Process, checks each permission reply and
+      verifies usage for a silent denial and one followed by an answer.
+      Ancora cannot follow an external Python process.
+  - file: test/support/kill_switch_restart.exs
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      KillSwitchRestartTest launches this real mix-run VM and requires all
+      probe markers. The merged probe stops and restarts the app, asserts an
+      unresolved attempt is requeued after Oban starts, then tests kill-switch
+      admission and dispatch races. Ancora cannot follow System.cmd into a VM.
+  - file: test/support/sandbox_restart.exs
+    code: change/uncovered_file
+    severity: info
+    reason: >-
+      This deleted standalone VM probe moved into kill_switch_restart.exs.
+      KillSwitchRestartTest requires SANDBOX RESTART VERIFIED after the same
+      real restart, recovered-job, admitted-state and cancellation assertions.
+      A deleted script cannot have a current static call-graph binding.
