@@ -77,7 +77,7 @@ defmodule ClayWeb.ProjectDispatchTest do
       {Editing,
        ~w(param tune_pick dismiss_job render dismiss_render_error select viewer:selected toggle_visible quick_color stage_printer auto_arrange fit_to_bed object_change motion_preset motion_add motion_remove duplicate delete drop_to_bed center_on_bed mirror_object flatten_bottom tune_object add_mode add_shape library_filter library_pick add_library template_pick add_template add_primitive add_part add_mesh volume_add quick_add history_pick history_confirm history_save history_restore undo redo viewer:moved viewer:resized align_parts distribute_parts viewer:snap_face boolean_parts scene_fix scene_reset)},
       {Printing,
-       ~w(slicer export_open export_unsliced print_source plates_pick plates_place plates_arrange plates_undo plates_retry plates_printer laser_open)},
+       ~w(slicer export_open export_unsliced print_source plates_pick plates_place plates_arrange plates_undo plates_retry plates_printer plates_dismiss laser_open)},
       {Media,
        ~w(validate_media upload_media rescale cancel_upload trace_show trace_pick_photo trace_remove_photo trace_picks trace_add viewer:snapshot viewer:selection remove_snapshot media_file_use media_file_remove)},
       {Plugins,

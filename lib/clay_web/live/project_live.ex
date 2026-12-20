@@ -39,7 +39,7 @@ defmodule ClayWeb.ProjectLive do
                        curve_split_continue curve_split_apply
                        viewer:texture_paint viewer:selection viewer:snapshot viewer:alerts
                        remove_snapshot media_file_use media_file_remove backend agent_model agent_effort agent_switch_next agent_switch_interrupt plates_pick plates_place plates_arrange plates_printer stage_printer
-                       plates_retry plates_undo area_pick feed_pick hold release take_parts draft_discard pad_open pad_pick pad_close pad_comment pad_view
+                       plates_retry plates_undo plates_dismiss area_pick feed_pick hold release take_parts draft_discard pad_open pad_pick pad_close pad_comment pad_view
                        trace_pick_photo trace_remove_photo fit_claim_pick_photo fit_claim_remove_photo)
   @area_allowed ~w(studio_ack studio_resume export_open export_unsliced print_source plates_retry send send_when_attached answer quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now reset_chat backend agent_model agent_effort agent_switch_next agent_switch_interrupt upload_media
                    validate_media cancel_upload sandbox_keystroke remove_snapshot pad_open pad_pick
@@ -49,7 +49,7 @@ defmodule ClayWeb.ProjectLive do
                    compare_open compare_board_close compare_end compare_stop compare_pick compare_pick_close compare_confirm
                    compare_replace compare_origin_pick compare_image_remove compare_file_remove compare_repick
                    compare_eval_open compare_eval_close compare_eval_save)
-  @allowance_read_events ~w(studio_ack studio_resume area_pick feed_pick hold release tune_pick pad_open pad_pick pad_close pad_view tab sheet history_pick history_close export_open laser_open plates_pick guide_step guide_replay viewer:guide_tap fit_close fit_pair plugin_open plugin_details add_mode select viewer:selected toast_close cancel_upload allowance_cancel allowance_confirm allowance_continue stop queue_edit queue_cancel_edit queue_save queue_cancel)
+  @allowance_read_events ~w(studio_ack studio_resume area_pick feed_pick hold release tune_pick pad_open pad_pick pad_close pad_view tab sheet history_pick history_close export_open laser_open plates_pick plates_dismiss guide_step guide_replay viewer:guide_tap fit_close fit_pair plugin_open plugin_details add_mode select viewer:selected toast_close cancel_upload allowance_cancel allowance_confirm allowance_continue stop queue_edit queue_cancel_edit queue_save queue_cancel)
   @allowance_agent_events ~w(send quick answer fit_ask scene_fix render_fix guide_ask template_decline queue_steer queue_send_now)
 
   # Hosted, an account loads only so many pages at once (ClayWeb.PageLoads).
@@ -223,7 +223,7 @@ defmodule ClayWeb.ProjectLive do
       do: Editing
 
   def event_owner(event)
-      when event in ~w(slicer export_open export_unsliced print_source plates_pick plates_place plates_arrange plates_undo plates_retry plates_printer laser_open),
+      when event in ~w(slicer export_open export_unsliced print_source plates_pick plates_place plates_arrange plates_undo plates_retry plates_printer plates_dismiss laser_open),
       do: Printing
 
   def event_owner(event)
@@ -638,6 +638,9 @@ defmodule ClayWeb.ProjectLive do
 
   defp handle_project_event("plates_printer", params, socket),
     do: Printing.handle_project_event("plates_printer", params, socket)
+
+  defp handle_project_event("plates_dismiss", params, socket),
+    do: Printing.handle_project_event("plates_dismiss", params, socket)
 
   defp handle_project_event("laser_open", params, socket),
     do: Printing.handle_project_event("laser_open", params, socket)
@@ -1573,6 +1576,7 @@ defmodule ClayWeb.ProjectLive do
               print_back={@print_back}
               print_read_only={@print_read_only}
               plates_undo={@plates_undo}
+              plates_dismissed={@plates_dismissed}
               objects={@objects}
               current_scope={@current_scope}
               project={@project}

@@ -26,6 +26,7 @@ defmodule ClayWeb.Project.Live.Printing do
       plate: 1,
       plates_undo: nil,
       plates_follow: nil,
+      plates_dismissed: nil,
       print_back: "objects",
       print_printers: [],
       print_printer: nil,
@@ -280,6 +281,20 @@ defmodule ClayWeb.Project.Live.Printing do
     end
   end
 
+  # The too-big notice stays hidden for this project until the parts it names, their
+  # sizes or the printer change.
+  def handle_project_event("plates_dismiss", _, socket) do
+    case Plates.overflow(socket.assigns.plates) do
+      [] ->
+        {:noreply, socket}
+
+      issues ->
+        key = Plates.overflow_key(issues)
+        :ok = Plates.dismiss(socket.assigns.project, key)
+        {:noreply, assign(socket, plates_dismissed: key)}
+    end
+  end
+
   # The Laser sheet (ClayWeb.LaserComponents, docs/LASER.md 9), the Print sheet's
   # twin: opens on the last laser export, exporting first when there is none
   # or the design changed since.
@@ -333,6 +348,7 @@ defmodule ClayWeb.Project.Live.Printing do
       print_printer: Settings.default_printer(project),
       print_read_only: Clay.Allowance.for_tenant(project.tenant_id).read_only?,
       print_auto_slice: true,
+      plates_dismissed: Plates.dismissed(project),
       export: source_report(socket),
       sheet: nil
     )

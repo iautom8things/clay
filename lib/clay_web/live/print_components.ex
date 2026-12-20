@@ -11,7 +11,7 @@ defmodule ClayWeb.PrintComponents do
 
   use ClayWeb, :html
 
-  alias Clay.Export
+  alias Clay.{Export, Plates}
   alias ClayWeb.ExportComponents
 
   attr :report, :map, default: nil
@@ -51,6 +51,7 @@ defmodule ClayWeb.PrintComponents do
   attr :report, :map, default: nil, doc: "the last export's report, for each plate's time"
   attr :read_only, :boolean, default: false, doc: "the account can't lay plates out"
   attr :undo, :boolean, default: false, doc: "Arrange replaced the user's arrangement"
+  attr :dismissed, :any, default: nil, doc: "the overflow key the user dismissed (Clay.Plates)"
   attr :names, :map, default: %{}, doc: "object id => name, for the job's words"
 
   def controls(assigns) do
@@ -59,6 +60,7 @@ defmodule ClayWeb.PrintComponents do
         running: running?(assigns.job),
         failed: failed(assigns.job),
         moved: moved(assigns.layout),
+        overflow: overflow(assigns.layout, assigns.dismissed),
         towers: towers(assigns.layout),
         current: current(assigns.report, assigns.layout)
       )
@@ -147,6 +149,20 @@ defmodule ClayWeb.PrintComponents do
 
         <.notice :if={@moved != []} id="plates-moved" tone="warn" title="Moved to fit">
           {moved_text(@moved, @layout)}
+        </.notice>
+
+        <.notice
+          :if={@overflow != [] and !@running}
+          id="plates-overflow"
+          tone="warn"
+          title="Too big for the bed"
+        >
+          {Enum.map_join(@overflow, " ", &ExportComponents.plain(&1["message"], @names))}
+          <:action>
+            <.button id="plates-overflow-dismiss" size="sm" variant="plain" phx-click="plates_dismiss">
+              Dismiss
+            </.button>
+          </:action>
         </.notice>
 
         <.notice
@@ -261,6 +277,12 @@ defmodule ClayWeb.PrintComponents do
 
   defp moved(%{"plates" => plates}), do: Enum.flat_map(plates, &(&1["moved"] || []))
   defp moved(_), do: []
+
+  # A part bigger than the bed, unless the user dismissed this very overflow.
+  defp overflow(layout, dismissed) do
+    issues = Plates.overflow(layout)
+    if issues != [] and Plates.overflow_key(issues) == dismissed, do: [], else: issues
+  end
 
   # The planner found no corner clear for a plate's prime tower (export3mf_plates.py).
   defp towers(%{"issues" => issues}) when is_list(issues),

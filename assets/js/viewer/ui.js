@@ -576,35 +576,13 @@ export function buildUI(root, actions) {
   fitChip.addEventListener("click", () => actions.tool("fit"))
   const dock = h("div", {class: "cv-dock"}, [status, fitChip, moveRow, snapRow, sectionRow, explodeRow, motionRow, measureRow, selbar, multibar])
 
-  // One ambient chip for collisions, plus a compact unobtrusive bed-fit advisory pill.
+  // One ambient chip for collisions. Designing never warns about the printer's bed:
+  // Print mode lays the parts out on plates and says when one is too big.
   const alerts = h("button", {type: "button", class: "cv-alert", hidden: ""})
   alerts.dataset.serverAction = ""
   alerts.addEventListener("click", () => actions.alerts())
 
-  const bedFitDot = h("span", {class: "cv-bed-fit-dot", "aria-hidden": "true"})
-  const bedFitText = h("span", {class: "cv-bed-fit-text"})
-  const bedFitSwitchBtn = h("button", {type: "button", class: "cv-bed-fit-btn", id: "cv-bed-switch-printer", hidden: ""})
-  bedFitSwitchBtn.dataset.serverAction = ""
-  bedFitSwitchBtn.addEventListener("click", () => {
-    const id = bedFitSwitchBtn.dataset.printer
-    if (id) actions.switchPrinter?.(id)
-  })
-  const bedFitArrangeBtn = h("button", {type: "button", class: "cv-bed-fit-btn", id: "cv-bed-arrange-action", text: "Auto-arrange", hidden: ""})
-  bedFitArrangeBtn.dataset.serverAction = ""
-  bedFitArrangeBtn.addEventListener("click", () => actions.tool?.("arrange"))
-  const bedFitAutoBtn = h("button", {type: "button", class: "cv-bed-fit-btn", id: "cv-bed-fit-action", text: "Fit to bed"})
-  bedFitAutoBtn.dataset.serverAction = ""
-  bedFitAutoBtn.addEventListener("click", () => {
-    actions.fitToBed?.(bedFitAutoBtn.dataset.part || null)
-  })
-  const bedFitPill = h("div", {class: "cv-bed-fit", id: "cv-bed-fit", role: "status", "aria-live": "polite", hidden: ""}, [
-    bedFitDot,
-    bedFitText,
-    bedFitSwitchBtn,
-    bedFitArrangeBtn,
-    bedFitAutoBtn,
-  ])
-  const ambient = h("div", {class: "cv-ambient"}, [alerts, bedFitPill])
+  const ambient = h("div", {class: "cv-ambient"}, [alerts])
 
   const exitFull = iconButton("arrows-pointing-in", "Exit full screen", "k-icon-btn-glass cv-exit")
   exitFull.addEventListener("click", () => actions.tool("full"))
@@ -943,32 +921,6 @@ export function buildUI(root, actions) {
       askBtn.disabled = s.sending
     }
 
-    const bf = s.bedFit
-    const showBedFit = !!(bf?.exceeds && s.hasContent && !s.guide && !s.multicam && !root.classList.contains("cv-plates"))
-    const bfKey = showBedFit
-      ? `${bf.label}|${bf.suggestedPrinter?.id || ""}|${bf.primary?.id || ""}|${!!s.canMove}|${!!s.canArrange}|${s.count || 0}`
-      : ""
-    if (bfKey !== bedFitPill.dataset.key) {
-      bedFitPill.dataset.key = bfKey
-      bedFitPill.hidden = !showBedFit
-      if (showBedFit) {
-        bedFitText.textContent = bf.label
-        const sug = bf.suggestedPrinter
-        if (sug && s.canMove) {
-          bedFitSwitchBtn.hidden = false
-          bedFitSwitchBtn.dataset.printer = sug.id
-          bedFitSwitchBtn.textContent = `Switch to ${sug.short_name}`
-          bedFitArrangeBtn.hidden = true
-        } else {
-          bedFitSwitchBtn.hidden = true
-          bedFitSwitchBtn.dataset.printer = ""
-          bedFitArrangeBtn.hidden = !(s.canMove && s.canArrange && (s.count || 0) > 0)
-        }
-        bedFitAutoBtn.hidden = !s.canMove
-        bedFitAutoBtn.dataset.part = bf.primary?.id || ""
-      }
-    }
-
     multibar.hidden = multi.length < 2 || hideSelectionChrome
     if (multi.length >= 2) {
       multiCount.textContent = `${multi.length} parts selected`
@@ -1023,7 +975,7 @@ export function buildUI(root, actions) {
     const placeKey = [
       layoutKey, popover || "", bar.hidden, fitChip.hidden, sectionRow.hidden,
       explodeRow.hidden, motionRow.hidden, moveRow.hidden, measureRow.hidden,
-      selbar.hidden, alerts.hidden, bedFitPill.hidden, statusKey, exitFull.hidden, !!s.full,
+      selbar.hidden, alerts.hidden, statusKey, exitFull.hidden, !!s.full,
     ].join("|")
     if (placeKey !== lastPlaceKey) {
       lastPlaceKey = placeKey
@@ -1188,10 +1140,10 @@ export function buildUI(root, actions) {
     updateGizmo,
     insets,
     isWide: () => wide,
-    fixedTop: () => shown([alerts, bedFitPill, ...root.querySelectorAll('.cv-plates-chip')]),
+    fixedTop: () => shown([alerts, ...root.querySelectorAll('.cv-plates-chip')]),
     fixedBottom: () => dockRows(),
     fixedSide: () => (bar.parentNode === dock ? [] : shown([bar])),
-    obstacles: () => shown([alerts, bedFitPill, exitFull, gizmo, viewCube.el, fitChip, ...(bar.parentNode === dock ? [] : [bar]), ...dockRows()]),
+    obstacles: () => shown([alerts, exitFull, gizmo, viewCube.el, fitChip, ...(bar.parentNode === dock ? [] : [bar]), ...dockRows()]),
     flash: doFlash,
     closePopover: () => {
       if (popover) setPopover(null)

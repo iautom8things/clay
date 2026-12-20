@@ -1,11 +1,10 @@
 import * as THREE from "three"
 import {disposeObject} from "./helpers.js"
 
-// Live Printer Build-Volume Wireframe & Real-Time Bed-Fit Check.
-// Draws a subtle printer bed footprint by default on z = 0, toggleable to a full
-// 3D build-box cage for the project's active printer. Evaluates every printable
-// part's world bounding box at 60 FPS against the bed volume, lighting up coral
-// edge glows on overhanging axes and returning advisory status pill data.
+// The printer's build volume: a subtle bed footprint on z = 0, toggleable to the full
+// 3D build-box cage of the project's active printer. A reference only. Designing never
+// warns about the bed: a design laid out for assembly isn't a print layout, and Print
+// mode packs the parts onto plates and says when one is too big.
 
 export const DEFAULT_PRINTER = {
   id: "x1c",
@@ -28,10 +27,6 @@ export const POPULAR_FILAMENTS = [
   {name: "Beige", line: "PLA Basic", color: "#f7e6de"},
 ]
 
-const EPS = 0.05
-const CORAL_LIGHT = 0xd33a3c
-const CORAL_DARK = 0xf66d67
-
 export function normalizePrinter(raw) {
   if (!raw || typeof raw !== "object") return DEFAULT_PRINTER
   const bed = Array.isArray(raw.bed) && raw.bed.length === 3 && raw.bed.every(n => Number.isFinite(Number(n)) && Number(n) > 0)
@@ -50,150 +45,6 @@ export function normalizePrinter(raw) {
     short_name,
     bed,
     usable,
-  }
-}
-
-function fmtMm(v) {
-  const n = Math.round(v * 10) / 10
-  return Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)
-}
-
-/**
- * Pure bed-fit evaluator. Checks each printable part's world bounding box against
- * the active printer build volume `[-W/2, +W/2] x [-D/2, +D/2] x [0, H]`.
- *
- * @param {Array<{id: string, name?: string, box: {min:{x,y,z}, max:{x,y,z}}}>} parts
- * @param {object} rawPrinter
- * @param {Array<object>} [allPrinters]
- * @param {{focusId?: string|null}} [options]
- */
-export function evaluateBedFit(parts, rawPrinter, allPrinters = [], {focusId = null} = {}) {
-  const printer = normalizePrinter(rawPrinter)
-  const [bedW, bedD, bedH] = printer.bed
-  const halfW = bedW / 2
-  const halfD = bedD / 2
-  const axes = {xMin: false, xMax: false, yMin: false, yMax: false, zMax: false}
-  const offending = []
-
-  let maxPartW = 0
-  let maxPartD = 0
-  let maxPartH = 0
-
-  for (const part of parts || []) {
-    const b = part?.box
-    if (!b || !b.min || !b.max) continue
-    const sx = b.max.x - b.min.x
-    const sy = b.max.y - b.min.y
-    const sz = b.max.z - b.min.z
-    if (!(sx >= 0 && sy >= 0 && sz >= 0)) continue
-
-    maxPartW = Math.max(maxPartW, sx)
-    maxPartD = Math.max(maxPartD, sy)
-    maxPartH = Math.max(maxPartH, sz)
-
-    const overXMin = b.min.x < -halfW - EPS
-    const overXMax = b.max.x > halfW + EPS
-    const overYMin = b.min.y < -halfD - EPS
-    const overYMax = b.max.y > halfD + EPS
-    const overZMax = b.max.z > bedH + EPS || sz > bedH + EPS
-    const oversizedX = sx > bedW + EPS
-    const oversizedY = sy > bedD + EPS
-    const oversizedZ = sz > bedH + EPS
-    const oversized = oversizedX || oversizedY || oversizedZ
-
-    if (overXMin || oversizedX) axes.xMin = true
-    if (overXMax || oversizedX) axes.xMax = true
-    if (overYMin || oversizedY) axes.yMin = true
-    if (overYMax || oversizedY) axes.yMax = true
-    if (overZMax || oversizedZ) axes.zMax = true
-
-    if (overXMin || overXMax || overYMin || overYMax || overZMax || oversized) {
-      const overhang = Math.max(
-        overXMin ? -halfW - b.min.x : 0,
-        overXMax ? b.max.x - halfW : 0,
-        overYMin ? -halfD - b.min.y : 0,
-        overYMax ? b.max.y - halfD : 0,
-        overZMax ? Math.max(b.max.z - bedH, sz - bedH) : 0,
-        oversizedX ? sx - bedW : 0,
-        oversizedY ? sy - bedD : 0,
-        oversizedZ ? sz - bedH : 0,
-      )
-      offending.push({
-        id: part.id,
-        name: part.name || part.id,
-        size: [sx, sy, sz],
-        overhang,
-        oversized,
-        overZ: overZMax || oversizedZ,
-      })
-    }
-  }
-
-  if (!offending.length) {
-    return {
-      exceeds: false,
-      printer,
-      axes,
-      offending: [],
-      primary: null,
-      suggestedPrinter: null,
-      label: null,
-    }
-  }
-
-  offending.sort((a, b) => {
-    if (focusId && a.id === focusId && b.id !== focusId) return -1
-    if (focusId && b.id === focusId && a.id !== focusId) return 1
-    if (a.oversized !== b.oversized) return a.oversized ? -1 : 1
-    return b.overhang - a.overhang
-  })
-
-  const primary = offending[0]
-  const normalizedAll = (allPrinters || []).map(normalizePrinter)
-  const overX = axes.xMin || axes.xMax
-  const overY = axes.yMin || axes.yMax
-  const overZ = axes.zMax
-
-  // Only offer switching to an alternate printer that is at least as large on every
-  // axis and STRICTLY larger on every overflowing axis (never suggest a smaller printer!).
-  const strictlyLarger = normalizedAll
-    .filter(
-      p =>
-        p.id !== printer.id &&
-        p.bed[0] >= bedW - EPS &&
-        p.bed[1] >= bedD - EPS &&
-        p.bed[2] >= bedH - EPS &&
-        (!overX || p.bed[0] > bedW + EPS) &&
-        (!overY || p.bed[1] > bedD + EPS) &&
-        (!overZ || p.bed[2] > bedH + EPS),
-    )
-    .sort((a, b) => (a.bed[0] * a.bed[1] * a.bed[2]) - (b.bed[0] * b.bed[1] * b.bed[2]))
-
-  const fitting = strictlyLarger.filter(
-    p => p.bed[0] >= maxPartW - EPS && p.bed[1] >= maxPartD - EPS && p.bed[2] >= maxPartH - EPS,
-  )
-
-  const suggestedPrinter = fitting[0] || strictlyLarger[0] || null
-
-  const [pw, pd, ph] = primary.size
-  let label
-  if (primary.oversized || primary.overZ) {
-    const dims = primary.overZ
-      ? `${fmtMm(pw)} × ${fmtMm(pd)} × ${fmtMm(ph)} mm`
-      : `${fmtMm(pw)} × ${fmtMm(pd)} mm`
-    label = `Exceeds ${printer.short_name} bed (${dims})`
-  } else {
-    label = `Outside ${printer.short_name} bed (+${fmtMm(primary.overhang)} mm)`
-  }
-
-  return {
-    exceeds: true,
-    printer,
-    axes,
-    offending,
-    primary,
-    suggestedPrinter,
-    label,
   }
 }
 
@@ -230,20 +81,16 @@ export class BedVolumeOverlay {
     this.scene = scene
     this.theme = theme
     this.printer = DEFAULT_PRINTER
-    this.printers = [DEFAULT_PRINTER]
     this.expanded = false
     this.visible = true
-    this.lastFit = evaluateBedFit([], this.printer, this.printers)
-    this.scratchBox = new THREE.Box3()
     this.root = new THREE.Group()
     this.root.name = "printer-bed-volume"
     this.scene.add(this.root)
     this.build()
   }
 
-  setPrinter(printer, printers = null) {
+  setPrinter(printer) {
     const next = normalizePrinter(printer)
-    if (Array.isArray(printers) && printers.length) this.printers = printers.map(normalizePrinter)
     const sameDims =
       this.printer.bed[0] === next.bed[0] &&
       this.printer.bed[1] === next.bed[1] &&
@@ -272,7 +119,6 @@ export class BedVolumeOverlay {
     const baseColor = dark ? 0x6b7c8e : 0x7a8a98
     const cageColor = dark ? 0x5d7288 : 0x738596
     const frontColor = this.theme?.tint ? this.theme.tint.clone() : new THREE.Color(dark ? 0x51a2f8 : 0x0c69ce)
-    const coral = dark ? CORAL_DARK : CORAL_LIGHT
     if (this.baseMat) {
       this.baseMat.color.setHex(baseColor)
       this.baseMat.opacity = this.expanded ? (dark ? 0.55 : 0.5) : (dark ? 0.34 : 0.32)
@@ -285,8 +131,6 @@ export class BedVolumeOverlay {
       this.cageMat.color.setHex(cageColor)
       this.cageMat.opacity = dark ? 0.42 : 0.38
     }
-    if (this.coralMat) this.coralMat.color.setHex(coral)
-    if (this.coralGlowMat) this.coralGlowMat.color.setHex(coral)
   }
 
   build() {
@@ -309,14 +153,6 @@ export class BedVolumeOverlay {
       gapSize: 4,
       transparent: true,
       opacity: 0.4,
-      depthWrite: false,
-    })
-    this.coralMat = new THREE.LineBasicMaterial({color: CORAL_LIGHT, transparent: true, opacity: 0.94, depthWrite: false})
-    this.coralGlowMat = new THREE.MeshBasicMaterial({
-      color: CORAL_LIGHT,
-      transparent: true,
-      opacity: 0.11,
-      side: THREE.DoubleSide,
       depthWrite: false,
     })
 
@@ -363,57 +199,7 @@ export class BedVolumeOverlay {
     ]
     this.cageLines = dashedSegments(cagePts, this.cageMat, 1)
 
-    // Coral overhang edge glows per axis (visible only when that axis overhangs!).
-    const makeWallGlow = (geoW, geoH, pos, rot) => {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(geoW, geoH), this.coralGlowMat)
-      mesh.position.set(...pos)
-      mesh.rotation.set(...rot)
-      mesh.renderOrder = 4
-      mesh.raycast = () => {}
-      return mesh
-    }
-    const stripH = Math.min(18, h * 0.12)
-
-    const xMinGroup = new THREE.Group()
-    xMinGroup.add(
-      lineSegments([-hw, -hd, z0 + 0.04, -hw, hd, z0 + 0.04, -hw, -hd, z0, -hw, -hd, h, -hw, hd, z0, -hw, hd, h], this.coralMat, 5),
-      makeWallGlow(d, stripH, [-hw, 0, stripH / 2], [Math.PI / 2, Math.PI / 2, 0]),
-    )
-    const xMaxGroup = new THREE.Group()
-    xMaxGroup.add(
-      lineSegments([hw, -hd, z0 + 0.04, hw, hd, z0 + 0.04, hw, -hd, z0, hw, -hd, h, hw, hd, z0, hw, hd, h], this.coralMat, 5),
-      makeWallGlow(d, stripH, [hw, 0, stripH / 2], [Math.PI / 2, Math.PI / 2, 0]),
-    )
-    const yMinGroup = new THREE.Group()
-    yMinGroup.add(
-      lineSegments([-hw, -hd, z0 + 0.04, hw, -hd, z0 + 0.04, -hw, -hd, z0, -hw, -hd, h, hw, -hd, z0, hw, -hd, h], this.coralMat, 5),
-      makeWallGlow(w, stripH, [0, -hd, stripH / 2], [Math.PI / 2, 0, 0]),
-    )
-    const yMaxGroup = new THREE.Group()
-    yMaxGroup.add(
-      lineSegments([-hw, hd, z0 + 0.04, hw, hd, z0 + 0.04, -hw, hd, z0, -hw, hd, h, hw, hd, z0, hw, hd, h], this.coralMat, 5),
-      makeWallGlow(w, stripH, [0, hd, stripH / 2], [Math.PI / 2, 0, 0]),
-    )
-    const zMaxGroup = new THREE.Group()
-    zMaxGroup.add(
-      lineSegments([
-        -hw, -hd, h,  hw, -hd, h,
-         hw, -hd, h,  hw,  hd, h,
-         hw,  hd, h, -hw,  hd, h,
-        -hw,  hd, h, -hw, -hd, h,
-      ], this.coralMat, 5),
-      makeWallGlow(w, d, [0, 0, h], [0, 0, 0]),
-    )
-
-    this.axisGlows = {
-      xMin: xMinGroup,
-      xMax: xMaxGroup,
-      yMin: yMinGroup,
-      yMax: yMaxGroup,
-      zMax: zMaxGroup,
-    }
-
-    this.root.add(this.baseLines, this.frontLines, this.cageLines, xMinGroup, xMaxGroup, yMinGroup, yMaxGroup, zMaxGroup)
+    this.root.add(this.baseLines, this.frontLines, this.cageLines)
     this.applyTheme()
     this.syncVisibility()
   }
@@ -421,25 +207,7 @@ export class BedVolumeOverlay {
   syncVisibility() {
     this.root.visible = this.visible
     if (this.cageLines) this.cageLines.visible = this.expanded
-    const axes = this.lastFit?.axes || {}
-    for (const [key, group] of Object.entries(this.axisGlows || {})) {
-      group.visible = !!axes[key]
-    }
     this.applyTheme()
-  }
-
-  evaluate(objects, {focusId = null} = {}) {
-    const parts = []
-    if (objects) {
-      for (const e of objects.list()) {
-        if (e.row.role !== "part" || e.row.laser || !e.group.visible || !e.box || e.box.isEmpty()) continue
-        const box = e.box.clone().applyMatrix4(e.base)
-        parts.push({id: e.id, name: e.row.name || e.id, box})
-      }
-    }
-    this.lastFit = evaluateBedFit(parts, this.printer, this.printers, {focusId})
-    this.syncVisibility()
-    return this.lastFit
   }
 
   dispose() {
