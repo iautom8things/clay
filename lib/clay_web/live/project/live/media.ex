@@ -419,15 +419,42 @@ defmodule ClayWeb.Project.Live.Media do
     end
   end
 
-  def attach_progress(:attach, %{done?: true}, socket), do: {:noreply, send_if_attached(socket)}
+  def attach_progress(:attach, %{done?: true} = entry, socket),
+    do: {:noreply, socket |> convert_heic(entry) |> send_if_attached()}
 
   def attach_progress(:attach, _entry, socket), do: {:noreply, socket}
 
+  # A HEIC or HEIF photo turns into a JPEG as soon as it's up, so its chip can show it
+  # and the agent can read it. It then waits with the other stored photos
+  # (compare_images) for the next message. Hosted converts on the worker instead.
+  defp convert_heic(socket, entry) do
+    if Pipeline.heic?(entry.client_name) and not Clay.Hosted.enabled?() do
+      project = socket.assigns.project
+
+      stored =
+        consume_uploaded_entry(socket, entry, fn %{path: tmp} ->
+          {:ok, Pipeline.store_upload(project, tmp, entry.client_name)}
+        end)
+
+      case stored do
+        {:error, message} ->
+          put_flash(socket, :error, message)
+
+        path ->
+          update(socket, :compare_images, &(&1 ++ [Path.relative_to(path, project.dir)]))
+      end
+    else
+      socket
+    end
+  end
+
   # The composer submits as if Send were tapped, so the message takes the usual path.
-  # A rejected entry never stalls auto-submission of the remaining valid files.
+  # A rejected entry never stalls auto-submission of the remaining valid files. A photo
+  # converted on arrival has left the entries and counts as stored.
   def send_if_attached(%{assigns: %{send_when_attached: count}} = socket)
       when is_integer(count) do
     upload = socket.assigns.uploads.attach
+    stored = length(socket.assigns.compare_images)
 
     {valid, invalid} =
       Enum.split_with(upload.entries, fn entry ->
@@ -440,16 +467,15 @@ defmodule ClayWeb.Project.Live.Media do
       in_progress != [] ->
         socket
 
-      done != [] and (length(done) >= count or invalid != []) ->
-        socket
-        |> cancel_invalid_entries(:attach, invalid)
-        |> assign(send_when_attached: nil)
-        |> push_event("composer:send", %{})
+      length(done) + stored >= count or invalid != [] ->
+        socket =
+          socket
+          |> cancel_invalid_entries(:attach, invalid)
+          |> assign(send_when_attached: nil)
 
-      invalid != [] ->
-        socket
-        |> cancel_invalid_entries(:attach, invalid)
-        |> assign(send_when_attached: nil)
+        if done != [] or stored > 0,
+          do: push_event(socket, "composer:send", %{}),
+          else: socket
 
       true ->
         socket

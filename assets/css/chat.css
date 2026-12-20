@@ -397,7 +397,7 @@
 
   /* ---- The composer ------------------------------------------------------ */
   .kc-composer { flex: none; display: flex; flex-direction: column; gap: 6px; border-radius: var(--k-r-card); transition: background var(--k-dur-fast) var(--k-ease-out), box-shadow var(--k-dur-fast) var(--k-ease-out); }
-  .kc-composer.phx-drop-target-active { background: var(--k-tint-soft); box-shadow: inset 0 0 0 2px var(--k-tint); }
+  .kc-composer.phx-drop-target-active, .kc-composer[data-dropping] { background: var(--k-tint-soft); box-shadow: inset 0 0 0 2px var(--k-tint); }
   .kc-attachments { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-top: 2px; }
   .kc-footnote {
     padding-left: 52px; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-3);

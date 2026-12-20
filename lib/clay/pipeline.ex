@@ -15,6 +15,8 @@ defmodule Clay.Pipeline do
 
   alias Clay.{Agent, Chat, Cli, Jobs, Project, Studio}
 
+  require Logger
+
   @mesh ~w(.stl .obj .ply .glb .gltf .usdz .usd .off .3mf)
   @step ~w(.step .stp)
   @scad ~w(.scad)
@@ -39,8 +41,9 @@ defmodule Clay.Pipeline do
 
   @doc """
   Moves an uploaded temp file into `.clay/media`, converting HEIC to JPEG so
-  both the browser and the agent can read it. Returns the stored path, or a
-  hosted validation error before storing or converting the file.
+  both the browser and the agent can read it; the HEIC itself stays in
+  `.clay/media/originals`. Returns the stored path, or an error: a hosted
+  validation error before storing, or a HEIC that couldn't be converted.
   """
   def store_upload(%Project{} = project, tmp_path, client_name) do
     with :ok <- Clay.Uploads.Validation.validate(tmp_path, client_name) do
@@ -57,8 +60,18 @@ defmodule Clay.Pipeline do
     dest = Path.join(dir, "#{stamp}_#{seq}_#{base}")
 
     if heic?(base) do
-      {:ok, jpg} = to_jpeg(tmp_path, Path.rootname(dest) <> ".jpg")
-      jpg
+      original = Path.join([dir, "originals", Path.basename(dest)])
+      File.mkdir_p!(Path.dirname(original))
+      File.cp!(tmp_path, original)
+
+      case to_jpeg(original, Path.rootname(dest) <> ".jpg") do
+        {:ok, jpg} ->
+          jpg
+
+        {:error, output} ->
+          Logger.warning("sips couldn't convert #{base} to JPEG: #{output}")
+          {:error, "Clay couldn't read #{client_name}. Try a JPEG or PNG."}
+      end
     else
       File.cp!(tmp_path, dest)
       dest

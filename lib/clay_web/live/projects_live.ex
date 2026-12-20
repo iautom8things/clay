@@ -239,7 +239,12 @@ defmodule ClayWeb.ProjectsLive do
     with true <- id =~ ~r/\A[a-z0-9]{1,32}\z/,
          :ok <- Composer.check_attachment(name, type, size) do
       {:ok,
-       %{id: id, client_name: name, client_type: type, preview: preview(file["preview"], type)}}
+       %{
+         id: id,
+         client_name: name,
+         client_type: type,
+         preview: preview(file["preview"], name, type)
+       }}
     else
       false -> {:error, name, :kind}
       {:error, reason} -> {:error, name, reason}
@@ -248,9 +253,12 @@ defmodule ClayWeb.ProjectsLive do
 
   defp attachment(_file), do: {:error, nil, :kind}
 
-  # A photo's chip shows the browser's own blob: URL for it, and only that.
-  defp preview("blob:" <> _ = url, "image/" <> _) when byte_size(url) <= 200, do: url
-  defp preview(_url, _type), do: nil
+  # A photo's chip shows the browser's own blob: URL for it, and only that. Chrome can't
+  # draw a HEIC, so one shows the photo icon.
+  defp preview("blob:" <> _ = url, name, "image/" <> _) when byte_size(url) <= 200,
+    do: if(Clay.Pipeline.heic?(name), do: nil, else: url)
+
+  defp preview(_url, _name, _type), do: nil
 
   defp refusal(refused) do
     if List.keymember?(refused, :count, 1),
@@ -688,14 +696,16 @@ defmodule ClayWeb.ProjectsLive do
           this.js().ignoreAttributes(this.el, ["data-dropping"])
           this.onPaste = e => {
             if (document.activeElement?.id === "project-search") return
+            // A HEIC copied in Finder can come with no type, so its name says it's a photo.
             const images = [...(e.clipboardData?.items || [])]
-              .filter(item => item.kind === "file" && item.type.startsWith("image/"))
+              .filter(item => item.kind === "file")
               .map(item => item.getAsFile())
-              .filter(Boolean)
+              .filter(file => file && (file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name)))
             if (images.length === 0) return
             if (!e.clipboardData.types.includes("text/plain")) e.preventDefault()
             const stamp = Date.now()
             this.add(images.map((file, i) => {
+              if (file.name && file.name !== "image.png") return file
               const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg")
               return new File([file], `pasted_${stamp}_${i + 1}.${ext}`, {type: file.type})
             }))
