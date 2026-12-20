@@ -59,6 +59,22 @@ plugins, the agent, laser cutting, Compare and more. Code comments cite their
 sections by number. When you change behavior, update the matching doc in the
 same pull request, and keep section numbers stable.
 
+## Specs
+
+[.spec/](.spec/README.md) holds Clay's behavior contracts, checked with
+[Ancora](https://hex.pm/packages/ancora). Tests tag the requirements they prove
+with `@tag spec: "<requirement-id>"`. When you change behavior a subject covers,
+update its requirements and tagged tests in the same pull request. Before review,
+run:
+
+```sh
+mix spec.validate
+mix spec.check --base origin/main
+```
+
+CI runs the same check as an advisory job. Ancora reads the specs and the call
+graph of tagged tests. It never runs tests, so the suites above still decide.
+
 ## Pull requests
 
 - Branch from `main` and keep each pull request to one change.

@@ -90,7 +90,8 @@ defmodule Clay.MixProject do
       {:mint_web_socket, "~> 1.0"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:mdex, "~> 0.9"}
+      {:mdex, "~> 0.9"},
+      {:ancora, "~> 1.0", only: [:dev, :test], runtime: false}
     ]
   end
 
