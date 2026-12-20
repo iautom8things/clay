@@ -89,3 +89,6 @@ viewer-check: ## Run one viewer check. Usage: make viewer-check CHECK=areas|touc
 	pass=$$(printf '%s\n' "$$lines" | grep -c '^PASS' || true); fail=$$(printf '%s\n' "$$lines" | grep -c '^FAIL' || true); \
 	echo "$(CHECK) on $(DEVICE): $$pass PASS, $$fail FAIL, $$want expected"; \
 	[ "$$fail" -eq 0 ] && [ "$$pass" -ge "$$want" ]
+
+# Optional, untracked local targets.
+-include make/local.mk
