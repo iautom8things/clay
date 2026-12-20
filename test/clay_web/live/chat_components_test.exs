@@ -6,6 +6,31 @@ defmodule ClayWeb.ChatComponentsTest do
   alias ClayWeb.Chat.{Cards, Turn}
   import Phoenix.LiveViewTest, only: [render_component: 2]
 
+  @tag spec: "clay.uploads.attachments_visible"
+  test "the composer shows up to 8 attachments, then a chip with how many more" do
+    composer = fn files ->
+      render_component(&ClayWeb.Chat.Composer.composer/1,
+        project: %{id: "p1"},
+        form: Phoenix.Component.to_form(%{"text" => ""}),
+        compare_files: Enum.map(1..files, &".clay/media/#{&1}.stl"),
+        placeholder: "Message"
+      )
+      |> LazyHTML.from_fragment()
+    end
+
+    eight = composer.(8)
+    assert Enum.count(LazyHTML.query(eight, "#composer-attachments .k-chip-wrap")) == 8
+    assert Enum.empty?(LazyHTML.query(eight, "#composer-attachments[data-capped]"))
+    assert Enum.empty?(LazyHTML.query(eight, "#composer-more"))
+
+    nine = composer.(9)
+
+    assert Enum.count(LazyHTML.query(nine, "#composer-attachments[data-capped] .k-chip-wrap")) ==
+             9
+
+    assert nine |> LazyHTML.query("#composer-more .kc-more-shut") |> LazyHTML.text() == "+2 more"
+  end
+
   @tag spec: ["clay.drafting_rule.send_survives_reconnect", "clay.agent_runtime.mid_turn_input"]
   test "the queued composer hint does not name a backend" do
     composer = fn steers ->

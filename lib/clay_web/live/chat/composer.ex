@@ -22,6 +22,10 @@ defmodule ClayWeb.Chat.Composer do
   @accept ~w(image/* video/* .jpg .jpeg .png .webp .heic .heif .usdz .usd .obj .ply .stl .glb .gltf .3mf .off .step .stp .scad)
   @max_file_size 2_000_000_000
   @max_entries 8
+  # Two rows of photo thumbnails hold 8. Past that, 7 show with a "+N more" chip
+  # (`.kc-attachments[data-capped]` in chat.css hides the rest).
+  @attachments_fit 8
+  @attachments_shown 7
 
   @doc "What `+` takes, before hosted narrows it (`Clay.Uploads.options/1`)."
   def accept, do: @accept
@@ -98,10 +102,16 @@ defmodule ClayWeb.Chat.Composer do
   attr :compare_files, :list, default: []
 
   def composer(assigns) do
+    count =
+      length(entries(assigns.upload)) + length(assigns.snapshots) +
+        length(assigns.compare_images) + length(assigns.compare_files)
+
     assigns =
       assign(assigns,
         attach_label: attach_label(),
-        upload_errors: if(assigns.upload, do: upload_errors(assigns.upload), else: [])
+        upload_errors: if(assigns.upload, do: upload_errors(assigns.upload), else: []),
+        attachments: count,
+        hidden: if(count > @attachments_fit, do: count - @attachments_shown, else: 0)
       )
 
     ~H"""
@@ -116,10 +126,10 @@ defmodule ClayWeb.Chat.Composer do
       data-agent-stopping={@stopping}
     >
       <div
-        :if={
-          entries(@upload) != [] or @snapshots != [] or @compare_images != [] or @compare_files != []
-        }
+        :if={@attachments > 0}
+        id={"#{@id}-attachments"}
         class="kc-attachments"
+        data-capped={@hidden > 0}
       >
         <.chip
           :for={snap <- @snapshots}
@@ -135,6 +145,7 @@ defmodule ClayWeb.Chat.Composer do
         <.chip
           :for={path <- @compare_images}
           variant="attachment"
+          thumb
           image={ChatComponents.image_url(@project, path)}
           on_remove={JS.push("compare_image_remove", value: %{path: path})}
           remove_label="Remove photo"
@@ -151,6 +162,18 @@ defmodule ClayWeb.Chat.Composer do
           {ext_label(path)}
         </.chip>
         <.attachment :for={entry <- entries(@upload)} entry={entry} upload={@upload} />
+        <.chip
+          :if={@hidden > 0}
+          id={"#{@id}-more"}
+          aria-expanded="false"
+          phx-click={
+            JS.toggle_attribute({"data-open", ""}, to: "##{@id}-attachments")
+            |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+          }
+        >
+          <span class="kc-more-shut">+{@hidden} more</span>
+          <span class="kc-more-open">Show less</span>
+        </.chip>
       </div>
       <.notice :for={err <- @upload_errors} tone="fail">
         {upload_error(err)}
@@ -459,6 +482,7 @@ defmodule ClayWeb.Chat.Composer do
     ~H"""
     <.chip
       variant="attachment"
+      thumb={@image? and !@progress and @errors == []}
       progress={@progress}
       icon={
         cond do

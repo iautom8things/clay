@@ -334,7 +334,8 @@
     white-space: pre-wrap; overflow-wrap: anywhere; color: var(--k-label-2);
   }
 
-  /* Suggestions hide while you type. */
+  /* Suggestions hide while you type, and while attachments wait: a suggestion sends without
+     them, and on a phone the two rows of chips need the room. */
   .kc-suggestions {
     flex: none;
     display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
@@ -342,7 +343,8 @@
     mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
   }
   .kc-suggestions::-webkit-scrollbar { display: none; }
-  .kc-dock:has(textarea:not(:placeholder-shown)) .kc-suggestions { display: none; }
+  .kc-dock:has(textarea:not(:placeholder-shown)) .kc-suggestions,
+  .kc-dock:has(.kc-attachments) .kc-suggestions { display: none; }
 
   /* ---- Pending / steering queue ------------------------------------------ */
   .kc-queue {
@@ -398,7 +400,11 @@
   /* ---- The composer ------------------------------------------------------ */
   .kc-composer { flex: none; display: flex; flex-direction: column; gap: 6px; border-radius: var(--k-r-card); transition: background var(--k-dur-fast) var(--k-ease-out), box-shadow var(--k-dur-fast) var(--k-ease-out); }
   .kc-composer.phx-drop-target-active, .kc-composer[data-dropping] { background: var(--k-tint-soft); box-shadow: inset 0 0 0 2px var(--k-tint); }
-  .kc-attachments { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-top: 2px; }
+  /* Every attachment stays in view: chips wrap, and past two rows of thumbnails a "+N more"
+     chip shows the rest (Composer: 7 shown when more than 8). */
+  .kc-attachments { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+  .kc-attachments[data-capped]:not([data-open]) > .k-chip-wrap:nth-child(n+8) { display: none; }
+  .kc-attachments[data-open] .kc-more-shut, .kc-attachments:not([data-open]) .kc-more-open { display: none; }
   .kc-footnote {
     padding-left: 52px; font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-3);
   }

@@ -40,6 +40,11 @@ defmodule ClayWeb.UI.Chip do
   attr :icon, :string, default: nil
   attr :dot, :string, default: nil, doc: "a color for a leading object_dot"
   attr :image, :string, default: nil, doc: "attachment thumbnail URL"
+
+  attr :thumb, :boolean,
+    default: false,
+    doc: "an attachment that shows only its picture; the label stays for screen readers"
+
   attr :progress, :any, default: nil, doc: "0..1 while uploading"
   attr :on_remove, :any, default: nil, doc: "an event name or JS"
   attr :remove_label, :string, default: "Remove"
@@ -147,7 +152,7 @@ defmodule ClayWeb.UI.Chip do
     <.ring :if={@progress} value={@progress} size="md" label="Uploading" />
     <.object_dot :if={@dot} color={@dot} />
     <.glyph :if={@icon} name={@icon} class="size-4.5" />
-    <span class="k-trunc">{render_slot(@inner_block)}</span>
+    <span class={["k-trunc", @thumb && "sr-only"]}>{render_slot(@inner_block)}</span>
     <.glyph :if={@variant == "picker"} name="hero-chevron-up-down-mini" class="size-4" />
     """
   end
