@@ -64,6 +64,13 @@ export const composerDelivery = {
       this.confirm(el)
       return
     }
+    // The server still holds this first message, so it certainly wasn't sent.
+    if (el.dataset.held && saved.state === "sent-unconfirmed" && saved.text.trim() !== "") {
+      el.value = saved.text
+      el.dispatchEvent(new Event("input", {bubbles: true}))
+      this.confirm(el)
+      return
+    }
     if (saved.text.trim() === "" ||
         (["sent-unconfirmed", "held"].includes(saved.state) && el.value.trim() !== "" && el.value !== saved.text)) {
       this.confirm(el)

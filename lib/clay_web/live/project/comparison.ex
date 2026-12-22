@@ -9,7 +9,7 @@ defmodule ClayWeb.Project.Comparison do
   alias Clay.Proposals.MixedPick
   alias ClayWeb.Chat.Question
   alias ClayWeb.Project.Compare
-  alias ClayWeb.Project.Live.{Feeds, Shared}
+  alias ClayWeb.Project.Live.{Feeds, HeldRequest, Shared}
 
   def refresh(socket) do
     a = socket.assigns
@@ -911,7 +911,10 @@ defmodule ClayWeb.Project.Comparison do
   end
 
   def started(socket, round) do
+    HeldRequest.take(socket)
+
     socket
+    |> HeldRequest.clear()
     |> clear_eval()
     # The start can land while Print shows a source. Leaving the tab ends it.
     |> Shared.set_tab("chat")

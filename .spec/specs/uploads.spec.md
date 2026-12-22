@@ -19,6 +19,7 @@ surface:
   - lib/clay_web/rate_limited_upload_writer.ex
   - lib/clay_web/live/chat/composer.ex
   - lib/clay_web/live/project/live/media.ex
+  - lib/clay_web/live/project/live/held_request.ex
   - lib/clay_web/live/project/media_panel.ex
   - lib/clay_web/live/trace_components.ex
   - lib/clay_web/live/fit_claim_components.ex
@@ -86,6 +87,16 @@ decisions:
     scrolling sideways, a photo shows as its thumbnail alone, and past two rows
     (more than 8) it shows 7 and a "+N more" chip that expands to all of them.
     Every attachment stays removable.
+- id: clay.uploads.first_message_kept
+  priority: must
+  statement: >-
+    A first message sent from the Make bar with files must be saved with its
+    project before the page navigates, and must stay saved until it is sent. A
+    reload must show its text in the composer, unsent, and say which files
+    didn't arrive. An upload with no progress for 20 seconds must say so and
+    offer Try again and Send without it, and must still send if it recovers. The
+    message must go out at most once across reloads, reconnects, other tabs and
+    late uploads, and a refused send must keep it.
 ```
 
 ```yaml spec-scenarios
@@ -119,6 +130,16 @@ decisions:
   then:
     - Rejected entries are cancelled with error feedback and the remaining valid files auto-submit.
     - Queued photos remain selectable so the user can switch the active working image.
+- id: clay.uploads.scenario.first_message_stall
+  covers:
+    - clay.uploads.first_message_kept
+  given:
+    - A project was just made from the Make bar with text and a photo.
+  when:
+    - The upload stalls, or the page reloads before it finishes.
+  then:
+    - The text is in the composer, a notice names the photo, and nothing was sent.
+    - Try again or Send without it sends the message once.
 ```
 
 ```yaml spec-verification
@@ -129,4 +150,5 @@ decisions:
     - clay.uploads.batch_and_queues
     - clay.uploads.photos_heic
     - clay.uploads.attachments_visible
+    - clay.uploads.first_message_kept
 ```

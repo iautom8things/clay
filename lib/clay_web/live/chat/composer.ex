@@ -10,8 +10,9 @@ defmodule ClayWeb.Chat.Composer do
   hardware keyboard, clears once the server says the message went out
   (`composer:sent`), and turns a pasted image, or files dropped anywhere on
   the page, the stage included, into attachments. It also
-  takes the handoff from the projects page's make bar: the text and files
-  sent from there, which it sends once the files are up.
+  takes the handoff from the projects page's make bar: the files sent from
+  there, which it sends with the text the project holds once they are up.
+  `held` is that message until then, and a notice says what holds it up.
   """
   use ClayWeb, :html
 
@@ -101,6 +102,10 @@ defmodule ClayWeb.Chat.Composer do
   attr :compare_images, :list, default: []
   attr :compare_files, :list, default: []
 
+  attr :held, :map,
+    default: nil,
+    doc: "a first message not sent yet (`ClayWeb.Project.Live.HeldRequest`)"
+
   def composer(assigns) do
     count =
       length(entries(assigns.upload)) + length(assigns.snapshots) +
@@ -185,6 +190,7 @@ defmodule ClayWeb.Chat.Composer do
       >
         {entry.client_name}: {Enum.map_join(upload_errors(@upload, entry), ", ", &upload_error/1)}
       </.notice>
+      <.held_notice :if={@held} held={@held} attachments={@attachments} />
       <p :if={@snapshots != []} class="kc-footnote">
         {ChatOnly.agent_name()} gets {if length(@snapshots) == 1, do: "this view", else: "these views"} with the camera angle and what's selected.
       </p>
@@ -204,6 +210,7 @@ defmodule ClayWeb.Chat.Composer do
             phx-debounce="400"
             phx-hook=".Composer"
             data-project={Map.get(@project, :id)}
+            data-held={@held && @held.id}
             data-speculate={to_string(@speculate)}
             rows="1"
             enterkeyhint="send"
@@ -346,6 +353,7 @@ defmodule ClayWeb.Chat.Composer do
           // change; on desktop the field keeps its focus.
           this.handleEvent("composer:idle", () => this.js().removeAttribute(el.form, "data-stopping"))
           this.handleEvent("composer:sent", () => {
+            this.handoff = null
             composerDelivery.confirm(el)
             el.value = ""
             this.speculated = false
@@ -353,7 +361,10 @@ defmodule ClayWeb.Chat.Composer do
             window.dispatchEvent(new CustomEvent("clay:composer-sent"))
             if (!window.matchMedia("(min-width: 1024px)").matches) el.blur()
           })
-          this.handleEvent("composer:not_sent", () => composerDelivery.confirm(el))
+          this.handleEvent("composer:not_sent", () => {
+            this.handoff = null
+            composerDelivery.confirm(el)
+          })
           el.addEventListener("paste", e => {
             const pasted = [...(e.clipboardData?.items || [])]
               .filter(item => item.kind === "file")
@@ -409,44 +420,50 @@ defmodule ClayWeb.Chat.Composer do
             }
           })
           // A request sent from the projects page with files arrives as a handoff
-          // (ProjectsLive). The server takes the text first, so the field keeps it through the
-          // renders the upload brings; the files join the attachments, and the server says when
-          // they're up, so it sends as if it had been typed here. A Send already waiting on the
-          // uploads goes by itself. The hook keeps the handoff until then: a rejoin drops the
-          // uploads and the server's count, so it hands off again. Sending or taking a file off
-          // by hand ends it.
+          // (ProjectsLive): the project holds its text, and the files join the attachments
+          // here. The server says when they're up, so it sends as if it had been typed here. A
+          // Send already waiting on the uploads goes by itself. A rejoin drops the uploads, so
+          // the hook keeps the files and hands them off again for as long as the server holds
+          // the message. Taking a file off by hand ends it. A full page load loses the files,
+          // and the server says so.
           this.handleEvent("composer:send", () => {
-            this.handoff = null
             if (!el.form.classList.contains("phx-submit-loading")) el.form.requestSubmit()
           })
-          el.form.addEventListener("submit", () => this.handoff = null)
+          this.handleEvent("composer:retry", () => this.handOff())
+          el.form.addEventListener("submit", () => { if (this.handoff) this.handoff.submitted = true })
           el.form.addEventListener("click", e => {
             if (e.target.closest(".k-chip-remove")) this.handoff = null
           })
-          const handoff = window.clayHandoff
-          if (handoff && handoff.project === el.dataset.project && Date.now() - handoff.at < 120000) {
+          if (window.clayHandoff?.project === el.dataset.project) {
+            this.handoff = window.clayHandoff
             window.clayHandoff = null
-            el.value = handoff.text
-            this.handoff = handoff
-            this.handOff()
           }
           this.fit()
           composerDelivery.recover(el)
+          this.resume()
         },
         reconnected() {
-          if (this.handoff) this.handOff()
-          else composerDelivery.recover(this.el)
+          if (!this.held()) composerDelivery.recover(this.el)
+          this.resume()
         },
         destroyed() {
           window.removeEventListener("dragover", this.onDragOver)
           window.removeEventListener("drop", this.onDrop)
           clearTimeout(this.dragEnd)
+          // Leaving mid-upload keeps the files for coming back to this project.
+          if (this.handoff && !this.handoff.submitted) window.clayHandoff = this.handoff
+        },
+        held() { return !!this.handoff?.files.length && this.handoff.request === this.el.dataset.held },
+        resume() {
+          if (this.el.dataset.held) this.handOff()
+          else this.handoff = null
         },
         // Fresh File objects: the uploader skips files it already tracks, and a rejoin leaves
         // the old ones marked as uploading.
         handOff() {
+          if (!this.held()) return this.pushEvent("held_missing", {})
           const files = this.handoff.files.map(f => new File([f], f.name, {type: f.type}))
-          this.pushEvent("send_when_attached", {text: this.el.value, count: files.length})
+          this.pushEvent("send_when_attached", {request: this.handoff.request, text: this.el.value, count: files.length})
           this.upload("attach", files)
         },
         // The server can set the text too (a plugin's example chip), which fires no input event.
@@ -458,6 +475,53 @@ defmodule ClayWeb.Chat.Composer do
     </script>
     """
   end
+
+  attr :held, :map, required: true
+  attr :attachments, :integer, required: true
+
+  defp held_notice(%{held: %{state: :stalled}} = assigns) do
+    ~H"""
+    <.notice id="held-notice" tone="warn" title={"#{held_files(@held)} not uploaded yet"}>
+      Your message is saved. It sends when the upload finishes.
+      <div class="mt-2 flex flex-wrap gap-2">
+        <.button id="held-retry" size="sm" phx-click="held_retry">Try again</.button>
+        <.button :if={@held.text != ""} id="held-send" size="sm" variant="plain" phx-click="held_send">
+          Send without {them(@held)}
+        </.button>
+      </div>
+    </.notice>
+    """
+  end
+
+  # A file added since takes the lost one's place, and Send works as usual.
+  defp held_notice(%{held: %{state: :missing}, attachments: 0} = assigns) do
+    ~H"""
+    <.notice id="held-notice" tone="warn" title={"#{held_files(@held)} didn't arrive"}>
+      {if @held.text == "",
+        do: "Nothing was sent. Add #{them(@held)} again with +.",
+        else: "Your message wasn't sent. Add #{them(@held)} again with +, or send it as it is."}
+      <div :if={@held.text != ""} class="mt-2">
+        <.button id="held-send" size="sm" phx-click="held_send">Send without {them(@held)}</.button>
+      </div>
+    </.notice>
+    """
+  end
+
+  defp held_notice(%{held: %{state: :unsent}} = assigns) do
+    ~H"""
+    <.notice id="held-notice" tone="warn" title="Couldn't confirm your message went out">
+      Check the conversation before you send it again.
+    </.notice>
+    """
+  end
+
+  defp held_notice(assigns), do: ~H""
+
+  defp held_files(%{files: [name]}), do: name
+  defp held_files(%{files: files}), do: "#{length(files)} files"
+
+  defp them(%{files: [_]}), do: "it"
+  defp them(_held), do: "them"
 
   defp entries(nil), do: []
   defp entries(upload), do: upload.entries

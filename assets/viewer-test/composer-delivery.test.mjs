@@ -76,6 +76,19 @@ test("an unconfirmed warning survives lost DOM attributes and the next refresh",
   assert.deepEqual(c.sent, ["Make the lid thicker"])
 })
 
+test("a first message the server still holds comes back as a draft, with the last edit", () => {
+  const c = composer()
+  c.type("Make the lid 3 mm")
+  c.form.requestSubmit()
+  c.field.value = "Make the lid"
+  c.field.dataset = {project: "case", held: "r1"}
+  composerDelivery.recover(c.field)
+  assert.equal(c.field.value, "Make the lid 3 mm")
+  assert.equal(c.saved(), null)
+  assert.equal(c.line.hidden, true)
+  assert.deepEqual(c.sent, ["Make the lid 3 mm"])
+})
+
 test("editing or clearing a recovered uncertain request dismisses it through later recovery", () => {
   for (const edit of ["", "A different request"]) {
     const c = composer()

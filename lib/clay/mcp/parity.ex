@@ -117,6 +117,10 @@ defmodule Clay.MCP.Parity do
     "remove_snapshot" => {:user_only, "takes a view off the user's unsent message"},
     "send_when_attached" =>
       {:user_only, "sends the user's make bar request once its files from their device are up"},
+    "held_retry" => {:user_only, "uploads the files of the user's unsent first message again"},
+    "held_send" => {:user_only, "sends the user's first message without the files that stalled"},
+    "held_missing" =>
+      {:user_only, "tells the user that their unsent first message lost its files"},
     "plugin_example" => {:user_only, "puts an example request in the user's composer"},
     "guide_ask" =>
       {:user_only, "hands the check's issues to the agent, who has them from check_assembly"},

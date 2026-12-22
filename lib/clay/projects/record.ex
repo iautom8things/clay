@@ -5,6 +5,7 @@ defmodule Clay.Projects.Record do
   project, so what decides how it runs lives here instead. `card` is what the
   projects page shows, read from the files when Clay changes them
   (`Clay.Projects.refresh_card/1`); `card_read_at` is when, in microseconds.
+  `held_request` is a first message not sent yet (`Clay.Projects.hold_request/3`).
   """
   use Ecto.Schema
 
@@ -24,6 +25,7 @@ defmodule Clay.Projects.Record do
     field :agent_settings, :map, default: %{}
     field :card, :map
     field :card_read_at, :integer
+    field :held_request, :map
     timestamps(type: :utc_datetime)
   end
 end

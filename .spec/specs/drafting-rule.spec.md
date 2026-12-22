@@ -206,7 +206,8 @@ decisions:
   statement: >-
     A capture-phase guard must intercept every phx-submit before a LiveView joins or while disconnected. The composer
     must retain queued text in per-project session storage and send it once on reconnect. Text already sent without
-    confirmation must return with Could not confirm your request, and must never resend automatically. Other forms
+    confirmation must return with Could not confirm your request, and must never resend automatically. A first message its
+    project still holds was never sent, so it must return as a draft with its last edit and without that warning. Other forms
     must show Offline. Try again when Clay reconnects. Confirmed sends must clear storage; failed sends must not clear text.
     The recovered warning must survive composer patches in a fixed ignored slot. Editing or clearing that recovered text must discard its uncertain delivery state and hide the note, so a later reconnect or reload cannot restore the old request. Empty submits must store no request; a known refusal must clear pending delivery state without clearing text. Reconnect must preserve different unsent text. Edits must update a queued request even before the composer hook mounts, and clearing it must cancel it.
     While Stop is pending, the composer must retain the typed next request, queued-send label and Send control. Stopping must not clear that text or claim delivery. Multi-file drag-and-drop (`phx-drop-target`) and attachment error feedback on the composer must preserve these delivery and reconnect guards.

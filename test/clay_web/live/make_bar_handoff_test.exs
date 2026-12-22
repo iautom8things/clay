@@ -152,7 +152,7 @@ defmodule ClayWeb.MakeBarHandoffTest do
 
       assert_push_event(view, "make:handoff", %{
         project: ^id,
-        text: "A hook for this rail",
+        request: _,
         ids: ["a1"]
       })
 
@@ -169,7 +169,8 @@ defmodule ClayWeb.MakeBarHandoffTest do
       assert {:error, {:live_redirect, %{to: "/p/" <> id}}} =
                view |> form("#make", %{"text" => ""}) |> render_submit()
 
-      assert_push_event(view, "make:handoff", %{project: ^id, text: "", ids: ["a1"]})
+      assert %{"id" => request, "text" => ""} = Projects.held_request(Projects.get!(id))
+      assert_push_event(view, "make:handoff", %{project: ^id, request: ^request, ids: ["a1"]})
       assert Projects.get!(id).title == "New project"
     end
   end

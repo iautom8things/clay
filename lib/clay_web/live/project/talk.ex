@@ -39,6 +39,7 @@ defmodule ClayWeb.Project.Talk do
   attr :stopped, :boolean, required: true
   attr :render_error, :any, required: true
   attr :composer, :any, required: true
+  attr :held, :map, default: nil
   attr :attach_upload, :any, required: true
   attr :snapshots, :list, required: true
   attr :media, :list, required: true
@@ -171,6 +172,7 @@ defmodule ClayWeb.Project.Talk do
       stopped={@stopped}
       render_error={@render_error}
       form={@composer}
+      held={@held}
       upload={@attach_upload}
       snapshots={@snapshots}
       photos={length(@media)}

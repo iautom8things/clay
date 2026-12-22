@@ -218,17 +218,22 @@ defmodule ClayWeb.ProjectsLive do
     do: push_navigate(socket, to: ~p"/p/#{project.id}?tab=media")
 
   defp open(socket, project, text, [], false) do
-    Agent.send_message(project.id, text)
+    with {:error, _} <- Agent.send_message(project.id, text),
+         do: Projects.hold_request(project, text, [])
+
     push_navigate(socket, to: ~p"/p/#{project.id}")
   end
 
-  # The files are in the browser, so the hook hands them and the text to the project's
-  # composer, which sends both in one message once the files are up.
+  # The files are in the browser, so the hook hands them to the project's composer, which
+  # sends them with the text in one message once they are up. Until then the project holds
+  # the text.
   defp open(socket, project, text, files, false) do
+    held = Projects.hold_request(project, text, Enum.map(files, & &1.client_name))
+
     socket
     |> push_event("make:handoff", %{
       project: project.id,
-      text: text,
+      request: held["id"],
       ids: Enum.map(files, & &1.id)
     })
     |> push_navigate(to: ~p"/p/#{project.id}")
@@ -681,8 +686,9 @@ defmodule ClayWeb.ProjectsLive do
       // The make bar's files stay in the browser until a project opens. + picks them; an image
       // pasted outside the search field, or a file dropped anywhere on the page, adds them too.
       // The server keeps what the chips show and replies with the files it took. Sending with
-      // files hands them and the text to the new project's composer (window.clayHandoff), which
-      // uploads them and sends. Every clipboard image is image.png, so each gets its own name.
+      // files hands them to the new project's composer (window.clayHandoff), which uploads them
+      // and sends them with the text the project holds. Every clipboard image is image.png, so
+      // each gets its own name.
       export default {
         mounted() {
           this.files = new Map()
@@ -729,9 +735,9 @@ defmodule ClayWeb.ProjectsLive do
           window.addEventListener("paste", this.onPaste)
           window.addEventListener("dragover", this.onDragOver)
           window.addEventListener("drop", this.onDrop)
-          this.handleEvent("make:handoff", ({project, text, ids}) => {
+          this.handleEvent("make:handoff", ({project, request, ids}) => {
             const files = ids.map(id => this.files.get(id)?.file).filter(Boolean)
-            window.clayHandoff = {project, text, files, at: Date.now()}
+            window.clayHandoff = {project, request, files}
           })
         },
         // A reconnect starts the page over on the server, so the chips come back from here.

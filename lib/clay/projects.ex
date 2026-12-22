@@ -471,6 +471,44 @@ defmodule Clay.Projects do
     :ok
   end
 
+  @doc """
+  Keeps a new project's first message until it is sent, so a reload, a closed tab or a
+  failed upload can't lose it. `files` names the files still in the browser.
+  """
+  def hold_request(%Project{id: id}, text, files) when is_binary(text) and is_list(files) do
+    held = %{"id" => Ecto.UUID.generate(), "text" => text, "files" => files}
+    {1, _} = Repo.update_all(from(r in Record, where: r.id == ^id), set: [held_request: held])
+    held
+  end
+
+  @doc "The first message `project` still holds, or nil."
+  def held_request(%Project{id: nil}), do: nil
+
+  def held_request(%Project{id: id}),
+    do: Repo.one(from r in Record, where: r.id == ^id, select: r.held_request)
+
+  @doc """
+  Claims a held message for sending. One caller gets `:ok`; every later one, from another
+  tab or an earlier page's upload, gets `:gone`, so the message goes out once.
+  """
+  def take_request(%Project{id: id}, held_id) do
+    claim =
+      from r in Record, where: r.id == ^id and fragment("?->>'id'", r.held_request) == ^held_id
+
+    case Repo.update_all(claim, set: [held_request: nil]) do
+      {1, _} -> :ok
+      {0, _} -> :gone
+    end
+  end
+
+  @doc "Puts back a claimed message that wasn't sent after all."
+  def return_request(%Project{id: id}, held) do
+    from(r in Record, where: r.id == ^id and is_nil(r.held_request))
+    |> Repo.update_all(set: [held_request: held])
+
+    :ok
+  end
+
   @doc "Archives or unarchives a project, persisting in both project.json and the card cache."
   def set_archived(%Scope{} = scope, id, archived?) when is_boolean(archived?) do
     with {:ok, project} <- get(scope, id),

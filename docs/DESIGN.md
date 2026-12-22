@@ -1254,10 +1254,18 @@ the Chat segment is `ClayWeb.Project.ChatPanel`
   The server keeps the field's text as you type (`validate_media`) and the
   field clears when the server pushes `composer:sent`, so a Send while a file
   is still uploading waits for it and goes with the text. A request sent from
-  the make bar with files (7.1) arrives as a handoff: the hook puts its text
-  in the field (`send_when_attached` gives the server the text and the file
-  count), adds the files, and submits when the server pushes `composer:send`
-  once they are all up. Taking a file off leaves the sending to the user.
+  the make bar with files (7.1) arrives as a handoff: the project holds its
+  text (`Clay.Projects.hold_request/3`), so the field shows it from the first
+  render. The hook adds the files (`send_when_attached` gives the server the
+  text and the file count) and submits when the server pushes `composer:send`
+  once they are all up. The send claims the held text, so one page sends it
+  once. Taking a file off leaves the sending to the user. A `warn` notice above
+  the field (`#held-notice`) says what holds the message up. After 20 s with no
+  upload progress: "rail.png not uploaded yet", Try again and Send without it;
+  it goes away, and the message still sends, if the upload moves again. After a
+  reload, when the files are gone: "rail.png didn't arrive" and Send without
+  it. A message that had no files and couldn't be sent: "Couldn't confirm your
+  message went out".
 The dock can shrink at the phone sheet's medium detent. The question scrolls within the remaining height while the composer and suggestions keep their height, so every choice and the custom-answer field stay reachable. Open Round details on a phone shrink to what the dock leaves and scroll, with their summary always showing; the feed takes any room beyond that.
 The feed fades a full line at its top and bottom edges, over padding of the same height, so a line or card cut by a scroll edge fades out and content at rest loses nothing.
 
@@ -1480,12 +1488,12 @@ Phone (`phone-1-projects`):
   big to send.", "… is empty.", or "Up to 8 files at a time." The files stay
   in the browser (the `.Make` hook) and the server keeps what the chips show.
   Sent with files (text optional), the project opens with the request handed
-  to its composer: the text goes in the field, the files upload as
+  to its composer: the project holds the text, the files upload as
   attachments, and once they are up the composer sends them as its own Send
   would (photos go with the text; a video or a mesh sent without words builds
-  a reference). The handoff lives in the tab's memory for two minutes, so a
-  full page load on the way loses it: the project keeps its title and the
-  request has to be sent again.
+  a reference). The files live in the tab's memory, so a full page load on
+  the way loses them: the text comes back in the composer, unsent, with a
+  notice that names the files that didn't arrive (5.7).
 - Empty: `empty_state` "Make your first part", the make bar focused.
 
 Desktop (`desktop-2-projects`): a top bar with the Clay mark, search (`⌘K`

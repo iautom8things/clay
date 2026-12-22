@@ -47,6 +47,7 @@ defmodule ClayWeb.Project.ChatPanel do
   attr :stopped, :boolean, default: false, doc: "Clay stopped the last turn; offer Continue"
   attr :render_error, :string, default: nil
   attr :form, :any, required: true
+  attr :held, :map, default: nil, doc: "a first message not sent yet"
   attr :upload, :any, required: true
   attr :snapshots, :list, default: []
   attr :photos, :integer, default: 0
@@ -203,6 +204,7 @@ defmodule ClayWeb.Project.ChatPanel do
           compare_images={@compare_images}
           compare_files={@compare_files}
           form={@form}
+          held={@held}
           upload={@upload}
           snapshots={@snapshots}
           project={@project}

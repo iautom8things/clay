@@ -13,6 +13,7 @@ defmodule ClayWeb.ProjectLive do
   alias ClayWeb.Project.Live.Printing
   alias ClayWeb.Project.Live.Checks
   alias ClayWeb.Project.Live.Editing
+  alias ClayWeb.Project.Live.HeldRequest
   alias ClayWeb.Project.Live.Media
   alias ClayWeb.Project.Live.Plugins
   alias ClayWeb.Project.Live.ToolPanels
@@ -41,7 +42,7 @@ defmodule ClayWeb.ProjectLive do
                        remove_snapshot media_file_use media_file_remove backend agent_model agent_effort agent_switch_next agent_switch_interrupt plates_pick plates_place plates_arrange plates_printer stage_printer
                        plates_retry plates_undo plates_dismiss area_pick feed_pick hold release take_parts draft_discard pad_open pad_pick pad_close pad_comment pad_view
                        trace_pick_photo trace_remove_photo fit_claim_pick_photo fit_claim_remove_photo)
-  @area_allowed ~w(studio_ack studio_resume export_open export_unsliced print_source plates_retry send send_when_attached answer quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now reset_chat backend agent_model agent_effort agent_switch_next agent_switch_interrupt upload_media
+  @area_allowed ~w(studio_ack studio_resume export_open export_unsliced print_source plates_retry send send_when_attached held_retry held_send held_missing answer quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now reset_chat backend agent_model agent_effort agent_switch_next agent_switch_interrupt upload_media
                    validate_media cancel_upload sandbox_keystroke remove_snapshot pad_open pad_pick
                    pad_close pad_comment pad_view allowance_cancel allowance_confirm allowance_continue
                    dismiss_job dismiss_render_error toast_close lv:clear-flash screening_review area_pick feed_pick hold release take_parts draft_discard tune_pick
@@ -209,7 +210,7 @@ defmodule ClayWeb.ProjectLive do
       do: Feeds
 
   def event_owner(event)
-      when event in ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review),
+      when event in ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review),
       do: Conversation
 
   def event_owner(event) when event in ~w(tab sheet toast_close), do: Shared
@@ -347,6 +348,15 @@ defmodule ClayWeb.ProjectLive do
 
   defp handle_project_event("send_when_attached", params, socket),
     do: Conversation.handle_project_event("send_when_attached", params, socket)
+
+  defp handle_project_event("held_retry", params, socket),
+    do: Conversation.handle_project_event("held_retry", params, socket)
+
+  defp handle_project_event("held_send", params, socket),
+    do: Conversation.handle_project_event("held_send", params, socket)
+
+  defp handle_project_event("held_missing", params, socket),
+    do: Conversation.handle_project_event("held_missing", params, socket)
 
   defp handle_project_event("answer", params, socket),
     do: Conversation.handle_project_event("answer", params, socket)
@@ -993,6 +1003,8 @@ defmodule ClayWeb.ProjectLive do
       )
       when ref != nil, do: ToolPanels.info(message, socket)
 
+  def handle_info(:held_stalled = message, socket), do: HeldRequest.info(message, socket)
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl Phoenix.LiveView
@@ -1489,6 +1501,7 @@ defmodule ClayWeb.ProjectLive do
               stopped={@stopped}
               render_error={@render_error}
               composer={@composer}
+              held={@held}
               attach_upload={@uploads.attach}
               snapshots={@snapshots}
               media={@media}

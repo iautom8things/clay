@@ -18,6 +18,7 @@ defmodule ClayWeb.Project.Live.Conversation do
   alias ClayWeb.Project.Live.Feeds
   alias ClayWeb.Project.Live.Checks
   alias ClayWeb.Project.Live.Editing
+  alias ClayWeb.Project.Live.HeldRequest
   alias ClayWeb.Project.Live.Media
   alias ClayWeb.Project.Live.Shared
   alias ClayWeb.ProjectLive
@@ -89,7 +90,7 @@ defmodule ClayWeb.Project.Live.Conversation do
       if project.move_folder, do: Agent.follow_title(project.id)
     end
 
-    socket = refresh_choice(socket)
+    socket = socket |> refresh_choice() |> HeldRequest.load()
     if connected?(socket), do: refresh(socket, running?), else: empty(socket, agent)
   end
 
@@ -548,80 +549,47 @@ defmodule ClayWeb.Project.Live.Conversation do
 
   def handle_project_event("send", %{"text" => text} = params, socket) do
     text = String.trim(text)
-    {socket, images, files} = Media.consume_attachments(socket, text != "")
-    images = socket.assigns.compare_images ++ images
-    files = socket.assigns.compare_files ++ files
-    snapshots = socket.assigns.snapshots
 
     cond do
-      text == "" and images == [] and files == [] and snapshots == [] and
-          not Enum.any?(socket.assigns.pad_comments, fn {_, c} ->
-            c["pin"] && c["state"] == "next"
-          end) ->
-        {:noreply,
-         socket
-         |> assign(media: Media.photos(socket.assigns.project))
-         |> push_event("composer:not_sent", %{})}
+      # It sends by itself once the files are up.
+      HeldRequest.uploading?(socket) ->
+        {:noreply, socket}
+
+      HeldRequest.take(socket) == :ok ->
+        send_text(text, params, socket)
+
+      text == socket.assigns.held.text ->
+        {:noreply, socket |> HeldRequest.cancel_uploads() |> sent()}
 
       true ->
-        text =
-          cond do
-            text != "" -> text
-            snapshots != [] -> "Here's what I'm looking at."
-            files != [] -> "Here's a file."
-            images != [] -> "Here are some photos."
-            true -> "Please use these pinned comments."
-          end
-
-        # The agent can't see the viewer, so say where the camera was and what was selected.
-        notes = Enum.map(files, &Media.attached_note/1) ++ Enum.map(snapshots, & &1.note)
-        text = Enum.join([text | notes], "\n\n")
-        all_images = images ++ Enum.map(snapshots, & &1.path)
-        area_ctx = Feeds.area_context(socket)
-
-        result =
-          case params["then"] do
-            "stop" ->
-              Agent.interrupt_and_send(socket.assigns.project.id, text, all_images, area_ctx)
-
-            "queue" ->
-              Agent.enqueue_message(socket.assigns.project.id, text, all_images, area_ctx)
-
-            _ ->
-              Agent.send_message(socket.assigns.project.id, text, all_images, area_ctx)
-          end
-
-        case result do
-          :ok ->
-            {:noreply,
-             socket
-             |> assign(
-               composer: to_form(%{"text" => ""}),
-               snapshots: [],
-               compare_images: [],
-               compare_files: [],
-               send_when_attached: nil,
-               thinking_since: socket.assigns.thinking_since || now_iso()
-             )
-             |> push_event("composer:sent", %{})}
-
-          {:error, :history_not_saved} ->
-            {:noreply, push_event(socket, "composer:not_sent", %{})}
-
-          {:error, _} ->
-            {:noreply, socket}
-        end
+        send_text(text, params, HeldRequest.clear(socket))
     end
   end
 
   # A request from the make bar brings its files along; it sends once they are all up.
-  def handle_project_event("send_when_attached", %{"text" => text, "count" => count}, socket)
+  def handle_project_event(
+        "send_when_attached",
+        %{"text" => text, "count" => count} = params,
+        socket
+      )
       when is_binary(text) and is_integer(count) and count > 0 do
-    {:noreply,
-     socket
-     |> assign(composer: to_form(%{"text" => text}), send_when_attached: count)
-     |> Media.send_if_attached()}
+    held = socket.assigns.held
+
+    # An earlier page already sent this one.
+    if is_binary(params["request"]) and (is_nil(held) or held.id != params["request"]) do
+      {:noreply, socket}
+    else
+      {:noreply,
+       socket
+       |> assign(composer: to_form(%{"text" => text}), send_when_attached: count)
+       |> HeldRequest.put_state(:sending)
+       |> Media.send_if_attached()}
+    end
   end
+
+  def handle_project_event(event, params, socket)
+      when event in ~w(held_retry held_send held_missing),
+      do: HeldRequest.event(event, params, socket)
 
   def handle_project_event("answer", %{"proposal" => _} = params, socket),
     do: {:noreply, Comparison.event("compare_answer", params, socket)}
@@ -1398,6 +1366,89 @@ defmodule ClayWeb.Project.Live.Conversation do
       {:ok, project} -> {:noreply, socket |> Shared.put_project(project) |> refresh_choice()}
       {:error, _} -> {:noreply, redirect(socket, to: ~p"/")}
     end
+  end
+
+  defp send_text(text, params, socket) do
+    uploaded? = Enum.any?(socket.assigns.uploads.attach.entries, & &1.done?)
+    {socket, images, files} = Media.consume_attachments(socket, text != "")
+    images = socket.assigns.compare_images ++ images
+    files = socket.assigns.compare_files ++ files
+    snapshots = socket.assigns.snapshots
+
+    cond do
+      text == "" and images == [] and files == [] and snapshots == [] and
+          not Enum.any?(socket.assigns.pad_comments, fn {_, c} ->
+            c["pin"] && c["state"] == "next"
+          end) ->
+        # A mesh or video sent alone went to the pipeline instead.
+        socket = if uploaded?, do: HeldRequest.clear(socket), else: HeldRequest.return(socket)
+
+        {:noreply,
+         socket
+         |> assign(media: Media.photos(socket.assigns.project))
+         |> push_event("composer:not_sent", %{})}
+
+      true ->
+        text =
+          cond do
+            text != "" -> text
+            snapshots != [] -> "Here's what I'm looking at."
+            files != [] -> "Here's a file."
+            images != [] -> "Here are some photos."
+            true -> "Please use these pinned comments."
+          end
+
+        # The agent can't see the viewer, so say where the camera was and what was selected.
+        notes = Enum.map(files, &Media.attached_note/1) ++ Enum.map(snapshots, & &1.note)
+        text = Enum.join([text | notes], "\n\n")
+        all_images = images ++ Enum.map(snapshots, & &1.path)
+        area_ctx = Feeds.area_context(socket)
+
+        result =
+          case params["then"] do
+            "stop" ->
+              Agent.interrupt_and_send(socket.assigns.project.id, text, all_images, area_ctx)
+
+            "queue" ->
+              Agent.enqueue_message(socket.assigns.project.id, text, all_images, area_ctx)
+
+            _ ->
+              Agent.send_message(socket.assigns.project.id, text, all_images, area_ctx)
+          end
+
+        case result do
+          :ok ->
+            socket = assign(socket, thinking_since: socket.assigns.thinking_since || now_iso())
+            {:noreply, sent(socket)}
+
+          # It may have gone out, so the browser keeps the text and says to check first.
+          {:error, :submission_interrupted} ->
+            {:noreply, HeldRequest.clear(socket)}
+
+          {:error, reason} ->
+            socket =
+              socket
+              |> assign(compare_images: images, compare_files: files)
+              |> HeldRequest.return()
+
+            if reason == :history_not_saved,
+              do: {:noreply, push_event(socket, "composer:not_sent", %{})},
+              else: {:noreply, socket}
+        end
+    end
+  end
+
+  defp sent(socket) do
+    socket
+    |> assign(
+      composer: to_form(%{"text" => ""}),
+      snapshots: [],
+      compare_images: [],
+      compare_files: [],
+      send_when_attached: nil
+    )
+    |> HeldRequest.clear()
+    |> push_event("composer:sent", %{})
   end
 
   defp clear_draft_stream(socket) do

@@ -13,6 +13,7 @@ defmodule ClayWeb.Project.Live.Media do
   alias ClayWeb.Chat.Composer
   alias ClayWeb.Project.Live.Checks
   alias ClayWeb.Project.Live.Editing
+  alias ClayWeb.Project.Live.HeldRequest
   alias ClayWeb.Project.Live.ToolPanels
   alias ClayWeb.Project.Live.Shared
   alias ClayWeb.ProjectLive
@@ -171,7 +172,12 @@ defmodule ClayWeb.Project.Live.Media do
 
   # Taking a file off a handed-off request leaves the sending to the user.
   def handle_project_event("cancel_upload", %{"ref" => ref, "name" => "attach"}, socket),
-    do: {:noreply, socket |> cancel_upload(:attach, ref) |> assign(send_when_attached: nil)}
+    do:
+      {:noreply,
+       socket
+       |> cancel_upload(:attach, ref)
+       |> assign(send_when_attached: nil)
+       |> HeldRequest.put_state(:draft)}
 
   def handle_project_event("cancel_upload", %{"ref" => ref, "name" => name}, socket) do
     {:noreply, cancel_upload(socket, String.to_existing_atom(name), ref)}
@@ -420,9 +426,9 @@ defmodule ClayWeb.Project.Live.Media do
   end
 
   def attach_progress(:attach, %{done?: true} = entry, socket),
-    do: {:noreply, socket |> convert_heic(entry) |> send_if_attached()}
+    do: {:noreply, socket |> HeldRequest.progress() |> convert_heic(entry) |> send_if_attached()}
 
-  def attach_progress(:attach, _entry, socket), do: {:noreply, socket}
+  def attach_progress(:attach, _entry, socket), do: {:noreply, HeldRequest.progress(socket)}
 
   # A HEIC or HEIF photo turns into a JPEG as soon as it's up, so its chip can show it
   # and the agent can read it. It then waits with the other stored photos
@@ -474,8 +480,8 @@ defmodule ClayWeb.Project.Live.Media do
           |> assign(send_when_attached: nil)
 
         if done != [] or stored > 0,
-          do: push_event(socket, "composer:send", %{}),
-          else: socket
+          do: socket |> HeldRequest.put_state(:draft) |> push_event("composer:send", %{}),
+          else: HeldRequest.put_state(socket, :missing)
 
       true ->
         socket

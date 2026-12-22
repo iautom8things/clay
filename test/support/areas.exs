@@ -569,6 +569,7 @@
       "test/clay_web/live/fit_live_test.exs",
       "test/clay_web/live/fit_photo_live_test.exs",
       "test/clay_web/live/founders_live_test.exs",
+      "test/clay_web/live/held_request_test.exs",
       "test/clay_web/live/make_bar_handoff_test.exs",
       "test/clay_web/live/mixed_pick_live_test.exs",
       "test/clay_web/live/mixed_take_collision_test.exs",

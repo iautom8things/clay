@@ -31,7 +31,7 @@ defmodule ClayWeb.ProjectHostedTest do
               curve_split_inspection curve_split_inspection_accept curve_split_inspection_loaded
               curve_split_open curve_split_reset dismiss_job dismiss_render_error
               fit_ask fit_claim_describe fit_claim_open fit_close fit_pair guide_ask guide_replay
-              guide_step history_confirm history_pick library_filter library_pick plugin_cancel
+              guide_step held_missing held_retry held_send history_confirm history_pick library_filter library_pick plugin_cancel
               plugin_details plugin_example plugin_open plugin_pick queue_cancel queue_cancel_edit
               queue_edit queue_save queue_send_now queue_steer quick reset_chat
               sandbox_keystroke scene_fix screening_review select send send_when_attached sheet

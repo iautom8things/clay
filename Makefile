@@ -67,8 +67,10 @@ nav-check: ## Measure camera navigation. Usage: make nav-check BROWSER=chromium|
 PRINT_URL ?= http://localhost:$(if $(PORT),$(PORT),4747)/p/c4_print_evidence?tab=print
 # multicam-dock needs ROUND_URL: a project page with a completed comparison it can take.
 ROUND_URL ?=
+# first-message needs APP_URL: a scratch Clay server with stub agent CLIs. It makes projects there.
+APP_URL ?=
 CHECK ?=
-viewer-check: ## Run one viewer check. Usage: make viewer-check CHECK=areas|touch|coloring|plates|selection|stage-motion|curve-split|curve-split-drag|print-flow|multicam|multicam-dock DEVICE=phone|desktop
+viewer-check: ## Run one viewer check. Usage: make viewer-check CHECK=areas|touch|coloring|plates|selection|stage-motion|curve-split|curve-split-drag|print-flow|multicam|multicam-dock|first-message DEVICE=phone|desktop
 	@set -eu; \
 	dir=$$(cd assets/viewer-test && pwd); script=$$dir/$(CHECK)-check.js; \
 	[ -f "$$script" ] || { echo "CHECK=$(CHECK): there is no $$script"; exit 2; }; \
@@ -83,6 +85,9 @@ viewer-check: ## Run one viewer check. Usage: make viewer-check CHECK=areas|touc
 	if [ "$(CHECK)" = multicam-dock ]; then \
 	  [ -n '$(ROUND_URL)' ] || { echo "CHECK=multicam-dock needs ROUND_URL, a project page with a completed comparison"; exit 2; }; \
 	  query=$$(printf '%s' '$(ROUND_URL)' | python3 -c 'import sys, urllib.parse; print("?roundUrl=" + urllib.parse.quote(sys.stdin.read(), safe=""))'); fi; \
+	if [ "$(CHECK)" = first-message ]; then \
+	  [ -n '$(APP_URL)' ] || { echo "CHECK=first-message needs APP_URL, a scratch Clay server"; exit 2; }; \
+	  query=$$(printf '%s' '$(APP_URL)' | python3 -c 'import sys, urllib.parse; print("?appUrl=" + urllib.parse.quote(sys.stdin.read(), safe=""))'); fi; \
 	res=$$(NAV_PORT=$(NAV_PORT) "$$dir/browser-run.sh" "$$dir" "$$script" $$config $$session "$$query"); \
 	lines=$$(printf '%s\n' "$$res" | jq -r 'if type == "array" then .[] | "\(if .ok then "PASS" else "FAIL" end)  \(.name)" else . end'); \
 	printf '%s\n' "$$lines"; \

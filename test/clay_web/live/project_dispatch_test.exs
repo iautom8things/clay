@@ -70,7 +70,7 @@ defmodule ClayWeb.ProjectDispatchTest do
        ~w(compare_request compare_close compare_change compare_add compare_remove compare_start compare_open compare_board_close compare_end compare_stop compare_pick compare_pick_close compare_confirm compare_replace compare_origin_pick compare_image_remove compare_file_remove compare_repick compare_eval_open compare_eval_close compare_eval_save)},
       {Feeds, ~w(area_pick sandbox_keystroke)},
       {Conversation,
-       ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review)},
+       ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review)},
       {Shared, ~w(tab sheet toast_close)},
       {Checks,
        ~w(guide_step guide_replay viewer:guide_tap guide_check guide_make guide_ask printability fit_claim_open fit_claim_pick_photo fit_claim_remove_photo fit_claim_describe check_fit fit_close viewer:alerts fit_pair fit_ask)},
