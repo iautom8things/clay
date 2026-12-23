@@ -74,11 +74,11 @@ surface:
   statement: >-
     An authenticated Local download of a listed export-package file must return
     the checked bytes with private immutable caching. An unknown package or
-    unlisted file must return 404. In owner mode (non-hosted), a listed export
+    unlisted file must return 404. A listed export
     file modified on disk must still serve its current bytes with private
     no-store caching instead of returning HTTP 409, and /files/:slug/stls.zip
     must serve a ZIP of all rendered STLs for the owner (returning 404 to
-    strangers or in hosted mode). Hosted mode preserves integrity refusal.
+    strangers).
     Encoded separators and parent segments must not bypass containment, and
     temporary export directories must not be served as completed packages.
     ExportComponents must keep Download and Open in Bambu Studio visible and

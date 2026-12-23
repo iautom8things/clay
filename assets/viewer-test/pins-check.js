@@ -6,13 +6,6 @@ async page => {
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()) })
   const evidence = await page.evaluate(() => new URL(location.href).searchParams.get("evidence")) || "/tmp/clay-h3"
   try {
-  const admissionURL = await page.evaluate(() => new URL(location.href).searchParams.get("admission"))
-  if (admissionURL) await page.evaluate(url => {
-    window.pinAdmission = async payload => {
-      const response = await fetch(url, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(payload)})
-      return response.json()
-    }
-  }, admissionURL)
   await page.setViewportSize({width: 1440, height: 900})
   await page.waitForFunction(() => window.viewerTest?.hook?.pins)
   const cube = await page.evaluate(() => {
@@ -182,15 +175,14 @@ async page => {
       p.send = (event, payload, callback) => {
         if (payload.pin_action === "mount") return pinAccept(event, payload, callback)
         window.pinRefused = payload
-        if (window.pinAdmission) pinAdmission(payload).then(reply => { window.pinRefusal = reply; callback(reply) })
-        else { window.pinRefusal = {error: "Too many attempts. Wait 10s."}; callback(pinRefusal) }
+        window.pinRefusal = {error: "Too many attempts. Wait 10s."}; callback(pinRefusal)
         return true
       }
       p.paint()
     })
     await page.click("#pin-submit")
     await page.waitForFunction(() => viewerTest.hook.pins.retryable && !viewerTest.hook.pins.busy)
-    check(`${device}: ${admissionURL ? "real rate-limit" : "structured"} refusal preserves draft and offers Retry`, await page.evaluate(() => {
+    check(`${device}: a refusal preserves draft and offers Retry`, await page.evaluate(() => {
       const p = viewerTest.hook.pins
       return pinRefusal.error.includes("Too many attempts") && !p.uncertain && !p.retry.hidden && !p.retry.disabled &&
         JSON.stringify({text: p.input.value, anchors: p.anchors, crop: p.crop}) === pinDraft

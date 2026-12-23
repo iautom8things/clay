@@ -7,13 +7,12 @@ defmodule Clay.AntigravityRuntimeTest do
   @moduletag :tmp_dir
   @moduletag spec: "agents.antigravity.isolation"
   @runtime Path.expand("../../config/runtime.exs", __DIR__)
-  @vars ~w(CLAY_ROLE CLAY_LOCAL CLAY_HOSTED CLAY_WORKSPACE CLAY_ANTIGRAVITY_ROOT)
+  @vars ~w(CLAY_LOCAL CLAY_WORKSPACE CLAY_ANTIGRAVITY_ROOT)
 
   setup do
     saved = Map.new(@vars, &{&1, System.get_env(&1)})
     config = Application.fetch_env(:clay, :antigravity)
     for key <- @vars, do: System.delete_env(key)
-    System.put_env("CLAY_ROLE", "control")
 
     on_exit(fn ->
       Clay.FakeAgentCLI.restore_env([{:antigravity, config}])

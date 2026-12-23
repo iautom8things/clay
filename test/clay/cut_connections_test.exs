@@ -1,7 +1,7 @@
 defmodule Clay.CutConnectionsTest do
   # Synthetic records pin each rule; the real registered planners then feed retained
   # bundles through CutPlan.lookup/4 into staging.
-  # shared: application config bambu_cli, bambu_open, hosted, plugins_dir is global
+  # shared: application config bambu_cli, bambu_open, plugins_dir is global
   use Clay.DataCase, async: false
   @moduletag area: :geometry
   @moduletag :integration
@@ -418,8 +418,7 @@ defmodule Clay.CutConnectionsTest do
                allowance_from(bundle, c.inspection)
     end
 
-    test "allows development Snap connectors in owner mode with advisory warning, refuses hosted",
-         c do
+    test "allows development Snap connectors with an advisory warning", c do
       state = %{c.inspection | synthetic: false}
 
       bundle =
@@ -438,16 +437,6 @@ defmodule Clay.CutConnectionsTest do
       assert {:ok, %{}} = allowance_from(bundle, state)
       assert [warning] = CutConnections.development_warnings(bundle["record"])
       assert warning =~ "Snap connectors are still in development"
-
-      old_hosted = Application.get_env(:clay, :hosted, false)
-      Application.put_env(:clay, :hosted, true)
-
-      try do
-        assert {:error, msg} = allowance_from(bundle, state)
-        assert msg =~ "still in development"
-      after
-        Application.put_env(:clay, :hosted, old_hosted)
-      end
     end
   end
 

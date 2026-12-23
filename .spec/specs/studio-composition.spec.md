@@ -5,7 +5,7 @@ Feeds, Printing, Checks, Editing, Media, Plugins and ToolPanels own their handle
 and state helpers. Comparison keeps its existing owner. I3 extends compare_pick and compare_confirm
 with an explicit parts mode and uses tagged preview results on comparison_start for
 composed preview. Accepted commits run under Clay.TaskSup and report through saved round state and broadcasts. Existing whole-pick parameters and effects remain;
-ProjectLive continues to apply its authorization and hosted guards first. Shared exposes tab, URL,
+ProjectLive continues to apply its authorization guard first. Shared exposes tab, URL,
 toast and JSON shaping helpers through named functions.
 
 A3 registers the event and guard contracts from
@@ -36,10 +36,10 @@ decisions:
 ```yaml spec-requirements
 - id: clay.studio_composition.event_contract
   priority: must
-  statement: "ProjectLive must retain every existing event name, parameter shape, socket return shape and pushed side effect while dispatching to explicit feature owners. Conversation additionally owns the pending-queue events (queue_edit, queue_cancel_edit, queue_save, queue_cancel, queue_steer, queue_send_now) and forwards {:agent_queue, _} updates, and the held first message's events (held_retry, held_send, held_missing), whose stall timer (:held_stalled) goes to HeldRequest. Printing also handles export_unsliced for 1-click unsliced 3MF downloads and plates_dismiss for Print's too-big notice behind the same central guards. Editing also handles quick_color, stage_printer, auto_arrange and fit_to_bed behind the same central guards. Comparison executes whole-proposal Take (compare_pick with id and compare_origin_pick) in one click while keeping the Take tray for explicit parts mode (compare_pick and compare_confirm with mode parts), with preview results tagged on comparison_start and accepted commit results observed through persisted round broadcasts. Multi-file upload queue, uploaded media file actions and file removal events (trace_pick_photo, trace_remove_photo, media_file_use, media_file_remove, fit_claim_pick_photo, fit_claim_remove_photo, texture_pick_image, texture_remove_image, compare_file_remove) route to Media, Checks, ToolPanels and Comparison behind the same central guards. Color Simplify events (color_simplify_form, color_clean_specks, color_simplify) route to ToolPanels behind the same central guards. area_pick remains a compatibility adapter. Feeds owns feed_pick, hold and release with explicit project, turn and feed validation."
+  statement: "ProjectLive must retain every existing event name, parameter shape, socket return shape and pushed side effect while dispatching to explicit feature owners. Conversation additionally owns the pending-queue events (queue_edit, queue_cancel_edit, queue_save, queue_cancel, queue_steer, queue_send_now) and forwards {:agent_queue, _} updates, and the held first message's events (held_retry, held_send, held_missing), whose stall timer (:held_stalled) goes to HeldRequest. Printing also handles export_unsliced for 1-click unsliced 3MF downloads and plates_dismiss for Print's too-big notice behind the same central guards. Editing also handles quick_color, stage_printer, auto_arrange and fit_to_bed behind the same central guards. Comparison executes whole-proposal Take (compare_pick with id and compare_origin_pick) in one click while keeping the Take tray for explicit parts mode (compare_pick and compare_confirm with mode parts), with preview results tagged on comparison_start and accepted commit results observed through persisted round broadcasts. Multi-file upload queue, uploaded media file actions and file removal events (trace_pick_photo, trace_remove_photo, media_file_use, media_file_remove, texture_pick_image, texture_remove_image, compare_file_remove) route to Media, Checks, ToolPanels and Comparison behind the same central guards. Color Simplify events (color_simplify_form, color_clean_specks, color_simplify) route to ToolPanels behind the same central guards. area_pick remains a compatibility adapter. Feeds owns feed_pick, hold and release with explicit project, turn and feed validation."
 - id: clay.studio_composition.guard_order
   priority: must
-  statement: "Ownership, Hosted/ChatOnly, selected feed, allowance and edit guards must run before feature dispatch in that order. Forged draft, hosted and foreign writes must leave files and jobs unchanged."
+  statement: "Ownership, selected feed and edit guards must run before feature dispatch in that order. Forged draft and foreign writes must leave files and jobs unchanged."
 - id: clay.studio_composition.feature_ownership
   priority: must
   statement: "ProjectLive must compose narrow Stage, Talk, Parts, Checks, PrintSheet and Overlays components with explicit attrs and small dispatch callbacks. Feature handlers own init/load/refresh. Clay.Studio keeps its existing model/reference actions. Large cue histories must not enter socket assigns."
@@ -75,7 +75,7 @@ decisions:
   covers:
     - clay.studio_composition.event_contract
 - id: clay.studio_composition.scenario.guard_order
-  given: ["Owned Main, a selected draft, a hosted page and a foreign project request."]
+  given: ["Owned Main, a selected draft and a foreign project request."]
   when: ["An edit event is forged across each boundary."]
   then: ["The central guard refuses before invoking a mutating handler or starting a job."]
   covers:
@@ -118,7 +118,7 @@ decisions:
     - clay.studio_composition.feature_ownership
 ```
 
-Run project_dispatch_test and the existing project_live, area_live, project_hosted,
+Run project_dispatch_test and the existing project_live, area_live,
 project_revocation, project_colors, project_curve_split, print_mode and
 comparison_live ExUnit files, plus test/clay/mcp_parity_test.exs. The complete
 redesign remains unverified on Clay Local until J2.
@@ -127,7 +127,7 @@ A4 also runs project_composition_test with project_live, area_live, print_mode a
 mcp_parity tests. Open every existing mode in a browser on an isolated development
 server. Component rendering alone does not establish the operator walkthrough.
 
-The shell's future layout, palette, phone and hosted requirements remain in the
+The shell's future layout, palette and phone requirements remain in the
 redesign plan for B3, B4, H2 and J1. A4 preserves the existing shell.
 
 C3 routes print_source through Printing after central authorization. The draft allowlist permits only parent-owned explicit print requests and retries. PrintSheet receives source options and the scoped job ID; Main editing remains refused while a draft is selected.

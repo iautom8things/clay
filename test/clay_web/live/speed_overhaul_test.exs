@@ -51,8 +51,8 @@ defmodule ClayWeb.SpeedOverhaulTest do
   end
 
   @tag spec: ["clay.project_access.persisted_ownership", "clay.studio_composition.guard_order"]
-  test "high-rate handle_info messages trigger zero Authz DB queries while revocation broadcasts redirect immediately",
-       %{conn: conn, project: project, scope: scope} do
+  test "high-rate handle_info messages trigger zero Authz DB queries",
+       %{conn: conn, project: project} do
     {:ok, view, _} = live(conn, ~p"/p/#{project.id}")
     render_async(view)
 
@@ -74,23 +74,6 @@ defmodule ClayWeb.SpeedOverhaulTest do
     assert_receive {:trace_delivered, _, ^ref}
     :sys.get_state(tracer)
     refute_received {:authorization, _}
-
-    # Tenant revocation broadcast redirects the connected page without waiting for an event.
-    Authz.broadcast_revoked(scope.tenant_id)
-    assert_redirect(view, "/")
-  end
-
-  @tag spec: ["clay.project_access.persisted_ownership"]
-  test "account deletion broadcasts tenant revocation and Allowance.snapshot returns read-only instead of crashing",
-       %{conn: conn, project: project, scope: scope} do
-    {:ok, view, _} = live(conn, ~p"/p/#{project.id}")
-    render_async(view)
-
-    assert {:ok, _} = Clay.Retention.request_deletion(scope)
-    assert_redirect(view, "/", 1000)
-
-    snapshot = Clay.Allowance.snapshot(scope)
-    assert snapshot.read_only? == true
   end
 
   @tag spec: ["clay.studio_feedback.hot_path_reads", "clay.studio_feedback.bounded_updates"]
@@ -338,14 +321,13 @@ defmodule ClayWeb.SpeedOverhaulTest do
     root = Path.join(tmp, "antigravity-fast-mount")
 
     original =
-      for key <- [:antigravity_dev, :antigravity, :local, :hosted],
+      for key <- [:antigravity_dev, :antigravity, :local],
           do: {key, Application.fetch_env(:clay, key)}
 
     parent = self()
 
     Application.put_env(:clay, :antigravity_dev, true)
     Application.put_env(:clay, :local, false)
-    Application.put_env(:clay, :hosted, false)
 
     Application.put_env(:clay, :antigravity,
       platform: {{:unix, :darwin}, "aarch64"},

@@ -134,10 +134,9 @@ defmodule Clay.Agent.Catalog do
     Enum.filter(@efforts, &(&1 in union))
   end
 
-  @doc "Explicit CLI flags, including eval overrides. Hosted ignores project choices."
+  @doc "Explicit CLI flags, including eval overrides."
   def command_choice(project, backend) do
-    chosen =
-      if Clay.Hosted.enabled?(), do: %{model: nil, effort: nil}, else: choice(project, backend)
+    chosen = choice(project, backend)
 
     case backend do
       "claude" ->
@@ -164,9 +163,6 @@ defmodule Clay.Agent.Catalog do
     chosen = command_choice(project, backend)
 
     cond do
-      Clay.Hosted.enabled?() ->
-        chosen
-
       backend == "codex" ->
         defaults = codex_defaults()
         %{model: chosen.model || defaults.model, effort: chosen.effort || defaults.effort}

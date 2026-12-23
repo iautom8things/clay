@@ -1,12 +1,12 @@
 defmodule Clay.MCP.Tools.ExportTest do
   # The export tools through their real callers: packages on disk, the chat entry, the
   # authenticated download route and Bambu Studio's launcher, the one stand-in.
-  # shared: application config bambu_cli, bambu_open, hosted, workspace is global
+  # shared: application config bambu_cli, bambu_open, workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :mcp
   require Phoenix.LiveViewTest
 
-  alias Clay.{Chat, CutConnections, Export, Projects, Scene}
+  alias Clay.{Chat, Export, Projects, Scene}
   alias Clay.MCP.Tools
 
   @moduletag :tmp_dir
@@ -17,7 +17,7 @@ defmodule Clay.MCP.Tools.ExportTest do
 
   setup %{tmp_dir: tmp} do
     env =
-      for key <- ~w(workspace bambu_cli bambu_open hosted)a,
+      for key <- ~w(workspace bambu_cli bambu_open)a,
           do: {key, Application.fetch_env(:clay, key)}
 
     workspace = Path.join(tmp, "workspace")
@@ -191,28 +191,6 @@ defmodule Clay.MCP.Tools.ExportTest do
     assert text =~ "box isn't a cut connector, so there is no saved one to reprint."
     refute File.exists?(Export.dir(project))
     assert files(project) == []
-  end
-
-  @tag spec: "clay.cut_connector_workflow.local_only_guard"
-  test "hosted control refuses reprint_connector before any job or file", %{project: project} do
-    Application.put_env(:clay, :hosted, true)
-
-    session = %Clay.Sessions.Session{
-      tenant_id: project.tenant_id,
-      project_id: project.id,
-      state: :active
-    }
-
-    # The whole call refuses before the adapter, and the adapter refuses on its own.
-    assert %{isError: true} =
-             Tools.call("reprint_connector", %{"connector" => "box"}, project.id, session)
-
-    assert %{isError: true, content: [%{text: "not available in hosted Clay"}]} =
-             Tools.Export.run("reprint_connector", %{"connector" => "box"}, project)
-
-    assert {:error, "not available in hosted Clay"} = CutConnections.reprint(project, "box")
-    assert Clay.Jobs.list(Clay.Project.key(project)) == []
-    refute File.exists?(Export.dir(project))
   end
 
   defp files(project), do: for(%{"kind" => "files"} = e <- Chat.history(project), do: e)

@@ -10,10 +10,6 @@ defmodule Clay.Thumbnails do
 
   A project that fails to render, or has nothing to draw, is left alone
   until its files change, so a broken design isn't retried on every visit.
-
-  Hosted control renders nothing: a hosted project's card is drawn by the
-  worker at the end of each turn (`draw/1`, from `Clay.Runner.Settle`) and
-  mirrored with the checkpoint, so `ensure_cards/1` does nothing there.
   """
 
   use GenServer
@@ -35,9 +31,7 @@ defmodule Clay.Thumbnails do
   def ensure_cards(records) do
     ids = for record <- records, Card.stale_thumb?(Card.current(record.card)), do: record.id
 
-    unless Clay.Hosted.enabled?() or ids == [],
-      do: GenServer.cast(__MODULE__, {:ensure_ids, ids})
-
+    if ids != [], do: GenServer.cast(__MODULE__, {:ensure_ids, ids})
     :ok
   end
 

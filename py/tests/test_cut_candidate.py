@@ -102,7 +102,7 @@ def candidate_command(descriptor, root, metadata, operation="lookup", destinatio
     if allocation is not None:
         for name, value in allocation.items():
             command += ["--manifest-" + name, str(value)]
-    child_env = {**os.environ, "CLAY_HOSTED": "false", **env}
+    child_env = {**os.environ, **env}
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=child_env, start_new_session=True)
     pgid = os.getpgid(process.pid)
@@ -119,7 +119,7 @@ def candidate_command(descriptor, root, metadata, operation="lookup", destinatio
             (folder / f"{process.pid}.json").write_text(json.dumps({
                 "command": command, "started": started, "finished": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "pid": process.pid, "pgid": pgid, "exit_code": process.returncode,
-                "environment_overrides": {"CLAY_HOSTED": "false", **env},
+                "environment_overrides": env,
                 "environment_sha256": sha(json.dumps(child_env, sort_keys=True).encode()), "reaped": process.returncode is not None,
             }))
     if evidence := os.environ.get("CLAY_CUT_TRANSPORT_EVIDENCE"):
@@ -253,15 +253,6 @@ def test_export_uses_the_validation_pass_raw_bytes_not_a_reopen(bundle_request, 
                               manifest_sha256=descriptor["manifest_sha256"], manifest_export=out)
     assert out.read_bytes() == raw and result["manifest_sha256"] == sha(raw)
     assert stored.read_bytes() == b"changed after validation"
-
-
-@pytest.mark.parametrize("role", ["control", "worker"])
-def test_command_refuses_hosted_before_preflight_or_files(role, tmp_path):
-    descriptor = {"id": "0" * 64 + "." + "1" * 64, "manifest_sha256": "2" * 64}
-    done = candidate_command(descriptor, tmp_path / "missing", tmp_path / "out.json",
-                             CLAY_HOSTED="true", CLAY_ROLE=role)
-    assert done["ok"] is False and done["code"] == "hosted"
-    assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("change,code", [

@@ -169,7 +169,7 @@ defmodule ClayWeb.ChatGPTControllerTest do
     end)
 
     {:ok, home, _} = live(conn, ~p"/")
-    assert has_element?(home, "#settings-allowance")
+    assert has_element?(home, "#settings-usage")
 
     assert home |> form("#make", text: "A 10 mm cube") |> render_submit() =~
              "Sign in with ChatGPT"

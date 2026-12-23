@@ -45,8 +45,8 @@ RUN curl -fSL https://github.com/bambulab/BambuStudio/releases/download/v02.08.0
     echo '69426a59682574591590f51c913d3889baa19252d1c8e9fcae2497eb0ed6bf92  bambu.AppImage' | sha256sum -c - && \
     python /opt/extract-appimage.py bambu.AppImage /opt/bambu >/dev/null && chmod -R a-w /opt/bambu
 
-FROM base AS design_tools
-ENV CLAY_HOSTED=true CLAY_ROLE=worker UV_NO_SYNC=1 UV_OFFLINE=1 \
+FROM base AS cad_tools
+ENV UV_NO_SYNC=1 UV_OFFLINE=1 \
     CLAY_WORKSPACE=/work/projects CLAY_PY_PROJECT=/opt/clay/py CLAY_BUNDLED_PLUGINS_DIR=/opt/clay/plugins RELEASE_TMP=/work/tmp \
     HOME=/work/home TMPDIR=/work/tmp XDG_CACHE_HOME=/work/cache XDG_CONFIG_HOME=/work/config \
     MPLCONFIGDIR=/work/cache/matplotlib QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 \
@@ -57,36 +57,20 @@ COPY --from=codex /opt/codex /opt/codex
 COPY --from=tools /opt/openscad /opt/openscad
 COPY --from=tools /opt/clay /opt/clay
 COPY infra/worker-images/openscad /usr/local/bin/openscad
-COPY infra/worker-images/entrypoint /usr/local/bin/clay-worker
-COPY infra/worker-images/supervisor.py /usr/local/lib/clay-worker-supervisor.py
-COPY infra/worker-images/session /usr/local/bin/clay-worker-session
-COPY infra/worker-images/benchmark.py /opt/clay/benchmark.py
 RUN apt-get -o Acquire::https::Timeout=30 -o Acquire::Retries=1 update && apt-get install -y --no-install-recommends libncurses6 libssl3 util-linux zstd && rm -rf /var/lib/apt/lists/* && \
     ln -s /opt/codex/bin/codex /usr/local/bin/codex && \
     groupadd --gid 10001 clay && useradd --uid 10001 --gid 10001 --no-create-home clay && \
     mkdir /work && chown 10001:10001 /work && \
     rm -rf /usr/local/include /usr/local/lib/python3.12/ensurepip /usr/local/lib/python3.12/site-packages/pip* /usr/local/bin/pip* && \
     rm -rf /tmp /var/tmp && ln -s /work/tmp /tmp && ln -s /work/tmp /var/tmp && \
-    chmod 0444 /opt/clay/benchmark.py && chage --lastday 0 clay && \
-    rm -rf /var/log/* && chmod 0555 /usr/local/bin/openscad /usr/local/bin/clay-worker /usr/local/bin/clay-worker-session && \
-    chmod 0444 /usr/local/lib/clay-worker-supervisor.py && \
-    printf '2199023255552\n' > /etc/clay-worker-address-space && chmod 0444 /etc/clay-worker-address-space
+    chage --lastday 0 clay && \
+    rm -rf /var/log/* && chmod 0555 /usr/local/bin/openscad
 USER root
 ENV LANG=C.UTF-8
 WORKDIR /work
 VOLUME ["/work"]
-ENTRYPOINT ["/usr/local/bin/clay-worker"]
-HEALTHCHECK --interval=30s --timeout=5s CMD ["sh", "-c", "kill -0 1"]
-CMD ["/opt/clay/release/bin/clay", "start"]
 
-FROM design_tools AS design
-# Codex's code-mode host needs the 2 TiB release limit; every command Clay runs
-# keeps the 3.5 GiB it had (Clay.Process). Export's Bambu Studio and Chromium
-# need the large space, so this is design's alone.
-ENV CLAY_COMMAND_ADDRESS_SPACE=3758096384
-COPY --from=release /opt/clay/release /opt/clay/release
-
-FROM design_tools AS export
+FROM cad_tools AS export
 USER root
 RUN mkdir -p /work/tmp && chmod 1777 /work/tmp && apt-get update && apt-get install -y --no-install-recommends \
     chromium ffmpeg libgtk-3-0 libwebkit2gtk-4.1-0 libgstreamer-plugins-base1.0-0 \
@@ -103,7 +87,6 @@ COPY infra/worker-images/clay-chromium /usr/local/bin/clay-chromium
 ENV CLAY_BAMBU_CLI=/usr/local/bin/bambu-studio \
     CLAY_BAMBU_PROFILES_ROOT=/opt/bambu/resources/profiles/BBL CLAY_BAMBU_VERSION=02.08.02.61 \
     CLAY_CHROME=/usr/local/bin/clay-chromium
-RUN chmod 0555 /usr/local/bin/bambu-studio /usr/local/bin/clay-chromium && \
-    printf '2199023255552\n' > /etc/clay-worker-address-space && chmod 0444 /etc/clay-worker-address-space
+RUN chmod 0555 /usr/local/bin/bambu-studio /usr/local/bin/clay-chromium
 USER root
 COPY --from=release /opt/clay/release /opt/clay/release

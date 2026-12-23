@@ -10,16 +10,11 @@ defmodule Clay.Settings do
 
   Fit values are mm per side. Unmeasured, every reader gets the defaults,
   which are the numbers Clay used before fits were measured.
-
-  A hosted worker has no tenant row: its session's `restore` brings the
-  tenant's printer, printers and fits (`export/1`), and the driver points
-  `:settings_file` at them for the session.
   """
 
   import Ecto.Query
   alias Clay.{Authz, Project, Repo}
   alias Clay.Accounts.{Scope, Tenant}
-  alias Clay.Sessions.Session
 
   @printers %{
     "x1c" => %{
@@ -153,8 +148,7 @@ defmodule Clay.Settings do
   of the five fit keys (the rest keep their current value), `note`, `run` and
   `tried` (the fit keys read off a print); a nil `note`, `run` or `tried`
   clears it. Every fit value must lie between 0 and 1 mm (`hole` between -0.3
-  and 0.5). Returns the fit as `fit/2` will. The hosted worker refuses:
-  fits are saved on the Printer fit page (/fit), on control.
+  and 0.5). Returns the fit as `fit/2` will.
   """
   @spec put_fit(String.t() | nil, String.t() | nil, map()) :: {:ok, map()} | {:error, String.t()}
   def put_fit(printer_id, material, values), do: put_fit(nil, printer_id, material, values)
@@ -162,8 +156,7 @@ defmodule Clay.Settings do
   def put_fit(scope, printer_id, material, values) when is_map(values) do
     values = Map.new(values, fn {k, v} -> {to_string(k), v} end)
 
-    with :ok <- saved_here(),
-         :ok <- proposal_measurements(scope),
+    with :ok <- proposal_measurements(scope),
          :ok <- known_printer(scope, printer_id),
          :ok <- fit_errors(values) do
       key = key(scope, printer_id, material)
@@ -203,24 +196,22 @@ defmodule Clay.Settings do
   a nil value clears that key. `Clay.Laser.put_sheet/3` validates them first.
   """
   def put_laser(scope, id, values) when is_map(values) do
-    with :ok <- laser_saved_here() do
-      key = "p3/#{id}"
+    key = "p3/#{id}"
 
-      locked(scope, fn ->
-        settings = read(scope)
+    locked(scope, fn ->
+      settings = read(scope)
 
-        saved =
-          (get_in(settings, ["laser", key]) || %{})
-          |> Map.merge(values)
-          |> Map.reject(fn {_key, value} -> is_nil(value) end)
-          |> Map.put("measured_at", DateTime.utc_now() |> DateTime.to_iso8601())
+      saved =
+        (get_in(settings, ["laser", key]) || %{})
+        |> Map.merge(values)
+        |> Map.reject(fn {_key, value} -> is_nil(value) end)
+        |> Map.put("measured_at", DateTime.utc_now() |> DateTime.to_iso8601())
 
-        settings
-        |> Map.put("version", 1)
-        |> Map.update("laser", %{key => saved}, &Map.put(&1, key, saved))
-        |> then(&write(scope, &1))
-      end)
-    end
+      settings
+      |> Map.put("version", 1)
+      |> Map.update("laser", %{key => saved}, &Map.put(&1, key, saved))
+      |> then(&write(scope, &1))
+    end)
   end
 
   @doc "Where the settings live."
@@ -228,22 +219,6 @@ defmodule Clay.Settings do
   def file do
     Application.get_env(:clay, :settings_file) ||
       Path.join(Application.fetch_env!(:clay, :workspace), ".clay-settings.json")
-  end
-
-  # The hosted worker's settings file is its session's copy, and the
-  # tenant's fits live on control.
-  defp laser_saved_here do
-    if Clay.Hosted.role() == :worker,
-      do: {:error, "Measured laser sheets are saved from Clay on the Mac, not a hosted session"},
-      else: :ok
-  end
-
-  defp saved_here do
-    if Clay.Hosted.role() == :worker,
-      do:
-        {:error,
-         "Fits are saved on the Printer fit page in the app, and design sessions started after that use them"},
-      else: :ok
   end
 
   defp key(scope, printer_id, material),
@@ -290,20 +265,6 @@ defmodule Clay.Settings do
     locked(scope, fn ->
       write(scope, Map.merge(read(scope), Map.drop(values, ["fits", "laser"])))
     end)
-  end
-
-  @doc """
-  The settings a hosted session's worker reads, as JSON: its tenant's
-  `printer`, custom `printers`, `fits` and measured `laser` sheets, nothing else.
-  """
-  @spec export(%Session{}) :: {:ok, String.t()} | {:error, :forbidden}
-  def export(%Session{tenant_id: id} = session) do
-    with :ok <- Authz.authorize(session, :read, {:tenant, id}) do
-      {:ok,
-       Repo.get!(Tenant, id).settings
-       |> Map.take(~w(printer printers fits laser))
-       |> Jason.encode!()}
-    end
   end
 
   @doc "Imports the local owner's legacy settings once, preserving the original file."

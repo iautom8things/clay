@@ -26,25 +26,25 @@ defmodule ClayWeb.ProjectRevocationTest do
     %{conn: log_in_user(conn, user), project: project, user: user}
   end
 
-  test "the owner receives private chat and opens plugin history through a URL patch", context do
+  test "the owner receives chat and opens plugin history through a URL patch", context do
     %{conn: conn, project: project} = context
     {:ok, view, _} = live(conn, "/p/#{project.id}")
     :erlang.trace(view.pid, true, [:send, {:tracer, self()}])
-    {:ok, entry} = Chat.append_private(project, text: "Owner's message")
+    entry = Chat.append(project, :user, text: "Owner's message")
     assert has_element?(view, "#chat-#{entry["id"]}", "Owner's message")
     assert Enum.any?(outgoing_diffs(view.pid), &String.contains?(inspect(&1), entry["id"]))
     render_patch(view, "/p/#{project.id}?sheet=plugins")
     assert has_element?(view, "#plugins-sheet[data-show=true]")
   end
 
-  test "a revoked view disconnects without sending the new owner's private chat", context do
+  test "a revoked view disconnects without sending the new owner's chat", context do
     %{conn: conn, project: project} = context
     {:ok, view, _} = live(conn, "/p/#{project.id}")
     render_async(view, to_timeout(second: 30))
     new_project = move_owner(project)
     monitor = Process.monitor(view.pid)
     :erlang.trace(view.pid, true, [:call, :send, :receive, {:tracer, self()}])
-    {:ok, entry} = Chat.append_private(new_project, text: "New owner's private message")
+    entry = Chat.append(new_project, :user, text: "New owner's message")
     pid = view.pid
     assert_receive {:trace, ^pid, :receive, {:chat, ^entry}}, 1000
     assert_redirect(view, "/", 1000)

@@ -1,11 +1,11 @@
 defmodule Clay.MCP.WorkpadTest do
-  # shared: application config hosted, workspace is global
+  # shared: application config workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :mcp
   import ExUnit.CaptureLog
 
   alias Clay.{Chat, History, Project, Projects, Workpad}
-  alias Clay.MCP.{Auth, LocalActor, Tools, WorkerActor}
+  alias Clay.MCP.{Auth, LocalActor, ScratchActor, Tools}
 
   setup do
     dir = Path.join(System.tmp_dir!(), "clay-pad-#{System.unique_integer([:positive])}")
@@ -133,38 +133,6 @@ defmodule Clay.MCP.WorkpadTest do
     assert Chat.history(p) == []
   end
 
-  @tag spec: "clay.drafting_sheets.local_only"
-  test "draw_sheet omits and refuses workers and every hosted actor", %{project: p, actor: local} do
-    worker = %WorkerActor{project: p}
-
-    assert %{isError: true, content: [%{text: refusal}]} =
-             Tools.call("draw_sheet", sheet_args(), p.id, worker)
-
-    assert refusal =~ Clay.Hosted.message()
-    refute "draw_sheet" in Tools.worker_profile()
-    assert Enum.any?(Tools.definitions(), &(&1.name == "draw_sheet"))
-    previous = Application.fetch_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, value} -> Application.put_env(:clay, :hosted, value)
-        :error -> Application.delete_env(:clay, :hosted)
-      end
-    end)
-
-    for actor <- [local, Projects.local_scope(), worker] do
-      assert %{isError: true, content: [%{text: message}]} =
-               Tools.call("draw_sheet", sheet_args(), p.id, actor)
-
-      assert message =~ Clay.Hosted.message()
-    end
-
-    refute Enum.any?(Tools.definitions(), &(&1.name == "draw_sheet"))
-    refute File.exists?(Path.join(p.dir, ".clay/out/sheets"))
-    assert Chat.history(p) == []
-  end
-
   describe "the draw_sheet result" do
     @two_views %{
       "title" => "Case",
@@ -275,22 +243,12 @@ defmodule Clay.MCP.WorkpadTest do
   end
 
   @tag spec: "clay.drafting_pictures.turn_only"
-  test "worker callers keep their result shape without recording, and hosted Scope skips recording",
+  test "a scratch copy's calls keep their result shape without recording",
        %{project: p} do
     assert %{isError: false, content: [_, _]} =
-             worker_result = Tools.call("get_reference", %{}, p.id, %WorkerActor{project: p})
+             worker_result = Tools.call("get_reference", %{}, p.id, %ScratchActor{project: p})
 
     refute Map.has_key?(worker_result, :check)
-    assert Chat.history(p) == []
-
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
-
-    assert %{isError: false, content: [_, _]} =
-             scope_result = Tools.call("get_reference", %{}, p.id, Projects.local_scope())
-
-    refute Map.has_key?(scope_result, :check)
     assert Chat.history(p) == []
   end
 
@@ -341,7 +299,7 @@ defmodule Clay.MCP.WorkpadTest do
     project: p,
     actor: actor
   } do
-    expected = Tools.call("get_reference", %{}, p.id, %WorkerActor{project: p})
+    expected = Tools.call("get_reference", %{}, p.id, %ScratchActor{project: p})
     File.write!(Path.join(p.dir, ".clay/workpad"), "a file blocks the directory")
 
     assert capture_warning(fn ->
@@ -396,7 +354,7 @@ defmodule Clay.MCP.WorkpadTest do
     assert Workpad.took(result, "printability", %{}, p, actor) == Map.delete(result, :check)
     assert [%{"pictures" => [], "check" => ^check}] = Chat.history(p)
 
-    assert Workpad.took(result, "printability", %{}, p, %WorkerActor{project: p}) ==
+    assert Workpad.took(result, "printability", %{}, p, %ScratchActor{project: p}) ==
              Map.delete(result, :check)
 
     assert [%{"pictures" => [], "check" => ^check}] = Chat.history(p)
@@ -803,44 +761,17 @@ defmodule Clay.MCP.WorkpadTest do
   end
 
   @tag spec: "clay.drafting_notes.local_turn_only"
-  test "owner Scope posts notes while worker calls refuse, and hosted discovery and dispatch omit notes",
-       %{
-         project: p,
-         actor: local
-       } do
+  test "an owner Scope posts notes and a scratch copy's call refuses", %{project: p} do
     args = %{"kind" => "decision", "text" => "The lid opens flat."}
 
     assert %{isError: false} = Tools.call("post_note", args, p.id, Projects.local_scope())
-    history_before_hosted = Chat.history(p)
-    assert length(history_before_hosted) == 1
+    assert [_] = Chat.history(p)
 
     assert %{isError: true, content: [%{text: refusal}]} =
-             Tools.call("post_note", args, p.id, %WorkerActor{project: p})
+             Tools.call("post_note", args, p.id, %ScratchActor{project: p})
 
-    assert refusal == "`post_note` is #{Clay.Hosted.message()}."
-    refute "post_note" in Tools.worker_profile()
+    assert refusal =~ "post_note"
     assert Enum.any?(Tools.definitions(), &(&1.name == "post_note"))
-
-    previous = Application.fetch_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, value} -> Application.put_env(:clay, :hosted, value)
-        :error -> Application.delete_env(:clay, :hosted)
-      end
-    end)
-
-    for actor <- [local, Projects.local_scope(), %WorkerActor{project: p}] do
-      assert %{isError: true, content: [%{text: message}]} =
-               Tools.call("post_note", args, p.id, actor)
-
-      assert message =~ Clay.Hosted.message()
-      assert Chat.history(p) == history_before_hosted
-    end
-
-    refute Enum.any?(Tools.definitions(), &(&1.name == "post_note"))
-    refute "post_note" in Tools.worker_profile()
   end
 
   @tag spec: "clay.drafting_notes.bounded"

@@ -1,6 +1,6 @@
 defmodule Clay.TestHygiene do
   @moduledoc "Pure source checks for test isolation, external-tool classification and bounded writer syncs."
-  @integration_tags ~w(integration openscad clay_py codex minio codex_worker_container hosted_worker_container clay_local_compose)a
+  @integration_tags ~w(integration openscad clay_py codex clay_local_compose)a
 
   @reasons Map.new(~w(shared tool-stub sleep-ok), &{&1, Regex.compile!("#\\s*#{&1}:\\s*\\S")})
 
@@ -34,7 +34,7 @@ defmodule Clay.TestHygiene do
           String.ends_with?(Atom.to_string(List.last(parts)), "Case"),
           opts = List.first(options) || [],
           is_list(opts),
-          do: {meta[:line], Keyword.get(opts, :async, parts == [:Clay, :Gates, :Case])}
+          do: {meta[:line], Keyword.get(opts, :async, false)}
 
     integration? = integration?(body)
 

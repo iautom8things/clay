@@ -65,22 +65,8 @@ defmodule Clay.MCP.DraftCalls do
       name in @admin ->
         {:ok, project, args, nil}
 
-      id in [nil, "", "null"] and match?(%LocalActor{}, actor) and
-        not Clay.Hosted.enabled?() and not Clay.Hosted.owner_mode?() and
-          changes_design?(name, args) ->
-        {:error,
-         if(name == "remove_object" or (name == "joint" and args["remove"] == true),
-           do:
-             "The main design is read-only to you. Use `copy_objects` with `remove: [ids]` to remove objects or joints from main.",
-           else:
-             "The main design is read-only to you. Build in a draft: `open_draft`, pass `draft`, then `copy_objects` into main when it's right. To change a part already in main, name it in `open_draft`'s `objects`."
-         )}
-
       id in [nil, "", "null"] ->
         {:ok, project, Map.delete(args, "draft"), nil}
-
-      Clay.Hosted.enabled?() ->
-        {:error, Clay.Hosted.message()}
 
       not draft_actor?(actor) ->
         {:error, "`draft` only works inside a turn Clay runs."}
@@ -101,7 +87,7 @@ defmodule Clay.MCP.DraftCalls do
   end
 
   defp draft_actor?(%LocalActor{}), do: true
-  defp draft_actor?(%Clay.Accounts.Scope{}), do: Clay.Hosted.owner_mode?()
+  defp draft_actor?(%Clay.Accounts.Scope{}), do: true
   defp draft_actor?(_), do: false
 
   defp changes_design?("print_orientation", args),
@@ -116,7 +102,7 @@ defmodule Clay.MCP.DraftCalls do
 
   @doc "Records successful draft edits or refreshes an allowed Main change's baseline."
   def completed(name, args, project, actor, %{isError: false}) do
-    if draft_actor?(actor) and not Clay.Hosted.enabled?() do
+    if draft_actor?(actor) do
       if name == "copy_objects" and args["to"] == "main", do: Clay.Proposals.copied(project)
 
       cond do
@@ -127,7 +113,7 @@ defmodule Clay.MCP.DraftCalls do
         name in ~w(plugin_run restore guide edit_guide build_reference rescale_reference laser_materials) or
             (args["draft"] in [nil, "", "null"] and
                (main_scene_edit?(name, args) or
-                  (Clay.Hosted.owner_mode?() and changes_design?(name, args)))) ->
+                  changes_design?(name, args))) ->
           Drafts.save_main(project)
 
         true ->

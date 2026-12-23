@@ -17,8 +17,7 @@ defmodule Clay.Agent.Namer do
   Clay adds to tell two apart; otherwise it is marked `auto_title: false`,
   once. A title the namer gave, or one the person chose, stays.
 
-  Configured with `config :clay, :namer, enabled: true`. Hosted turns run
-  on the worker and keep their draft titles.
+  Configured with `config :clay, :namer, enabled: true`.
   """
 
   require Logger
@@ -35,7 +34,7 @@ defmodule Clay.Agent.Namer do
   Write in the language the person wrote in.
   """
 
-  def enabled?, do: config(:enabled, true) and not Clay.Hosted.enabled?()
+  def enabled?, do: config(:enabled, true)
 
   @doc """
   Names `project` in the background if its title is Clay's draft, from its

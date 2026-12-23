@@ -19,9 +19,7 @@ defmodule ClayWeb.Project.Live.Editing do
   alias ClayWeb.SceneActions
   alias ClayWeb.Project.Comparison
   alias ClayWeb.Project.TunePanel
-  alias Clay.Storage.Mirror
   alias ClayWeb.Project.Live.Checks
-  alias ClayWeb.Project.Live.Conversation
   alias ClayWeb.Project.Live.Feeds
   alias ClayWeb.Project.Live.Printing
   alias ClayWeb.Project.Live.Media
@@ -109,7 +107,7 @@ defmodule ClayWeb.Project.Live.Editing do
     a = socket.assigns
     unfinished? = is_nil(a.scene_url) or (partial?(a.manifest) and not a.rendering)
 
-    if connected?(socket) and unfinished? and !a.allowance.read_only? and
+    if connected?(socket) and unfinished? and
          is_nil(a.scene_error) and a.objects != [] and not a.starter,
        do: start_render(socket),
        else: socket
@@ -872,12 +870,7 @@ defmodule ClayWeb.Project.Live.Editing do
   end
 
   def handle_project_event("add_mesh", form, socket) do
-    if Clay.Hosted.enabled?() do
-      {:noreply,
-       Media.consume_staged(socket, :object_mesh, %{"action" => "add_mesh", "params" => form})}
-    else
-      Media.add_mesh_local(form, socket)
-    end
+    Media.add_mesh(form, socket)
   end
 
   # ---- history ---------------------------------------------------------------
@@ -1035,8 +1028,6 @@ defmodule ClayWeb.Project.Live.Editing do
     {:noreply, socket}
   end
 
-  # Hosted, the mirror sends nil for a version without a render (its settle was
-  # cut): the viewer empties, as a reload shows it.
   def info({:viewer, :scene, manifest}, socket) do
     previous = socket.assigns.manifest
 
@@ -1159,33 +1150,20 @@ defmodule ClayWeb.Project.Live.Editing do
 
   def info({:history, :changed}, socket) do
     socket = Comparison.history_changed(socket)
-    socket = if socket.assigns.sheet == "history", do: load_history(socket), else: socket
-
-    # Hosted, a turn's revision comes with the mirror, which can land after the turn ends.
-    if Clay.Hosted.enabled?() and socket.assigns.agent not in [:running, :stopping],
-      do: {:noreply, Conversation.show_revision(socket)},
-      else: {:noreply, socket}
+    {:noreply, if(socket.assigns.sheet == "history", do: load_history(socket), else: socket)}
   end
 
   # ---- rendering -----------------------------------------------------------
 
-  # Hosted control never renders: the worker does at each turn's end, and the
-  # mirror brings the result.
+  def start_render(%{assigns: %{rendering: true}} = socket),
+    do: assign(socket, render_again: true)
+
   def start_render(socket) do
-    cond do
-      Clay.Hosted.enabled?() ->
-        socket
+    project = socket.assigns.project
 
-      socket.assigns.rendering ->
-        assign(socket, render_again: true)
-
-      true ->
-        project = socket.assigns.project
-
-        socket
-        |> assign(rendering: true, render_again: false)
-        |> start_async(:render, fn -> Assembly.render(project, views: false) end)
-    end
+    socket
+    |> assign(rendering: true, render_again: false)
+    |> start_async(:render, fn -> Assembly.render(project, views: false) end)
   end
 
   def async(:render, result, socket) do
@@ -1640,9 +1618,6 @@ defmodule ClayWeb.Project.Live.Editing do
       manifest: manifest,
       rendering: partial?(manifest),
       scene_url: url,
-      # Hosted, a mirrored version the worker didn't finish drawing.
-      undrawn:
-        Clay.Hosted.enabled?() and is_nil(url) and Mirror.mirrored?(socket.assigns.project),
       anchor_frames: frames,
       anchors: Map.new(frames, fn {id, a} -> {id, a |> Map.keys() |> Enum.sort()} end),
       bboxes: for(%{"id" => id} = o <- objects, into: %{}, do: {id, o["bbox"]}),

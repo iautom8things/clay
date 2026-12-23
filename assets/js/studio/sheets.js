@@ -78,7 +78,7 @@ export function shown(records, feed) {
 
 function ownedURL(value) {
   const url = new URL(value, location.href)
-  if (url.origin !== location.origin || !/^\/(files|project-assets)\//.test(url.pathname)) throw new Error("Invalid sheet URL")
+  if (url.origin !== location.origin || !/^\/files\//.test(url.pathname)) throw new Error("Invalid sheet URL")
   return url.href
 }
 

@@ -87,7 +87,7 @@ defmodule Clay.Workpad.CommentsTest do
       assert Comments.key_line(@key) == "[Clay: this turn's comment key is 7f3a9c2e.]"
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "normalizes Unicode line breaks and strips control and format characters" do
       raw =
         " \uFEFF\0\e[31mCafé\t\u200B\u202E\u2066\u2069\r\n一\r二\u0085三\u2028四\u2029五\u007F\u009F "
@@ -95,7 +95,7 @@ defmodule Clay.Workpad.CommentsTest do
       assert Comments.clean(raw) == {:ok, "[31mCafé\n一\n二\n三\n四\n五"}
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "refuses whitespace and controls with no remaining comment" do
       for text <- ["", "  \n\r\t ", "\0\e\u200B\u202E\uFEFF"] do
         assert {:error, message} = Comments.clean(text)
@@ -103,7 +103,7 @@ defmodule Clay.Workpad.CommentsTest do
       end
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "accepts exactly 1000 cleaned graphemes and refuses 1001" do
       for character <- ["x", "界", "e\u0301", "🙂"] do
         thousand = String.duplicate(character, 1000)
@@ -113,7 +113,7 @@ defmodule Clay.Workpad.CommentsTest do
       end
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "bounds bytes even when combining marks count as one grapheme" do
       boundary = "e" <> String.duplicate("\u0301", 8191) <> "a"
       assert byte_size(boundary) == 16_384
@@ -126,7 +126,7 @@ defmodule Clay.Workpad.CommentsTest do
       end
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "counts preserved internal newlines in the character limit" do
       assert {:ok, _} = Comments.clean(String.duplicate("x", 998) <> "\r\ny")
 
@@ -134,7 +134,7 @@ defmodule Clay.Workpad.CommentsTest do
                Comments.clean(String.duplicate("x", 999) <> "\r\ny")
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "refuses malformed bytes and types without raising" do
       for text <- [
             <<255>>,

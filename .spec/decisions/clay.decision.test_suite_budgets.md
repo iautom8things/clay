@@ -4,8 +4,6 @@ status: accepted
 date: "2026-11-09"
 affects:
   - clay.test_suite
-  - clay.screening_http
-  - clay.checkpoint_reader
   - clay.studio_cues
   - agents.antigravity
 ---

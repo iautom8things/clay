@@ -20,8 +20,7 @@ defmodule Clay.Agent.Grok do
 
   @doc "True when Grok ACP can run on this local host."
   def available? do
-    not Clay.Hosted.enabled?() and not Clay.Local.enabled?() and
-      is_binary(executable()) and File.regular?(executable())
+    Clay.Local.mac?() and is_binary(executable()) and File.regular?(executable())
   end
 
   def models, do: GrokCatalog.models()
@@ -45,7 +44,7 @@ defmodule Clay.Agent.Grok do
           cwd: project.dir,
           mcp_tools: Enum.map(Clay.MCP.Tools.definitions(), & &1.name),
           main_files: Clay.Workpad.Drafts.main_files(project),
-          owner_mode: Clay.Hosted.owner_mode?(),
+          owner_mode: true,
           proposal: not is_nil(project.parent_id),
           write_roots:
             Enum.uniq(Policy.write_roots(project) ++ [System.tmp_dir!(), "/tmp", "/private/tmp"])
@@ -205,7 +204,7 @@ defmodule Clay.Agent.Grok do
 
   defp ready do
     cond do
-      Clay.Hosted.enabled?() or Clay.Local.enabled?() ->
+      Clay.Local.enabled?() ->
         {:error, RuntimeError.exception("Grok is available only on Clay Local on this Mac.")}
 
       not available?() ->

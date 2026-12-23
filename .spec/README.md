@@ -75,7 +75,6 @@ repair route or product workflow already passes.
 The connector plan selected the R1 `w3p3` two-latch H key as the next Snap
 prototype. It does not qualify a physical mechanism. The independent Press
 family, all six operator steps and both existing cut paths remain required.
-Hosted connector support is out of scope: the feature is local only.
 
 The required sequence is S1a geometry → S1b admission → S1c four nominal printed
 assemblies → S2 candidate/transaction → S3 immutable printing → S4 costed physical
@@ -124,6 +123,4 @@ fixtures and fake-agent scorer tests establish protocol and scorer behavior only
 Untagged requirements stay visible in verbose checks.
 
 Other current-app areas, including uploads, ordinary geometry tools and
-conversation recovery, gain focused contracts when they change. Hosted billing,
-workers and cloud storage need their own review before claiming coverage. These
-contracts are not a production readiness assessment.
+conversation recovery, gain focused contracts when they change.

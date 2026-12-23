@@ -119,7 +119,6 @@ defmodule ClayWeb.ProjectCompositionTest do
     assert refreshed.assigns.tab == "media"
     assert [%{name: "Changed part"}] = refreshed.assigns.objects
     assert refreshed.assigns.media == Media.photos(project)
-    assert refreshed.assigns.fit_claims == Checks.fit_claims(project, refreshed.assigns.allowance)
     assert refreshed.assigns.library == socket.assigns.library
     assert refreshed.assigns.uploads.attach.ref == socket.assigns.uploads.attach.ref
 

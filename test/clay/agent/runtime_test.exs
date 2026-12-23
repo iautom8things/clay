@@ -143,7 +143,6 @@ defmodule Clay.Agent.RuntimeTest do
 
     state = Usage.put_runtime(Usage.new(), %{payer: :plan})
     assert state.payer == :plan
-    assert Usage.put_runtime(%{state | payer: :clay}, %{payer: :api_key}).payer == :clay
     assert Usage.put_runtime(state, %{models: [@billed]}).payer == :plan
     # One request on extra usage bills the turn, whatever arrives after it.
     extra = Usage.put_runtime(state, %{payer: :extra_usage})
@@ -205,15 +204,11 @@ defmodule Clay.Agent.RuntimeTest do
 
     key = %{row | "payer" => "api_key", "plan" => nil}
 
-    for payer <- ~w(api_key clay) do
-      billed = Map.put(key, "payer", payer)
+    assert Usage.line(key) ==
+             "Claude · Haiku 5.5. #{tokens} Estimated API cost: $0.012500. Claude Code reported estimate."
 
-      assert Usage.line(billed) ==
-               "Claude · Haiku 5.5. #{tokens} Estimated API cost: $0.012500. Claude Code reported estimate."
-
-      assert Usage.estimate(billed) == nil
-      assert Usage.text(billed) == Usage.line(billed)
-    end
+    assert Usage.estimate(key) == nil
+    assert Usage.text(key) == Usage.line(key)
 
     extra = %{row | "payer" => "extra_usage"}
 

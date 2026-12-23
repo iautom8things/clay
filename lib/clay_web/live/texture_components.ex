@@ -10,15 +10,11 @@ defmodule ClayWeb.TextureComponents do
   gallery, size, depth, raised or cut in, where it goes, painting);
   projection, masks by angle, softness, smoothing and mesh detail fold away
   under More.
-
-  Hosted, the panel previews a texture, and Apply and Erase show disabled
-  with `ClayWeb.ChatOnly`'s hint: the agent applies textures.
   """
 
   use ClayWeb, :html
 
   alias Clay.Texture
-  alias ClayWeb.ChatOnly
 
   attr :texture, :map, required: true, doc: "ProjectLive's texture state"
   attr :object, :any, required: true, doc: "the scene object being textured"
@@ -128,7 +124,7 @@ defmodule ClayWeb.TextureComponents do
               <span class="tx-swatch-label">
                 {cond do
                   @upload.entries != [] -> "Uploading"
-                  @s.image -> if(Clay.Hosted.enabled?(), do: "Replace image", else: "Add images")
+                  @s.image -> "Add images"
                   true -> "From a photo"
                 end}
               </span>
@@ -340,7 +336,6 @@ defmodule ClayWeb.TextureComponents do
                   label="Erase"
                   variant="gray"
                   pressed={@texture.erase}
-                  disabled={ChatOnly.on?()}
                   phx-click="texture_erase"
                 />
               </div>
@@ -412,7 +407,7 @@ defmodule ClayWeb.TextureComponents do
             tone="note"
             icon="hero-sparkles"
           >
-            {ChatOnly.agent_name()} set where it goes: {rules_words(@rules)}
+            Claude set where it goes: {rules_words(@rules)}
             <:action>
               <.button variant="plain" size="sm" phx-click="texture_rules_clear">Clear</.button>
             </:action>
@@ -565,7 +560,6 @@ defmodule ClayWeb.TextureComponents do
         </div>
 
         <div class="tx-foot">
-          <ChatOnly.hint_notice id="texture-chat-only" />
           <div :if={@busy} class="tx-busy" role="status">
             <.ring value={@job && @job.fraction} size="md" label="Applying" />
             <span class="flex-1 min-w-0 k-trunc">{job_stage(@job)}</span>
@@ -591,7 +585,7 @@ defmodule ClayWeb.TextureComponents do
               type="submit"
               variant="filled"
               size="lg"
-              disabled={@busy or (@s.pattern == "image" and !@s.image) or ChatOnly.on?()}
+              disabled={@busy or (@s.pattern == "image" and !@s.image)}
             >
               {if @busy, do: "Applying", else: "Apply"}
             </.button>

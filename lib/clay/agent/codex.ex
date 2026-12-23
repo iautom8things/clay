@@ -1,7 +1,7 @@
 defmodule Clay.Agent.Codex do
   @moduledoc """
   Codex turns through app-server or `codex exec --json`, selected by
-  `:codex_transport`. Hosted and packaged builds retain exec. The Clay prompt goes in as Codex's
+  `:codex_transport`. The packaged build retains exec. The Clay prompt goes in as Codex's
   `developer_instructions`, which rank above the user's messages, as Claude's
   appended system prompt does. Codex keeps them in the session.
   """
@@ -18,7 +18,7 @@ defmodule Clay.Agent.Codex do
          :ok <- available(),
          do: {:ok, build(project, prompt, session, images, opts)}
   rescue
-    # CODEX_HOME couldn't be made ready (Hosted.home!/1): the turn doesn't start.
+    # CODEX_HOME couldn't be made ready (ChatGPTPlan.home!/1): the turn doesn't start.
     error in File.Error -> {:error, error}
   end
 
@@ -30,11 +30,7 @@ defmodule Clay.Agent.Codex do
     ]
   end
 
-  def transport do
-    if Clay.Hosted.owner_mode?(),
-      do: Application.get_env(:clay, :codex_transport, :exec),
-      else: :exec
-  end
+  def transport, do: Application.get_env(:clay, :codex_transport, :exec)
 
   defp executable do
     configured = Application.fetch_env!(:clay, :codex)
@@ -77,10 +73,7 @@ defmodule Clay.Agent.Codex do
      )}
   end
 
-  @doc """
-  Builds a turn from explicit credentials: a hosted worker's gateway URL and
-  in-memory capability from bootstrap, or Clay Local's ChatGPT access token.
-  """
+  @doc "Builds a turn from explicit credentials: none, or packaged Clay Local's ChatGPT access token."
   def build(project, prompt, session, images, opts) do
     if transport() == :app_server,
       do: app_server(project, prompt, session, images),
@@ -99,7 +92,7 @@ defmodule Clay.Agent.Codex do
         approvalPolicy: "never",
         # A legacy sandbox override clears the named permission profile in 0.166.0.
         # draft_permissions/1 keeps proposal forks isolated; ordinary owner projects run unrestricted.
-        developerInstructions: instructions(project),
+        developerInstructions: Prompt.system(project),
         config:
           Map.put(config, "mcp_servers", %{
             "clay" => %{
@@ -113,7 +106,7 @@ defmodule Clay.Agent.Codex do
           })
       }
       |> then(fn map ->
-        if Clay.Hosted.owner_mode?() and is_nil(project.parent_id),
+        if is_nil(project.parent_id),
           do: Map.put(map, :sandbox, "danger-full-access"),
           else: map
       end)
@@ -123,7 +116,7 @@ defmodule Clay.Agent.Codex do
     input = [
       %{
         type: "text",
-        text: prompt <> "\n\n" <> Prompt.reminder(project, variant()),
+        text: prompt <> "\n\n" <> Prompt.reminder(project),
         text_elements: []
       }
       | Enum.map(images, &%{type: "localImage", path: Path.expand(&1, project.dir)})
@@ -138,31 +131,21 @@ defmodule Clay.Agent.Codex do
         {"CLAY_MCP_TOKEN", Clay.MCP.Auth.token!(project)}
       ])
 
-    login_shell = if Clay.Hosted.mac?(), do: [], else: ["-c", "allow_login_shell=false"]
+    login_shell = if Clay.Local.mac?(), do: [], else: ["-c", "allow_login_shell=false"]
     args = ["app-server"] ++ login_shell ++ draft_permissions(project)
 
     {executable(), args, env, %{codex: protocol, passed: choice, stdin_eof: true}}
   end
 
   defp exec(project, prompt, session, images, opts) do
-    {worker_args, worker_env} =
-      cond do
-        Clay.Hosted.enabled?() and Clay.Hosted.role() == :worker ->
-          Clay.Agent.Codex.Hosted.prepare(project, opts)
-
-        token = opts[:chatgpt_access_token] ->
-          ChatGPTPlan.prepare(project, token)
-
-        true ->
-          {[], []}
-      end
+    {plan_args, plan_env} = plan(project, opts)
 
     sandbox_mode =
-      if Clay.Hosted.owner_mode?() and is_nil(project.parent_id),
+      if is_nil(project.parent_id),
         do: "danger-full-access",
         else: "workspace-write"
 
-    login_shell = if Clay.Hosted.mac?(), do: [], else: ["-c", "allow_login_shell=false"]
+    login_shell = if Clay.Local.mac?(), do: [], else: ["-c", "allow_login_shell=false"]
 
     # `exec resume` takes no -s and runs read-only, so the sandbox is set as
     # config: otherwise the agent can't edit a .scad file after its first turn.
@@ -183,12 +166,12 @@ defmodule Clay.Agent.Codex do
           "mcp_servers.clay.tool_timeout_sec=900",
           "-c",
           # A JSON string is a TOML basic string.
-          "developer_instructions=" <> Jason.encode!(instructions(project))
+          "developer_instructions=" <> Jason.encode!(Prompt.system(project))
         ]
 
     # `-i` takes several values, so a bare `-i photo` would swallow the prompt after it.
     image_args = Enum.map(images, &("--image=" <> Path.expand(&1, project.dir)))
-    prompt = prompt <> "\n\n" <> Prompt.reminder(project, variant())
+    prompt = prompt <> "\n\n" <> Prompt.reminder(project)
 
     args =
       case session do
@@ -216,27 +199,25 @@ defmodule Clay.Agent.Codex do
         selection ++
         overrides ++
         config ++
-        hosted_config() ++
         required_tools() ++
-        worker_args ++
+        plan_args ++
         draft_permissions(project) ++ image_args ++ [prompt]
 
-    auth_env =
-      if List.keymember?(worker_env, "CLAY_MCP_TOKEN", 0),
-        do: worker_env,
-        else: [{"CLAY_MCP_TOKEN", Clay.MCP.Auth.token!(project)} | worker_env]
+    env = [
+      {"PATH", Backend.shell_path()},
+      {"CLAY_MCP_TOKEN", Clay.MCP.Auth.token!(project)} | plan_env
+    ]
 
-    env = [{"PATH", Backend.shell_path()}] ++ auth_env
     env = proposal_temp(project, env)
 
     {Backend.find(Application.fetch_env!(:clay, :codex), "/opt/homebrew/bin/codex"), args, env}
   end
 
   # With the server required, Codex 0.166.0 fails the run before its thread
-  # starts when Clay's MCP server doesn't. Hosted and packaged
-  # Clay run 0.160.0, where this is unchecked.
+  # starts when Clay's MCP server doesn't. Packaged Clay runs 0.160.0, where
+  # this is unchecked.
   defp required_tools do
-    if Clay.Hosted.enabled?() or Clay.Local.enabled?(),
+    if Clay.Local.enabled?(),
       do: [],
       else: ["-c", "mcp_servers.clay.required=true"]
   end
@@ -246,7 +227,7 @@ defmodule Clay.Agent.Codex do
   defp draft_permissions(%{parent_id: nil}), do: []
 
   defp draft_permissions(_project) do
-    if Clay.Hosted.enabled?() or Clay.Local.enabled?() do
+    if Clay.Local.enabled?() do
       []
     else
       [
@@ -268,65 +249,22 @@ defmodule Clay.Agent.Codex do
     [{"TMPDIR", temp} | env]
   end
 
-  # A hosted worker's bootstrap credentials, or the owner's ChatGPT plan in Clay Local.
+  # Packaged Clay Local pays with the owner's ChatGPT plan.
   defp credentials do
-    cond do
-      Clay.Hosted.enabled?() and Clay.Hosted.role() == :worker ->
-        {:ok, Clay.Runner.Worker.credentials!()}
-
-      Clay.Local.enabled?() ->
-        case Clay.ChatGPT.access_token() do
-          {:ok, token} -> {:ok, [chatgpt_access_token: token]}
-          {:error, reason} -> {:error, PlanUnavailable.exception(reason)}
-        end
-
-      true ->
-        {:ok, []}
-    end
-  end
-
-  defp instructions(project) do
-    case variant() do
-      :worker ->
-        Prompt.system(%{project | dir: "."}, :worker) <>
-          hosted_instructions() <> code_mode_instructions()
-
-      :local ->
-        Prompt.system(project) <> hosted_instructions()
-    end
-  end
-
-  # The hosted worker's Codex offers Clay's MCP tools only inside code mode's
-  # `exec` (Clay.MCP.Loopback).
-  defp code_mode_instructions,
-    do:
-      "\nClay's tools run inside `exec` as `await tools.mcp__clay__<name>({...})`; pass a picture to `image()` to see it."
-
-  defp variant,
-    do: if(Clay.Hosted.enabled?() and Clay.Hosted.role() == :worker, do: :worker, else: :local)
-
-  defp hosted_config do
-    if Clay.Hosted.enabled?() do
-      [
-        "-c",
-        ~s(web_search="disabled"),
-        "-c",
-        "features.multi_agent=false",
-        "-c",
-        "features.multi_agent_v2=false",
-        "-c",
-        "agents.enabled=false"
-      ]
+    if Clay.Local.enabled?() do
+      case Clay.ChatGPT.access_token() do
+        {:ok, token} -> {:ok, [chatgpt_access_token: token]}
+        {:error, reason} -> {:error, PlanUnavailable.exception(reason)}
+      end
     else
-      []
+      {:ok, []}
     end
   end
 
-  defp hosted_instructions do
-    if Clay.Hosted.enabled?() do
-      "\nWeb search and sub-agents are disabled. If requested, reply: " <> Clay.Hosted.message()
-    else
-      ""
+  defp plan(project, opts) do
+    case opts[:chatgpt_access_token] do
+      nil -> {[], []}
+      token -> ChatGPTPlan.prepare(project, token)
     end
   end
 
@@ -338,11 +276,7 @@ defmodule Clay.Agent.Codex do
   @impl Clay.Agent.Backend
   def ask(project, prompt, system, model) do
     with {:ok, opts} <- credentials() do
-      {plan_args, plan_env} =
-        case opts[:chatgpt_access_token] do
-          nil -> {[], []}
-          token -> ChatGPTPlan.prepare(project, token)
-        end
+      {plan_args, plan_env} = plan(project, opts)
 
       args =
         ["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-m", model] ++

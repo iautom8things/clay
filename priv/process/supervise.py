@@ -1,8 +1,6 @@
 """Own a command's session until its entire process group has stopped."""
 import ctypes
-import functools
 import os
-import resource
 import select
 import selectors
 import signal
@@ -142,7 +140,7 @@ class AgentOutputGuard:
 
 
 def main():
-    timeout_ms, grace_ms, limit, stderr_path, address_space, *argv = sys.argv[1:]
+    timeout_ms, grace_ms, limit, stderr_path, *argv = sys.argv[1:]
     stdin_control = False
     agent_stream = False
     while argv and argv[0] in ("--stdin-eof", "--agent-stream"):
@@ -169,11 +167,8 @@ def main():
         libc = ctypes.CDLL(None, use_errno=True)
         if libc.prctl(36, 1, 0, 0, 0) != 0:
             raise OSError(ctypes.get_errno(), "cannot become a child subreaper")
-    # The command's own virtual-memory cap; this supervisor keeps the larger one.
-    cap = functools.partial(resource.setrlimit, resource.RLIMIT_AS,
-                            (int(address_space), int(address_space))) if address_space else None
     child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=stderr, start_new_session=True, preexec_fn=cap)
+                             stderr=stderr, start_new_session=True)
     selector = selectors.DefaultSelector()
     for fd, label in [(0, "input"), (child.stdout.fileno(), "output")]:
         os.set_blocking(fd, False)

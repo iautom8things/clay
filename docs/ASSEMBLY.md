@@ -1950,8 +1950,7 @@ changed since the cut, so no stored replacement fits it).
   until its inputs change (the export's `input_hash`, taken before the run
   reads anything), so Print mode opens on it at once. The viewer shows it
   (`viewer:plates`, docs/SCENES.md). A layout that finished stale, because
-  something changed while it ran, is laid out once more. Hosted there is no
-  Print mode, and `Clay.Plates.run/2` and `Clay.Export.run/2` refuse to run.
+  something changed while it ran, is laid out once more.
 - A part dragged or turned there (`plates_place`) makes the whole layout the
   user's: `.clay/plates.json`, `{printer, plates: [{objects: [{id, at,
   turn_z}]}]}`, one arrangement, for the printer it was made on. The export
@@ -2055,8 +2054,7 @@ changed since the cut, so no stored replacement fits it).
   the cut recorded, and so does the pair fingerprint recomputed from them.
   It refuses a host's id (naming its connector), a changed connector, host
   or pairing, gone saved bytes, and a connector with print extras (only a
-  full export's plugins write them). Hosted Clay refuses it before any job,
-  and it isn't on the worker. The chat card is "Replacement <connector> for
+  full export's plugins write them). The chat card is "Replacement <connector> for
   the X1C", with the 3MF only and no Print mode button. Returns:
   ```
   Reprinted neck_key_1 for neck and neck_2: export/20261022-140312-replacement-3fa9c2d1/neck_neck_key_1_replacement.3mf, one copy and no spare, from the mesh its cut saved (sha256 9c1e0f3ab2d4). Not sliced.
@@ -2284,7 +2282,7 @@ none or it is stale, and writes into `export/`:
   it once it reports "bytes written". The first page, for the MCP tool, is
   rasterized with `sips`.
   The Linux export image sets `CLAY_CHROME` to `/usr/local/bin/clay-chromium`.
-  Its wrapper adds `--no-sandbox --disable-dev-shm-usage` for the worker's
+  Its wrapper adds `--no-sandbox --disable-dev-shm-usage` for the container's
   dropped-capability, `no-new-privileges` policy and writable task temporary
   directory. Both guide and BOM PDFs use this setting.
 

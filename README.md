@@ -286,8 +286,8 @@ back into Clay through MCP. OpenSCAD renders the models, and a Python toolkit
 
 [ARCHITECTURE.md](ARCHITECTURE.md) covers each piece in more detail.
 
-`infra/` holds a Docker setup for running Clay Local in containers and an
-experimental hosted mode. You don't need either to use Clay on your Mac.
+`infra/` holds a Docker setup for running Clay Local in containers. You don't
+need it to use Clay on your Mac.
 
 ## Limits
 

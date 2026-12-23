@@ -276,7 +276,8 @@ defmodule Clay.Assembly.ComposeTest do
 
       row = object(result.manifest, "stand_hole")
       assert row["volume"] == %{"kind" => "carve", "of" => "stand"}
-      hash = Clay.Storage.file_sha256(Assembly.stl_path(project, "stand_hole"))
+      stl = File.read!(Assembly.stl_path(project, "stand_hole"))
+      hash = Base.encode16(:crypto.hash(:sha256, stl), case: :lower)
       assert row["h"] == hash
 
       assert URI.parse(row["url"]).path ==

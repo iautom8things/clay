@@ -131,10 +131,6 @@ def _parser() -> argparse.ArgumentParser:
     s = sub.add_parser("plugin-check", help="triangles, box, closed, manifold and bodies of plugin outputs")
     s.add_argument("--stl", action="append", required=True)
 
-    s = sub.add_parser("pictures", help="tool-result pictures as small JPEGs for the hosted model")
-    s.add_argument("pictures", nargs="+")
-    s.add_argument("--out-dir", required=True)
-
     # Laser parts; contract in docs/LASER.md.
     s = sub.add_parser("laser-part", help="a laser part's 2D layers to its flat 3D part and laser.json")
     s.add_argument("--spec", required=True)
@@ -166,25 +162,6 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _run(args) -> dict:
-    import os
-    if args.cmd == "cut-candidate" and os.environ.get("CLAY_HOSTED") == "true":
-        return {"ok": False, "code": "hosted", "reason": "not available in hosted Clay"}
-    if os.environ.get("CLAY_HOSTED") == "true":
-        if args.cmd in {"image3d", "frames", "sheet"}:
-            raise UserError("not available in hosted Clay")
-        from clay_py.upload_validation import validate, validate_image, validate_tree, worker_only
-        if args.cmd != "mat":
-            worker_only()
-            for key in ("input", "mesh", "model", "ref", "stl"):
-                value = getattr(args, key, None)
-                for path in value if isinstance(value, list) else [value]:
-                    if path is not None:
-                        validate(path)
-            if args.cmd in {"trace", "mat-check", "fit-coupon"}:
-                validate_image(args.image)
-            if getattr(args, "spec", None) and args.cmd != "compose":  # compose checks its own, to call it too_large
-                with open(args.spec) as spec:
-                    validate_tree(json.load(spec), existing_only=True)
     # Imports are per command so `frames` doesn't pay for matplotlib, etc.
     if args.cmd == "frames":
         from clay_py.frames import frames
@@ -287,10 +264,6 @@ def _run(args) -> dict:
         from clay_py.plugin_check import plugin_check
 
         return plugin_check(args.stl)
-    if args.cmd == "pictures":
-        from clay_py.pictures import pictures
-
-        return pictures(args.pictures, args.out_dir)
     if args.cmd == "laser-part":
         from clay_py.laser import part
 

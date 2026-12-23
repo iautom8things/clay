@@ -1,17 +1,13 @@
 defmodule ClayWeb.EndpointIsolation do
-  @moduledoc "Wraps Phoenix's completed endpoint call before socket dispatch."
+  @moduledoc "Wraps Phoenix's completed endpoint call, so nothing, sockets included, runs before recovery ends."
 
   def before_dispatch(conn) do
-    download? = Clay.Downloads.download_host?(conn.host)
-
     conn =
-      if Clay.RuntimeRecovery.pending?() and not download?,
+      if Clay.RuntimeRecovery.pending?(),
         do: ClayWeb.Plugs.LocalHost.call(conn, []),
         else: conn
 
-    opts = if download?, do: [public_static: false, page: false], else: []
-    conn = if conn.halted, do: conn, else: ClayWeb.Plugs.RuntimeReady.call(conn, opts)
-    {conn, download?}
+    if conn.halted, do: conn, else: ClayWeb.Plugs.RuntimeReady.call(conn, [])
   end
 
   defmacro __before_compile__(_env) do
@@ -20,13 +16,8 @@ defmodule ClayWeb.EndpointIsolation do
 
       @impl Plug
       def call(conn, opts) do
-        {conn, download?} = ClayWeb.EndpointIsolation.before_dispatch(conn)
-
-        cond do
-          conn.halted -> conn
-          download? -> ClayWeb.DownloadEndpoint.call(conn, [])
-          true -> super(conn, opts)
-        end
+        conn = ClayWeb.EndpointIsolation.before_dispatch(conn)
+        if conn.halted, do: conn, else: super(conn, opts)
       end
     end
   end

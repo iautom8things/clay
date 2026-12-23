@@ -3,7 +3,6 @@ out, the one-line result, each volume's effects, the protected cuts that keep ad
 repairs of an open or inverted body, and the failures that write nothing."""
 
 import json
-import os
 import subprocess
 import sys
 
@@ -14,7 +13,6 @@ from manifold3d import Manifold, OpType
 
 from clay_py import compose, main
 from clay_py.events import UserError
-from clay_py.upload_validation import MESH_BYTES
 
 BOX = Manifold.cube([20, 20, 20]).translate([-10, -10, 0])  # a 20 mm box part: on z = 0, centred in XY
 HOLE = Manifold.cylinder(3.2, 3.0, 3.0, 38)  # d 6 h 3.2 as OpenSCAD makes it: 38 sides
@@ -376,19 +374,6 @@ def test_what_compose_cannot_read_is_unreadable(tmp_path, case, id):
         compose.run_cli(path)
     # a volume's or a protected cut's STL names it, so Clay can say which one it is
     assert e.value.fields == {"code": "unreadable", **({"id": id} if id else {})}
-
-
-def test_hosted_a_body_over_the_mesh_limit_is_too_large(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("CLAY_HOSTED", "true")
-    monkeypatch.setenv("CLAY_ROLE", "worker")
-    path = spec(tmp_path, BOX, [(HOLE, at(z=-0.2))])
-    status, lines = cli(monkeypatch, capsys, path)
-    assert status == 0 and lines[0]["event"] == "done"
-
-    os.truncate(tmp_path / "stand.body.stl", MESH_BYTES + 1)
-    status, lines = cli(monkeypatch, capsys, path)
-    assert status == 1
-    assert lines == [{"event": "error", "code": "too_large", "mb": 50.0, "message": lines[0]["message"]}]
 
 
 def test_an_ascii_stl_reads_as_its_binary_twin(tmp_path):

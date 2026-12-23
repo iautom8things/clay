@@ -12,7 +12,6 @@ defmodule ClayWeb.PluginComponents do
 
   alias Clay.Project
   alias Clay.Plugins.Run
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.SheetBar
 
   import ClayWeb.HistoryComponents, only: [ago: 2]
@@ -124,7 +123,7 @@ defmodule ClayWeb.PluginComponents do
               }
               title={plugin_verb(m)}
               subtitle={
-                if m["id"] in ~w(texture print_extras curve_split) and !ChatOnly.on?(),
+                if m["id"] in ~w(texture print_extras curve_split),
                   do: first_sentence(m["summary"]),
                   else: "Opens in the chat"
               }
@@ -146,7 +145,7 @@ defmodule ClayWeb.PluginComponents do
             </.disclosure>
           </.group>
           <p class="text-footnote text-label-2 px-1">
-            Or just ask in the chat: {ChatOnly.agent_name()} picks the plugin and its settings.
+            Or just ask in the chat: Claude picks the plugin and its settings.
           </p>
         </div>
       </div>
@@ -154,36 +153,16 @@ defmodule ClayWeb.PluginComponents do
     """
   end
 
-  # Texture has its own panel, except hosted, where edits go through the chat; every other
-  # plugin is a request in the composer to edit and send.
-  defp launch(%{"id" => "texture"} = m) do
-    if ChatOnly.on?(),
-      do: launch(Map.delete(m, "id")),
-      else: JS.push("texture_open") |> SheetBar.close("plugins-sheet")
-  end
+  # Texture, Colors and Curve split have their own panels; every other plugin is a
+  # request in the composer to edit and send.
+  defp launch(%{"id" => "texture"}),
+    do: JS.push("texture_open") |> SheetBar.close("plugins-sheet")
 
-  # Print extras' paint has its own panel too: Colors, on the selected part. Hosted, its
-  # example is one that paints.
-  defp launch(%{"id" => "print_extras"} = m) do
-    if ChatOnly.on?(),
-      do:
-        m
-        |> Map.delete("id")
-        |> Map.update(
-          "examples",
-          [],
-          &Enum.filter(&1, fn e -> get_in(e, ["params", "paint"]) end)
-        )
-        |> launch(),
-      else: JS.push("color_open") |> SheetBar.close("plugins-sheet")
-  end
+  defp launch(%{"id" => "print_extras"}),
+    do: JS.push("color_open") |> SheetBar.close("plugins-sheet")
 
-  # Curve split has its own panel too, on the selected part.
-  defp launch(%{"id" => "curve_split"} = m) do
-    if ChatOnly.on?(),
-      do: launch(Map.delete(m, "id")),
-      else: JS.push("curve_split_open") |> SheetBar.close("plugins-sheet")
-  end
+  defp launch(%{"id" => "curve_split"}),
+    do: JS.push("curve_split_open") |> SheetBar.close("plugins-sheet")
 
   defp launch(%{"examples" => [%{"say" => say} | _]} = m),
     do:
@@ -308,46 +287,43 @@ defmodule ClayWeb.PluginComponents do
           <:trailing>{value}</:trailing>
         </.list_row>
       </.group>
-      <ChatOnly.hint_notice :if={@stale? or @undo? or @object} id="plugin-chat-only" />
-      <ChatOnly.fieldset>
-        <div class="space-y-2">
+      <div class="space-y-2">
+        <.button
+          :if={@stale?}
+          variant="filled"
+          size="lg"
+          block
+          icon="hero-arrow-path-mini"
+          disabled={@busy}
+          phx-click="plugin_rerun"
+          phx-value-id={@object}
+        >
+          Re-run {@run["title"]}
+        </.button>
+        <div :if={@undo? or @object} class="flex gap-2">
           <.button
-            :if={@stale?}
-            variant="filled"
-            size="lg"
-            block
-            icon="hero-arrow-path-mini"
+            :if={@undo?}
+            icon="hero-arrow-uturn-left-mini"
+            class="flex-1"
+            phx-click="undo"
+            phx-value-n={@run["before"]}
+          >
+            Undo
+          </.button>
+          <.button
+            :if={@object}
+            id="plugin-revert"
+            variant="destructive"
+            icon="hero-trash-mini"
+            class="flex-1"
             disabled={@busy}
-            phx-click="plugin_rerun"
+            phx-click="plugin_revert"
             phx-value-id={@object}
           >
-            Re-run {@run["title"]}
+            Remove
           </.button>
-          <div :if={@undo? or @object} class="flex gap-2">
-            <.button
-              :if={@undo?}
-              icon="hero-arrow-uturn-left-mini"
-              class="flex-1"
-              phx-click="undo"
-              phx-value-n={@run["before"]}
-            >
-              Undo
-            </.button>
-            <.button
-              :if={@object}
-              id="plugin-revert"
-              variant="destructive"
-              icon="hero-trash-mini"
-              class="flex-1"
-              disabled={@busy}
-              phx-click="plugin_revert"
-              phx-value-id={@object}
-            >
-              Remove
-            </.button>
-          </div>
         </div>
-      </ChatOnly.fieldset>
+      </div>
       <.group>
         <.disclosure id={"plugin-run-more-#{@run["id"]}"} title="Developer details">
           <p class="font-mono text-footnote text-label-2 break-words">
@@ -502,7 +478,6 @@ defmodule ClayWeb.PluginComponents do
         <.button
           size="sm"
           variant="tinted"
-          disabled={ChatOnly.on?()}
           phx-click="plugin_rerun"
           phx-value-id={@owner.id}
         >

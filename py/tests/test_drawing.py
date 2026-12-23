@@ -457,13 +457,6 @@ def test_cli_refuses_a_symlink_folder_that_stays_inside_the_project(tmp_path, sm
     assert list((root / "real").iterdir()) == []
 
 
-def test_cli_refuses_in_hosted(tmp_path, small_spec):
-    out = tmp_path / "s.png"
-    _, event = _cli(tmp_path, "sheet", "--spec", str(small_spec), "--out", str(out), "--root", str(tmp_path), CLAY_HOSTED="true")
-    assert event["event"] == "error" and "not available in hosted Clay" in event["message"]
-    assert not out.exists()
-
-
 @pytest.mark.parametrize("content, message", [("not json", "valid UTF-8 JSON"), (b"\xff\xfe", "valid UTF-8 JSON"), ("x" * 2_000_001, "under 2 MB")], ids=["text", "bytes", "big"])
 def test_cli_bad_spec_files_are_plain_errors(tmp_path, content, message):
     source = tmp_path / "bad.json"

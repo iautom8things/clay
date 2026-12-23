@@ -7,10 +7,6 @@ defmodule ClayWeb.ComparisonsLive do
 
   @impl Phoenix.LiveView
   def mount(_params, _session, socket) do
-    ClayWeb.PageLoads.mount(socket, ~p"/comparisons", fn -> load(socket) end)
-  end
-
-  defp load(socket) do
     scope = socket.assigns.current_scope
     rounds = Proposals.recent_rounds(scope, 40)
     undone_cache = Map.new(rounds, &{&1.id, &1.undone?})

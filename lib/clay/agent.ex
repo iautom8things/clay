@@ -15,8 +15,7 @@ defmodule Clay.Agent do
   When a turn ends on an assembly, Clay checks Main in a visible advisory
   task. Findings never start another CLI turn or withhold an export, and a
   check that runs past a few seconds no longer holds the turn open. The
-  revision saves once with the person's requested turn and settles an open
-  fit claim on the changed part (`Clay.FitClaims.settle_turn/4`).
+  revision saves once with the person's requested turn.
 
   A turn ends when its CLI exits. After the model's reply (Claude's
   `end_turn`), a CLI that prints nothing more for a few seconds ends the turn
@@ -28,24 +27,13 @@ defmodule Clay.Agent do
   Before a project's first turn, `Clay.TemplateRouter` may answer a message
   with a template offer instead of starting the CLI;
   `decline_template/2` sends that message to the agent after all.
-
-  On hosted control a turn always runs Codex on the project's worker,
-  whatever `agent_backend` says: a `Clay.Runner.Turn` takes the port's place.
-  The chat consumer posts its replies, and the agent goes idle when the Turn ends. `stop_turn/1` writes
-  `stop` and the agent keeps running until then, and then says "Stopped.";
-  the deadline writes `stop` too, then pauses the allowance, as
-  `"session_lease"` when the session's lease set it. `reset/1`
-  writes `stop`, drops the Turn and clears the `"codex"` session marker, so
-  the next turn starts a fresh thread. Hosted turns skip the guard, History
-  revisions, `Usage.record`, the cost ceiling and `Chat.export`: the gateway
-  meters their spend.
   """
 
   use GenServer, restart: :temporary
 
   require Logger
 
-  alias Clay.{Chat, FitClaims, History, Jobs, Projects, TemplateRouter}
+  alias Clay.{Chat, History, Jobs, Projects, TemplateRouter}
 
   alias Clay.Agent.{
     Activity,
@@ -63,7 +51,6 @@ defmodule Clay.Agent do
   }
 
   alias Clay.Proposals.Briefing
-  alias Clay.Runner.Turn
   alias Clay.Workpad.{Comments, Drafts}
 
   @idle_shutdown to_timeout(minute: 30)
@@ -182,14 +169,10 @@ defmodule Clay.Agent do
     end
   end
 
-  @doc "Comments on a recorded picture, note or owned mesh pin. Hosted turns do not accept comments."
+  @doc "Comments on a recorded picture, note or owned mesh pin."
   def comment(slug, item, text) do
-    if Clay.Hosted.enabled?() do
-      {:error, :unavailable}
-    else
-      with {:ok, project} <- Projects.get(slug) do
-        comment_call(project.id, item, text)
-      end
+    with {:ok, project} <- Projects.get(slug) do
+      comment_call(project.id, item, text)
     end
   rescue
     error ->
@@ -211,18 +194,16 @@ defmodule Clay.Agent do
 
   @doc "Takes pending comments once, only from an already running local CLI."
   def take_comments(project_id) do
-    unless Clay.Hosted.enabled?() do
-      case Registry.lookup(Clay.AgentRegistry, project_id) do
-        [{pid, _}] when pid != self() ->
-          GenServer.call(
-            pid,
-            :take_comments,
-            Application.get_env(:clay, :agent_comment_take_timeout, to_timeout(second: 2))
-          )
+    case Registry.lookup(Clay.AgentRegistry, project_id) do
+      [{pid, _}] when pid != self() ->
+        GenServer.call(
+          pid,
+          :take_comments,
+          Application.get_env(:clay, :agent_comment_take_timeout, to_timeout(second: 2))
+        )
 
-        _ ->
-          nil
-      end
+      _ ->
+        nil
     end
   catch
     :exit, _ -> nil
@@ -246,25 +227,6 @@ defmodule Clay.Agent do
     :exit, _ -> {:error, :unavailable}
   end
 
-  @doc """
-  Sends on a chat request screening stopped, after the operator released it
-  (`Clay.Screening.release/1`): the private message joins the history and
-  goes to the agent like a new one, and the chat says it was cleared. Refuses
-  with `{:error, :sent_again}` when the request already reached Clay another
-  way, and `{:error, :published}` when this one did.
-  """
-  def release(slug, decision) do
-    GenServer.call(
-      ensure_started(Projects.get!(slug).id),
-      {:release, decision.id, decision.message_id},
-      to_timeout(minute: 1)
-    )
-  rescue
-    _ -> {:error, :unavailable}
-  catch
-    :exit, _ -> {:error, :unavailable}
-  end
-
   def stop_turn(slug), do: if(pid = whereis(slug), do: GenServer.cast(pid, :stop_turn))
 
   @doc """
@@ -273,27 +235,21 @@ defmodule Clay.Agent do
   runtimes queue it for the next turn, and the composer offers Stop and send.
   """
   def steers?(project) do
-    not hosted?() and
-      case Backend.for(Map.get(project, :agent_backend)) do
-        Claude -> Claude.transport() == :sdk
-        Clay.Agent.Codex -> Clay.Agent.Codex.transport() == :app_server
-        _ -> false
-      end
+    case Backend.for(Map.get(project, :agent_backend)) do
+      Claude -> Claude.transport() == :sdk
+      Clay.Agent.Codex -> Clay.Agent.Codex.transport() == :app_server
+      _ -> false
+    end
   end
-
-  def continue(slug),
-    do: GenServer.call(ensure_started(Projects.get!(slug).id), :continue, to_timeout(minute: 1))
 
   def reset(slug) do
     if pid = whereis(slug) do
       GenServer.call(pid, :reset)
     else
-      unless hosted?() do
-        project = Projects.get!(slug)
+      project = Projects.get!(slug)
 
-        for comment <- recover_comments(project),
-            do: Chat.append(project, :pad_comment_state, comment: comment.id, state: "dropped")
-      end
+      for comment <- recover_comments(project),
+          do: Chat.append(project, :pad_comment_state, comment: comment.id, state: "dropped")
 
       forget_session(slug)
     end
@@ -462,7 +418,7 @@ defmodule Clay.Agent do
     Chat.recover_turn(project)
     Phoenix.PubSub.subscribe(Clay.PubSub, "project_metadata:#{project.id}")
     Chat.subscribe(project.id)
-    comments = if hosted?(), do: [], else: recover_comments(project)
+    comments = recover_comments(project)
 
     {:ok,
      %{
@@ -499,8 +455,6 @@ defmodule Clay.Agent do
        steers: [],
        # Cancelled local ports finishing teardown asynchronously so Stop never blocks the UI.
        draining: %{},
-       # Hosted atomic interrupt-and-send message waiting for the stopped worker turn to end.
-       pending_interrupt_send: nil,
        comments: comments,
        carrying: [],
        comment_key: nil,
@@ -513,29 +467,23 @@ defmodule Clay.Agent do
        asked: false,
        before: nil,
        baseline: nil,
-       fit: nil,
-       fit_carry: nil,
        started: nil,
-       screening: nil,
-       screen_queue: [],
        routing: nil,
        guard: nil,
        guard_job: nil,
        # What the user changed in the app (Clay.Agent.Seen), until a turn opens with it.
        seen_note: nil,
-       run_cost: Decimal.new(0),
        plan_token: nil,
-       # A Claude SDK turn's settings to check and its write guard, or nil.
+       # Whether a Claude SDK turn's prompt went out yet, or nil.
        sdk: nil,
        codex: nil,
        # Background tasks the CLI waits on after its reply.
        background: 0,
        # Whether the model ended its reply (`:replied`): a quiet CLI is then done, not stuck.
        replied: false,
-       # A hosted turn's monitor, and whether the user stopped it.
-       turn_ref: nil,
        turn_id: nil,
        turn_choice: nil,
+       # Whether the user stopped it.
        stopping: false
      }, @idle_shutdown}
   end
@@ -563,17 +511,7 @@ defmodule Clay.Agent do
 
   defp dispatch_cast(:stop_turn, state) do
     cond do
-      # Hosted worker: Stop marks stopping and waits for the remote worker's turn to end.
-      is_pid(state.port) ->
-        state = flush_draft(state)
-        state = state |> cancel_screening() |> cancel_routing() |> pause_queue()
-        state = %{state | stopping: true, pending_interrupt_send: nil}
-        announce(state, :stopping)
-        Turn.stop(state.port)
-        {:noreply, sync_queue(state)}
-
-      is_port(state.port) or not is_nil(state.guard) or not is_nil(state.screening) or
-          not is_nil(state.routing) ->
+      is_port(state.port) or not is_nil(state.guard) or not is_nil(state.routing) ->
         state = cancel_local_turn(state, announce_idle?: true)
         {:noreply, state, timeout(state)}
 
@@ -666,31 +604,6 @@ defmodule Clay.Agent do
     end
   end
 
-  defp start_screening(
-         %{screening: nil, screen_queue: [{text, images, message_id} | rest]} = state
-       ) do
-    slug = state.slug
-
-    task =
-      Task.Supervisor.async_nolink(Clay.TaskSup, fn ->
-        Clay.Screening.screen(slug, text, message_id: message_id)
-      end)
-
-    announce(state, :running)
-    %{state | screening: {task, text, images}, screen_queue: rest}
-  end
-
-  defp start_screening(state), do: state
-
-  defp cancel_screening(state) do
-    if state.screening do
-      {task, _, _} = state.screening
-      Task.shutdown(task, :brutal_kill)
-    end
-
-    %{state | screening: nil, screen_queue: []}
-  end
-
   # A template the router finds is offered instead of starting the agent
   # (Clay.TemplateRouter); messages sent meanwhile wait in the queue.
   defp route_or_queue(
@@ -714,9 +627,6 @@ defmodule Clay.Agent do
 
   defp route_or_queue(state, text, images, message_id, opts),
     do: queue_message(state, text, images, message_id, opts)
-
-  defp route_or_queue(state, text, images, message_id),
-    do: route_or_queue(state, text, images, message_id, [])
 
   defp cancel_routing(%{routing: {task, _text}} = state) do
     Task.shutdown(task, :brutal_kill)
@@ -813,7 +723,7 @@ defmodule Clay.Agent do
     draining = Map.get(state, :draining, %{})
 
     cond do
-      state.port || state.guard || state.screening || state.routing -> :running
+      state.port || state.guard || state.routing -> :running
       map_size(draining) > 0 and Enum.any?(state.queue, &auto_start_item?/1) -> :running
       true -> :idle
     end
@@ -832,9 +742,7 @@ defmodule Clay.Agent do
     project = Projects.get!(state.slug)
     actor = %Clay.MCP.LocalActor{project_id: project.id, tenant_id: project.tenant_id}
 
-    with false <- hosted?(),
-         :ok <- Clay.Allowance.access(project),
-         {:ok, text} <- Comments.clean(text),
+    with {:ok, text} <- Comments.clean(text),
          {:ok, text} <- Comments.clean(without_key(text, state.comment_key)),
          {:ok, pin} <- Comments.pin(actor, project, attrs),
          nil <- existing_pin(project, pin["client_id"]) do
@@ -852,29 +760,19 @@ defmodule Clay.Agent do
         ref: comment_ref()
       }
 
-      if not idle? and Clay.Screening.chat_enabled?() do
-        {message, images} = comment_message(project, comment)
+      entry =
+        Chat.append(project, :pad_comment,
+          text: text,
+          pin: pin,
+          label: comment.label,
+          path: comment.path,
+          state: Atom.to_string(comment.state)
+        )
 
-        case accept_message(project, message, images, state) do
-          {:reply, :ok, updated, timeout} -> {:reply, {:ok, :sent}, updated, timeout}
-          other -> other
-        end
-      else
-        entry =
-          Chat.append(project, :pad_comment,
-            text: text,
-            pin: pin,
-            label: comment.label,
-            path: comment.path,
-            state: Atom.to_string(comment.state)
-          )
-
-        comment = Map.put(comment, :id, entry["id"])
-        {:reply, {:ok, entry}, %{state | comments: state.comments ++ [comment]}, timeout(state)}
-      end
+      comment = Map.put(comment, :id, entry["id"])
+      {:reply, {:ok, entry}, %{state | comments: state.comments ++ [comment]}, timeout(state)}
     else
       %{} = entry -> {:reply, {:ok, entry}, state, timeout(state)}
-      true -> {:reply, {:error, :unavailable}, state, timeout(state)}
       {:error, reason} -> {:reply, {:error, reason}, state, timeout(state)}
     end
   end
@@ -883,9 +781,7 @@ defmodule Clay.Agent do
     project = Projects.get!(state.slug)
     id = if is_map(item), do: Map.get(item, "id"), else: item
 
-    with false <- hosted?(),
-         :ok <- Clay.Allowance.access(project),
-         {:ok, text} <- Comments.clean(text),
+    with {:ok, text} <- Comments.clean(text),
          {:ok, text} <- Comments.clean(without_key(text, state.comment_key)),
          {:ok, id} <- Ecto.UUID.cast(id),
          %{} = item <- Chat.pad_item(project, id) do
@@ -901,7 +797,7 @@ defmodule Clay.Agent do
         ref: comment_ref()
       }
 
-      if Clay.Screening.chat_enabled?() or agent_status(state) == :idle do
+      if agent_status(state) == :idle do
         {message, images} = comment_message(project, comment)
 
         case accept_message(project, message, images, state) do
@@ -925,9 +821,6 @@ defmodule Clay.Agent do
         {:reply, {:ok, entry}, state, timeout(state)}
       end
     else
-      true ->
-        {:reply, {:error, :unavailable}, state, timeout(state)}
-
       nil ->
         {:reply, {:error, "That working item is not in this project."}, state, timeout(state)}
 
@@ -966,15 +859,7 @@ defmodule Clay.Agent do
         {:reply, :ok, state, timeout(state)}
 
       true ->
-        project = Projects.get!(state.slug)
-
-        case Clay.Allowance.access(project) do
-          :ok ->
-            deliver_proposal_message(project, text, images, state)
-
-          {:error, reason} ->
-            {:reply, {:error, reason}, state, timeout(state)}
-        end
+        deliver_proposal_message(Projects.get!(state.slug), text, images, state)
     end
   rescue
     error in [DBConnection.ConnectionError, Postgrex.Error] ->
@@ -996,114 +881,46 @@ defmodule Clay.Agent do
 
   defp dispatch_call({:message, text, images, context, opts}, _from, state) do
     project = Projects.get!(state.slug)
-
-    case Clay.Allowance.access(project) do
-      :ok ->
-        {text, images} = prepend_next_pins(state, project, text, images)
-        accept_message(project, text, images, state, context, opts)
-
-      {:error, reason} ->
-        {:reply, {:error, reason}, state, timeout(state)}
-    end
+    {text, images} = prepend_next_pins(state, project, text, images)
+    accept_message(project, text, images, state, context, opts)
   end
 
   defp dispatch_call({:interrupt_and_send, text, images, context}, _from, state) do
     project = Projects.get!(state.slug)
 
-    case Clay.Allowance.access(project) do
-      :ok ->
-        {text, images} = prepend_next_pins(state, project, text, images)
-        prompt = if context, do: text <> "\n\n" <> context, else: text
+    {text, images} = prepend_next_pins(state, project, text, images)
+    prompt = if context, do: text <> "\n\n" <> context, else: text
 
-        cond do
-          Clay.Screening.chat_enabled?() ->
-            state =
-              cond do
-                is_pid(state.port) ->
-                  state =
-                    state
-                    |> flush_draft()
-                    |> cancel_screening()
-                    |> cancel_routing()
-                    |> pause_queue()
+    state =
+      if agent_status(state) != :idle do
+        cancel_local_turn(state, announce_idle?: false, accelerate?: true)
+      else
+        pause_queue(state)
+      end
 
-                  Turn.stop(state.port)
-                  %{state | stopping: true}
+    Chat.begin_turn(project)
+    draining? = map_size(state.draining) > 0
 
-                agent_status(state) != :idle ->
-                  cancel_local_turn(state, announce_idle?: false, accelerate?: true)
+    fields =
+      [text: text, images: images, queued: draining?] ++
+        if(draining?, do: [delivery_state: "queued"], else: [])
 
-                true ->
-                  pause_queue(state)
-              end
+    entry = Chat.append(project, :user, fields)
 
-            accept_message(project, text, images, state, context, mode: :queue)
+    state =
+      queue_message(state, text, images, entry["id"],
+        prompt: prompt,
+        context: context,
+        state: :queued,
+        auto_start: true,
+        front: true
+      )
 
-          is_pid(state.port) ->
-            Chat.begin_turn(project)
-
-            entry =
-              Chat.append(project, :user,
-                text: text,
-                images: images,
-                queued: true,
-                delivery_state: "queued"
-              )
-
-            {item, state} =
-              next_queue_item(state, entry["id"], text, prompt, images, context,
-                state: :queued,
-                auto_start: true
-              )
-
-            state =
-              state
-              |> flush_draft()
-              |> cancel_screening()
-              |> cancel_routing()
-              |> pause_queue()
-
-            state = %{state | pending_interrupt_send: item, stopping: true}
-            announce(state, :stopping)
-            Turn.stop(state.port)
-            {:reply, :ok, sync_queue(state), timeout(state)}
-
-          true ->
-            state =
-              if agent_status(state) != :idle do
-                cancel_local_turn(state, announce_idle?: false, accelerate?: true)
-              else
-                pause_queue(state)
-              end
-
-            Chat.begin_turn(project)
-            draining? = map_size(state.draining) > 0
-
-            fields =
-              [text: text, images: images, queued: draining?] ++
-                if(draining?, do: [delivery_state: "queued"], else: [])
-
-            entry = Chat.append(project, :user, fields)
-
-            state =
-              queue_message(state, text, images, entry["id"],
-                prompt: prompt,
-                context: context,
-                state: :queued,
-                auto_start: true,
-                front: true
-              )
-
-            if map_size(state.draining) > 0 and is_nil(state.port) do
-              announce(state, :running)
-            end
-
-            {:reply, :ok, state, timeout(state)}
-        end
-
-      {:error, reason} ->
-        {:reply, {:error, reason}, state, timeout(state)}
+    if map_size(state.draining) > 0 and is_nil(state.port) do
+      announce(state, :running)
     end
+
+    {:reply, :ok, state, timeout(state)}
   rescue
     _ -> submission_failed(state)
   catch
@@ -1167,94 +984,31 @@ defmodule Clay.Agent do
   defp dispatch_call({:send_queued_now, message_id}, _from, state) do
     project = Projects.get!(state.slug)
 
-    with :ok <- Clay.Allowance.access(project),
-         {item, before_items, after_items} <- take_queued(state.queue, message_id) do
+    with {item, before_items, after_items} <- take_queued(state.queue, message_id) do
       state = %{state | queue: before_items ++ after_items}
 
-      cond do
-        is_pid(state.port) ->
-          state =
-            state
-            |> flush_draft()
-            |> cancel_screening()
-            |> cancel_routing()
-            |> pause_queue()
+      state =
+        if agent_status(state) != :idle do
+          cancel_local_turn(state, announce_idle?: false, accelerate?: true)
+        else
+          pause_queue(state)
+        end
 
-          promoted = %{item | state: :queued, auto_start: true}
-          state = %{state | pending_interrupt_send: promoted, stopping: true}
-          announce(state, :stopping)
-          Turn.stop(state.port)
-          {:reply, :ok, sync_queue(state), timeout(state)}
+      promoted = %{item | state: :queued, auto_start: true}
 
-        true ->
-          state =
-            if agent_status(state) != :idle do
-              cancel_local_turn(state, announce_idle?: false, accelerate?: true)
-            else
-              pause_queue(state)
-            end
-
-          promoted = %{item | state: :queued, auto_start: true}
-
-          if item.state == :declined do
-            Chat.append(project, :message_state, message: item.id, state: "queued")
-          end
-
-          state = %{state | queue: [promoted | state.queue]} |> sync_queue() |> maybe_start()
-
-          if map_size(state.draining) > 0 and is_nil(state.port) do
-            announce(state, :running)
-          end
-
-          {:reply, :ok, state, timeout(state)}
+      if item.state == :declined do
+        Chat.append(project, :message_state, message: item.id, state: "queued")
       end
-    else
-      :error -> {:reply, {:error, :not_queued}, state, timeout(state)}
-      {:error, reason} -> {:reply, {:error, reason}, state, timeout(state)}
-    end
-  end
 
-  defp dispatch_call(:continue, _from, state) do
-    project = Projects.get!(state.slug)
+      state = %{state | queue: [promoted | state.queue]} |> sync_queue() |> maybe_start()
 
-    with %{"prompt" => _} = pause <- project.allowance_pause,
-         true <- agent_status(state) == :idle,
-         {:ok, _} <- allowance_checkpoint(project),
-         {:ok, project} <- Clay.Allowance.resume(project) do
-      result =
-        accept_message(
-          project,
-          continue_prompt(pause),
-          pause["images"] || [],
-          %{state | fit_carry: {:carry, FitClaims.load_turn(pause["fit"])}}
-        )
-
-      case result do
-        {:reply, :ok, _, _} ->
-          result
-
-        {:reply, error, state, timeout} ->
-          Projects.update(Projects.get!(project.id), allowance_pause: pause)
-          {:reply, error, %{state | fit_carry: nil}, timeout}
+      if map_size(state.draining) > 0 and is_nil(state.port) do
+        announce(state, :running)
       end
-    else
-      _ -> {:reply, {:error, :cannot_continue}, state, timeout(state)}
-    end
-  end
 
-  defp dispatch_call({:release, decision_id, message_id}, _from, state) do
-    project = Projects.get!(state.slug)
-
-    with :ok <- still_released(decision_id),
-         :ok <- not_sent_again(project, decision_id, message_id),
-         :ok <- Clay.Allowance.access(project),
-         {:ok, entry} <- Chat.publish(project, message_id) do
-      Chat.append(project, :screening_released, decision: decision_id)
-      Chat.begin_turn(project)
-      state = route_or_queue(state, entry["text"], entry["images"] || [], entry["id"])
       {:reply, :ok, state, timeout(state)}
     else
-      {:error, reason} -> {:reply, {:error, reason}, state, timeout(state)}
+      :error -> {:reply, {:error, :not_queued}, state, timeout(state)}
     end
   end
 
@@ -1265,15 +1019,13 @@ defmodule Clay.Agent do
 
     with %{"prompt" => prompt} <- offer,
          true <- TemplateRouter.open_offer?(history, offer_id),
-         :idle <- agent_status(state),
-         :ok <- Clay.Allowance.access(project) do
+         :idle <- agent_status(state) do
       TemplateRouter.answered(:declined, offer["template"])
       Chat.begin_turn(project)
       state = queue_message(state, prompt, [])
       {:reply, :ok, state, timeout(state)}
     else
       :running -> {:reply, {:error, :busy}, state, timeout(state)}
-      {:error, reason} -> {:reply, {:error, reason}, state, timeout(state)}
       _ -> {:reply, {:error, :settled}, state, timeout(state)}
     end
   end
@@ -1286,7 +1038,7 @@ defmodule Clay.Agent do
 
   defp dispatch_call(:reset, _from, state) do
     project = Projects.get!(state.slug)
-    state = state |> drop_comments() |> cancel_screening() |> cancel_routing()
+    state = state |> drop_comments() |> cancel_routing()
 
     for item <- state.queue,
         is_map(item) and is_binary(item.id) and not Map.get(item, :carried_comment, false) do
@@ -1310,13 +1062,8 @@ defmodule Clay.Agent do
       Guard.interrupt(state.guard_job)
     end
 
-    state = %{state | queue: [], steers: [], draining: %{}, pending_interrupt_send: nil}
-
-    state =
-      if is_pid(state.port),
-        do: idle(drop_turn(state)),
-        else: finish(%{state | guard: nil}, guard: false)
-
+    state = %{state | queue: [], steers: [], draining: %{}}
+    state = finish(%{state | guard: nil}, guard: false)
     state = sync_queue(state)
     forget_session(state.slug)
     {:reply, :ok, state}
@@ -1338,112 +1085,55 @@ defmodule Clay.Agent do
     end
   end
 
-  # The operator page undoes a release whose call failed or timed out; a late
-  # call must not send it on after that.
-  defp still_released(decision_id) do
-    if Clay.Screening.released?(decision_id), do: :ok, else: {:error, :not_released}
-  end
-
-  # The hold card tells the person to send it again. The copy may have gone
-  # through, or been stopped too and released first; either way the request
-  # already reached Clay and must not run twice.
-  defp not_sent_again(project, decision_id, message_id) do
-    case Chat.private_entry(project, message_id) do
-      nil ->
-        {:error, :not_found}
-
-      held ->
-        if Chat.sent_again?(project, held) or Clay.Screening.copy_released?(decision_id),
-          do: {:error, :sent_again},
-          else: :ok
-    end
-  end
-
-  # A hosted pause saved no revision: the worker's last checkpoint holds the files.
-  defp continue_prompt(%{"hosted" => true, "prompt" => prompt}),
-    do: "Continue this change from where the last turn left the files:\n\n" <> prompt
-
-  defp continue_prompt(%{"prompt" => prompt}),
-    do: "Continue this change from the saved revision:\n\n" <> prompt
-
-  # A hosted project's files are the worker's checkpoint, not a History revision.
-  defp allowance_checkpoint(project, baseline \\ nil) do
-    cond do
-      hosted?() ->
-        {:ok, nil}
-
-      baseline ->
-        result = History.checkpoint_turn(project, baseline, "Allowance checkpoint")
-
-        result =
-          if result == :unchanged,
-            do: History.checkpoint(project, "Allowance checkpoint", "agent"),
-            else: result
-
-        saved_checkpoint(result, project)
-
-      true ->
-        History.checkpoint(project, "Allowance checkpoint", "agent") |> saved_checkpoint(project)
-    end
-  end
-
-  defp saved_checkpoint({:ok, revision}, _project), do: {:ok, revision}
-  defp saved_checkpoint(:unchanged, project), do: {:ok, hd(History.list(project))}
-  defp saved_checkpoint(error, _project), do: error
-
   defp deliver_proposal_message(project, text, images, state) do
-    if Clay.Screening.chat_enabled?() do
-      accept_message(project, text, images, state)
-    else
-      entry =
-        case existing_user_entry(project) do
-          %{} = existing ->
-            existing
+    entry =
+      case existing_user_entry(project) do
+        %{} = existing ->
+          existing
 
-          nil ->
-            Chat.begin_turn(project)
-            Chat.append(project, :user, text: text, images: images, queued: false)
-        end
+        nil ->
+          Chat.begin_turn(project)
+          Chat.append(project, :user, text: text, images: images, queued: false)
+      end
 
-      {item, queued_state} =
-        next_queue_item(state, entry["id"], text, text, images, nil,
-          state: :queued,
-          auto_start: true
-        )
+    {item, queued_state} =
+      next_queue_item(state, entry["id"], text, text, images, nil,
+        state: :queued,
+        auto_start: true
+      )
 
-      case Clay.Proposals.Queue.admit(project) do
-        true ->
-          started_state =
-            try do
-              begin_message(queued_state, [item], state.queue)
-            rescue
-              error in [DBConnection.ConnectionError, Postgrex.Error] ->
-                Clay.Proposals.Queue.release(project.id)
-                reraise error, __STACKTRACE__
-            end
-
-          {:reply, :ok, started_state, timeout(started_state)}
-
-        false ->
-          waiting_state = %{queued_state | queue: queued_state.queue ++ [item]} |> sync_queue()
-
+    case Clay.Proposals.Queue.admit(project) do
+      true ->
+        started_state =
           try do
-            Clay.Proposals.queued(project)
-            {:reply, :ok, waiting_state, timeout(waiting_state)}
+            begin_message(queued_state, [item], state.queue)
           rescue
             error in [DBConnection.ConnectionError, Postgrex.Error] ->
-              {:reply, {:error, {:database, error, __STACKTRACE__}}, waiting_state,
-               timeout(waiting_state)}
+              Clay.Proposals.Queue.release(project.id)
+              reraise error, __STACKTRACE__
           end
 
-        {:error, :expired} ->
-          Chat.notify_transient(project,
-            text: "This proposal copy expired. Start another comparison in its original project.",
-            level: "error"
-          )
+        {:reply, :ok, started_state, timeout(started_state)}
 
-          {:reply, :ok, sync_queue(state), timeout(state)}
-      end
+      false ->
+        waiting_state = %{queued_state | queue: queued_state.queue ++ [item]} |> sync_queue()
+
+        try do
+          Clay.Proposals.queued(project)
+          {:reply, :ok, waiting_state, timeout(waiting_state)}
+        rescue
+          error in [DBConnection.ConnectionError, Postgrex.Error] ->
+            {:reply, {:error, {:database, error, __STACKTRACE__}}, waiting_state,
+             timeout(waiting_state)}
+        end
+
+      {:error, :expired} ->
+        Chat.notify_transient(project,
+          text: "This proposal copy expired. Start another comparison in its original project.",
+          level: "error"
+        )
+
+        {:reply, :ok, sync_queue(state), timeout(state)}
     end
   rescue
     error in [DBConnection.ConnectionError, Postgrex.Error] ->
@@ -1466,73 +1156,57 @@ defmodule Clay.Agent do
     prompt = if context, do: text <> "\n\n" <> context, else: text
     mode = Keyword.get(opts, :mode, :auto)
 
-    if Clay.Screening.chat_enabled?() do
-      case Chat.append_private(project,
-             text: text,
-             images: images,
-             queued: agent_status(state) != :idle
-           ) do
-        {:ok, entry} ->
-          Chat.begin_turn(project)
-          state = %{state | screen_queue: state.screen_queue ++ [{prompt, images, entry["id"]}]}
-          {:reply, :ok, start_screening(state), timeout(state)}
+    Chat.begin_turn(project)
+    busy? = agent_status(state) != :idle or map_size(state.draining) > 0
+    steer? = mode != :queue and steerable?(state)
 
-        {:error, :history_not_saved} ->
-          submission_failed(state)
+    fields =
+      cond do
+        steer? -> [text: text, images: images, queued: true, delivery_state: "sending"]
+        busy? -> [text: text, images: images, queued: true, delivery_state: "queued"]
+        true -> [text: text, images: images, queued: false]
       end
-    else
-      Chat.begin_turn(project)
-      busy? = agent_status(state) != :idle or map_size(state.draining) > 0
-      steer? = mode != :queue and steerable?(state)
 
-      fields =
-        cond do
-          steer? -> [text: text, images: images, queued: true, delivery_state: "sending"]
-          busy? -> [text: text, images: images, queued: true, delivery_state: "queued"]
-          true -> [text: text, images: images, queued: false]
-        end
+    entry = Chat.append(project, :user, fields)
 
-      entry = Chat.append(project, :user, fields)
+    state =
+      cond do
+        steer? ->
+          {item, state} =
+            next_queue_item(state, entry["id"], text, prompt, images, context,
+              state: :queued,
+              auto_start: true
+            )
 
-      state =
-        cond do
-          steer? ->
-            {item, state} =
-              next_queue_item(state, entry["id"], text, prompt, images, context,
-                state: :queued,
-                auto_start: true
-              )
+          state |> steer_item(project, item) |> sync_queue()
 
-            state |> steer_item(project, item) |> sync_queue()
-
-          busy? ->
-            state =
-              queue_message(state, text, images, entry["id"],
-                prompt: prompt,
-                context: context,
-                state: :queued,
-                auto_start: true
-              )
-
-            if map_size(state.draining) > 0 and is_nil(state.port) do
-              announce(state, :running)
-            end
-
-            state
-
-          true ->
-            # Idle: if paused items sit in the queue from a previous Stop, run this new message ahead of them.
-            route_or_queue(state, text, images, entry["id"],
+        busy? ->
+          state =
+            queue_message(state, text, images, entry["id"],
               prompt: prompt,
               context: context,
               state: :queued,
-              auto_start: true,
-              front: state.queue != []
+              auto_start: true
             )
-        end
 
-      {:reply, :ok, state, timeout(state)}
-    end
+          if map_size(state.draining) > 0 and is_nil(state.port) do
+            announce(state, :running)
+          end
+
+          state
+
+        true ->
+          # Idle: if paused items sit in the queue from a previous Stop, run this new message ahead of them.
+          route_or_queue(state, text, images, entry["id"],
+            prompt: prompt,
+            context: context,
+            state: :queued,
+            auto_start: true,
+            front: state.queue != []
+          )
+      end
+
+    {:reply, :ok, state, timeout(state)}
   rescue
     _ -> submission_failed(state)
   catch
@@ -1807,8 +1481,7 @@ defmodule Clay.Agent do
 
   defp dispatch_info(
          :follow_title,
-         %{port: nil, guard: nil, screening: nil, routing: nil, queue: [], draining: draining} =
-           state
+         %{port: nil, guard: nil, routing: nil, queue: [], draining: draining} = state
        )
        when map_size(draining) == 0 do
     project = Projects.get!(state.slug)
@@ -1899,40 +1572,15 @@ defmodule Clay.Agent do
     end
   end
 
-  defp dispatch_info({ref, result}, %{screening: {%Task{ref: ref}, text, images}} = state) do
-    Process.demonitor(ref, [:flush])
-    state = %{state | screening: nil}
-
-    state =
-      case result do
-        {:ok, %{action: "allow", message_id: message_id}} ->
-          Chat.publish(Projects.get!(state.slug), message_id)
-          route_or_queue(state, text, images, message_id)
-
-        result ->
-          hold_screened_request(state, result)
-      end
-
-    state = start_screening(state)
-    {:noreply, state, timeout(state)}
-  end
-
-  defp dispatch_info({:DOWN, ref, :process, _, _}, %{screening: {%Task{ref: ref}, _, _}} = state) do
-    state =
-      state |> Map.put(:screening, nil) |> hold_screened_request(:crashed) |> start_screening()
-
-    {:noreply, state, timeout(state)}
-  end
-
   defp dispatch_info({ref, outcome}, %{routing: {%Task{ref: ref}, text}} = state) do
     Process.demonitor(ref, [:flush])
     state = %{state | routing: nil}
 
-    # Only a message still on its own gets an offer. Once another was sent,
-    # queued or still being screened, this one goes to the agent too.
+    # Only a message still on its own gets an offer. Once another was queued,
+    # this one goes to the agent too.
     state =
       case {outcome, state} do
-        {{:template, entry, score}, %{queue: [], screening: nil, screen_queue: []}} ->
+        {{:template, entry, score}, %{queue: []}} ->
           offer_template(state, text, entry, score)
 
         _ ->
@@ -1944,59 +1592,6 @@ defmodule Clay.Agent do
 
   defp dispatch_info({:DOWN, ref, :process, _, _}, %{routing: {%Task{ref: ref}, text}} = state) do
     state = queue_message(%{state | routing: nil}, text, [], nil, front: true)
-    {:noreply, state, timeout(state)}
-  end
-
-  # The hosted turn reached the worker: its next turn resumes the same thread.
-  defp dispatch_info({Turn, pid, :dispatched}, %{port: pid} = state) do
-    project = Projects.get!(state.slug)
-
-    unless project.agent_sessions["codex"],
-      do:
-        Projects.update(project,
-          agent_sessions: Map.put(project.agent_sessions, "codex", "worker")
-        )
-
-    {:noreply, state, timeout(state)}
-  end
-
-  defp dispatch_info({Turn, pid, {:ended, _reason, deadline}}, %{port: pid} = state) do
-    stopped? = state.stopping
-    pending = state.pending_interrupt_send
-    state = drop_turn(%{state | pending_interrupt_send: nil})
-
-    state =
-      cond do
-        deadline == :turn ->
-          pause_allowance(state, "wall_time")
-
-        deadline == :lease ->
-          pause_allowance(state, "session_lease")
-
-        stopped? ->
-          Chat.append(Projects.get!(state.slug), :status, text: "Stopped.", level: "info")
-
-          state =
-            if pending,
-              do: %{state | queue: [pending | state.queue]},
-              else: pause_queue(state)
-
-          idle(%{state | stopping: true})
-
-        true ->
-          idle(state)
-      end
-
-    {:noreply, state, timeout(state)}
-  end
-
-  defp dispatch_info({:DOWN, ref, :process, _pid, _reason}, %{turn_ref: ref} = state) do
-    Chat.append(Projects.get!(state.slug), :status,
-      text: "The turn was interrupted. Your messages are saved. Send a message to continue.",
-      level: "error"
-    )
-
-    state = idle(%{state | port: nil, turn_ref: nil, stopping: false})
     {:noreply, state, timeout(state)}
   end
 
@@ -2019,8 +1614,7 @@ defmodule Clay.Agent do
 
   defp dispatch_info(
          :timeout,
-         %{port: nil, guard: nil, screening: nil, routing: nil, queue: [], draining: draining} =
-           state
+         %{port: nil, guard: nil, routing: nil, queue: [], draining: draining} = state
        )
        when map_size(draining) == 0,
        do: {:stop, :normal, state}
@@ -2038,42 +1632,11 @@ defmodule Clay.Agent do
 
   defp dispatch_info(_msg, state), do: {:noreply, state, timeout(state)}
 
-  defp timeout(%{port: nil, guard: nil, screening: nil, routing: nil} = state) do
+  defp timeout(%{port: nil, guard: nil, routing: nil} = state) do
     if map_size(Map.get(state, :draining, %{})) == 0, do: @idle_shutdown, else: :infinity
   end
 
   defp timeout(_), do: :infinity
-
-  defp hold_screened_request(state, result) do
-    project = Projects.get!(state.slug)
-
-    if is_nil(state.port) and is_nil(state.guard) and state.screen_queue == [],
-      do: Chat.end_turn(project)
-
-    case result do
-      {:ok, %{id: id, action: action, categories: categories}} ->
-        Chat.append(project, :screening,
-          decision: id,
-          action: action,
-          flagged: for({key, "flagged"} <- categories, do: key) |> Enum.sort()
-        )
-
-      _ ->
-        Chat.notify(project,
-          text:
-            "This request is held for review. You can keep working with your files or send a different design request.",
-          level: "error"
-        )
-    end
-
-    Chat.broadcast(
-      state.slug,
-      {:agent,
-       if(state.port || state.guard || state.screen_queue != [], do: :running, else: :idle)}
-    )
-
-    state
-  end
 
   # ---- actions from the backend --------------------------------------------
 
@@ -2204,11 +1767,6 @@ defmodule Clay.Agent do
     {line, decision} = Claude.permission(project, request)
     Launch.send_line(state.port, line)
 
-    state = %{
-      state
-      | sdk: %{state.sdk | guard: Claude.guard_asked(state.sdk.guard, request["tool_use_id"])}
-    }
-
     case decision do
       {:deny, reason} -> act({:denied, request["tool_name"], reason}, state)
       {:allow, _} -> state
@@ -2216,26 +1774,13 @@ defmodule Clay.Agent do
   end
 
   defp act({:settings, reply}, %{sdk: %{}, port: port} = state) when is_port(port) do
-    case Claude.settings_check(state.sdk.settings, reply) do
+    case Claude.settings_check(reply) do
       :ok ->
         Launch.send_line(port, %{clay: "go"})
         %{state | sdk: %{state.sdk | released: true}}
 
       {:stale, error} ->
         act({:done, error}, state)
-
-      {:error, message} ->
-        stop_active(state, message)
-    end
-  end
-
-  defp act({:file_call, id, path}, %{sdk: %{}} = state),
-    do: %{state | sdk: %{state.sdk | guard: Claude.guard_call(state.sdk.guard, id, path)}}
-
-  defp act({:tool_ok, id}, %{sdk: %{}, port: port} = state) when is_port(port) do
-    case Claude.unasked_main_write(Projects.get!(state.slug), state.sdk.guard, id) do
-      nil -> state
-      message -> stop_active(state, message)
     end
   end
 
@@ -2304,11 +1849,7 @@ defmodule Clay.Agent do
   end
 
   defp act({:usage, scope, counts}, state) do
-    state = report_usage(%{state | usage: Usage.put(state.usage, scope, counts)})
-
-    if not state.stopping and allowance_ceiling?(state),
-      do: pause_allowance(state, "cost"),
-      else: state
+    report_usage(%{state | usage: Usage.put(state.usage, scope, counts)})
   end
 
   defp act({:runtime, info}, state) do
@@ -2460,23 +2001,19 @@ defmodule Clay.Agent do
     images = Enum.flat_map(batch, & &1.images)
     project = Projects.get!(state.slug)
 
-    baseline = unless hosted?(), do: History.snapshot(project)
-    fit = unless hosted?(), do: fit_turn(state.fit_carry, project)
+    baseline = History.snapshot(project)
     seen_note = Seen.note(project)
 
     deadline =
       System.monotonic_time(:millisecond) +
-        turn_timeout(state.slug)
+        turn_timeout()
 
-    # A hosted turn's deadline is the Turn's to keep, capped by the session's lease.
     timer =
-      unless hosted?(),
-        do:
-          Process.send_after(
-            self(),
-            {:turn_deadline, deadline},
-            max(deadline - System.monotonic_time(:millisecond), 0)
-          )
+      Process.send_after(
+        self(),
+        {:turn_deadline, deadline},
+        max(deadline - System.monotonic_time(:millisecond), 0)
+      )
 
     state =
       %{
@@ -2488,14 +2025,11 @@ defmodule Clay.Agent do
           deadline: deadline,
           timer: timer,
           clock: TurnClock.new(),
-          before: baseline && baseline.hash,
+          before: baseline.hash,
           baseline: baseline,
-          fit: fit,
-          fit_carry: nil,
           started: DateTime.utc_now(),
           guard_job: nil,
-          seen_note: seen_note,
-          run_cost: Decimal.new(0)
+          seen_note: seen_note
       }
       |> sync_queue()
 
@@ -2503,21 +2037,10 @@ defmodule Clay.Agent do
       start_turn(state, {text, images})
     rescue
       error ->
-        if timer, do: Process.cancel_timer(timer)
+        Process.cancel_timer(timer)
         Registry.unregister(Clay.AgentRegistry, {:studio_turn, state.project.id})
         Registry.unregister(Clay.AgentRegistry, {:agent_calls, state.project.id})
         reraise error, __STACKTRACE__
-    end
-  end
-
-  # A turn continued after an allowance pause settles a fit claim as the whole
-  # change, from where the paused turn started.
-  defp fit_turn({:carry, turn}, _project), do: turn
-
-  defp fit_turn(nil, project) do
-    case FitClaims.snapshot(project) do
-      nil -> nil
-      snapshot -> {snapshot, DateTime.utc_now()}
     end
   end
 
@@ -2532,31 +2055,13 @@ defmodule Clay.Agent do
         Map.put(state, :turn_id, entry["id"])
       end
 
-    unless hosted?() do
-      key = {:studio_turn, state.project.id}
-      Registry.unregister(Clay.AgentRegistry, key)
-      {:ok, _} = Registry.register(Clay.AgentRegistry, key, state.turn_id)
-      calls = {:agent_calls, state.project.id}
-      Registry.unregister(Clay.AgentRegistry, calls)
-      {:ok, _} = Registry.register(Clay.AgentRegistry, calls, state.turn_id)
-    end
-
-    if hosted?(), do: start_hosted(state, turn), else: start_local(state, turn)
-  end
-
-  # Hosted messages arrive without images: their attachments are staged uploads.
-  defp start_hosted(state, {text, _images} = turn) do
-    project = Projects.get!(state.slug)
-    Chat.begin_turn(project)
-    announce(state, :running)
-
-    {:ok, pid} =
-      Turn.start(project, text,
-        deadline: state.deadline,
-        fresh: is_nil(project.agent_sessions["codex"])
-      )
-
-    %{state | port: pid, turn_ref: Process.monitor(pid), turn: turn, stopping: false}
+    key = {:studio_turn, state.project.id}
+    Registry.unregister(Clay.AgentRegistry, key)
+    {:ok, _} = Registry.register(Clay.AgentRegistry, key, state.turn_id)
+    calls = {:agent_calls, state.project.id}
+    Registry.unregister(Clay.AgentRegistry, calls)
+    {:ok, _} = Registry.register(Clay.AgentRegistry, calls, state.turn_id)
+    start_local(state, turn)
   end
 
   defp start_local(state, {text, images} = turn) do
@@ -2568,10 +2073,10 @@ defmodule Clay.Agent do
     Chat.begin_turn(project)
     Chat.export(project)
     backend = Backend.for(project.agent_backend)
-    session = project.agent_sessions[backend_name(project)]
+    session = project.agent_sessions[project.agent_backend]
 
     handoff =
-      Handoff.carry(project, backend_name(project), session,
+      Handoff.carry(project, project.agent_backend, session,
         exclude_ids: state[:request_ids] || [],
         reason: if(state.retried, do: :stale_session)
       )
@@ -2653,20 +2158,19 @@ defmodule Clay.Agent do
     command = Launch.with_turn_token(command, project, state[:turn_id])
     # The process outlives the plain limit by the most Clay's own tools may add to it.
     port = Launch.open(command, project.dir, left + clay_wait_cap())
-    settings = Launch.settings(command)
 
     usage =
       Usage.new(
         project,
-        project.agent_sessions[backend_name(project)],
+        project.agent_sessions[project.agent_backend],
         Launch.passed(command)
       )
 
     turn_choice = %{
-      backend: backend_name(project),
+      backend: project.agent_backend,
       model: usage.choice.model,
       effort: usage.choice.effort,
-      label: Catalog.label(backend_name(project), usage.choice.model, usage.choice.effort),
+      label: Catalog.label(project.agent_backend, usage.choice.model, usage.choice.effort),
       requested: usage.requested,
       passed: usage.passed,
       runtime: usage.runtime
@@ -2691,7 +2195,7 @@ defmodule Clay.Agent do
             narrator: Narrator.start(project, backend, state.request || text),
             backend: backend,
             usage: usage,
-            usage_backend: backend_name(project),
+            usage_backend: project.agent_backend,
             turn_choice: turn_choice,
             usage_sent: nil,
             partial: "",
@@ -2701,7 +2205,7 @@ defmodule Clay.Agent do
             first_reply: nil,
             asked: false,
             plan_token: Clay.Agent.Codex.ChatGPTPlan.token(Launch.env(command)),
-            sdk: if(settings, do: %{settings: settings, guard: Claude.guard(), released: false}),
+            sdk: if(Launch.sdk?(command), do: %{released: false}),
             codex: Launch.codex(command),
             background: 0,
             replied: false
@@ -2740,7 +2244,6 @@ defmodule Clay.Agent do
     # The agent is gone, so its tool calls still running must not write (`turn/1`).
     Registry.unregister(Clay.AgentRegistry, {:agent_calls, state.project.id})
     state = end_live(state)
-    state = %{state | run_cost: Decimal.add(state.run_cost, usage_cost(state))}
 
     cond do
       state.port && opts[:guard] != false ->
@@ -2793,8 +2296,7 @@ defmodule Clay.Agent do
     had_turn? = is_port(state.port) or not is_nil(state.guard)
     studio_ctx = Clay.Workpad.studio_context(project)
 
-    state = state |> flush_draft() |> clear_draft()
-    state = state |> cancel_screening() |> cancel_routing()
+    state = state |> flush_draft() |> clear_draft() |> cancel_routing()
 
     if state.guard do
       Task.shutdown(state.guard, :brutal_kill)
@@ -2831,7 +2333,7 @@ defmodule Clay.Agent do
 
     Chat.append(project, :status, text: "Stopped.", level: "info")
 
-    notice = if had_turn?, do: checkpoint(state), else: nil
+    if had_turn?, do: checkpoint(state)
     if had_turn?, do: uncopied_drafts_notice(project, state)
 
     state = end_live(state)
@@ -2859,10 +2361,9 @@ defmodule Clay.Agent do
     if state.request, do: Namer.name(project, Backend.for(project.agent_backend), state.request)
     if project.move_folder, do: Process.send_after(self(), :follow_title, Namer.folder_delay())
     Chat.broadcast(state.slug, {:chat_delta, :reset})
-    if notice, do: Chat.append(project, :fit_claim, notice)
     if state.timer, do: Process.cancel_timer(state.timer)
 
-    state = if hosted?(), do: state, else: park_comments(state)
+    state = park_comments(state)
 
     state = %{
       state
@@ -2880,7 +2381,7 @@ defmodule Clay.Agent do
     }
 
     if announce_idle? do
-      announce(state, if(state.screening, do: :running, else: :idle))
+      announce(state, :idle)
     end
 
     sync_queue(state)
@@ -3068,7 +2569,7 @@ defmodule Clay.Agent do
   end
 
   defp uncopied_drafts_notice(project, state) do
-    unless Clay.Hosted.enabled?() or is_nil(state.started) do
+    if state.started do
       case Drafts.uncopied(project, state.started) do
         [] ->
           :ok
@@ -3101,14 +2602,12 @@ defmodule Clay.Agent do
 
   defp settle(state) do
     project = Projects.get!(state.slug)
-    notice = checkpoint(state)
+    checkpoint(state)
     uncopied_drafts_notice(project, state)
-    idle(state, notice)
+    idle(state)
   end
 
-  # A fit claim's notice follows the turn's revision card, which the page
-  # shows when the agent goes idle.
-  defp idle(state, fit_notice \\ nil) do
+  defp idle(state) do
     state = state |> flush_draft() |> clear_draft()
     state = end_live(state)
     project = Projects.get!(state.slug)
@@ -3140,16 +2639,13 @@ defmodule Clay.Agent do
     if state.request, do: Namer.name(project, Backend.for(project.agent_backend), state.request)
     if project.move_folder, do: Process.send_after(self(), :follow_title, Namer.folder_delay())
     Chat.broadcast(state.slug, {:chat_delta, :reset})
-    announce(state, if(state.screening, do: :running, else: :idle))
-    if fit_notice, do: Chat.append(project, :fit_claim, fit_notice)
+    announce(state, :idle)
     if state.timer, do: Process.cancel_timer(state.timer)
 
     state =
-      cond do
-        hosted?() -> state
-        state.stopping -> park_comments(state)
-        true -> state |> carry_comments(:waiting) |> park_pins()
-      end
+      if state.stopping,
+        do: park_comments(state),
+        else: state |> carry_comments(:waiting) |> park_pins()
 
     maybe_start(%{
       state
@@ -3170,39 +2666,17 @@ defmodule Clay.Agent do
   # A revision of what the turn changed (docs/HISTORY.md). Nothing changed
   # since the turn started, nothing saved: after a restore the latest revision
   # holds the state the restore replaced, so comparing with it isn't enough.
-  # Returns the chat notice of the fit claim the revision settled, if any.
   defp checkpoint(state) do
     with {:ok, project} <- Projects.get(state.slug),
          true <- not is_nil(state.before) and History.fingerprint(project) != state.before do
       case History.checkpoint_turn(project, state.baseline, History.first_sentence(label(state))) do
         {:error, msg} ->
           Logger.warning("#{state.slug}: no revision after the agent's turn: #{msg}")
-          nil
 
-        {:ok, revision} ->
-          settle_fit_claim(project, state, revision["n"])
-
-        :unchanged ->
-          nil
+        _ ->
+          :ok
       end
-    else
-      _ -> nil
     end
-  end
-
-  # A fit claim must never cost the user their conversation.
-  defp settle_fit_claim(_project, %{fit: nil}, _n), do: nil
-
-  defp settle_fit_claim(project, %{fit: {snapshot, started}} = state, n) do
-    case FitClaims.settle_turn(project, snapshot, started, n) do
-      :none -> nil
-      {:ok, claim} -> FitClaims.chat_entry(project, claim)
-      {:error, claim, message} -> FitClaims.chat_entry(project, claim, message)
-    end
-  rescue
-    error ->
-      Logger.warning("#{state.slug}: fit claim not settled: #{Exception.message(error)}")
-      nil
   end
 
   # A turn that ends in a question closes with a reply explaining it, so the
@@ -3214,46 +2688,11 @@ defmodule Clay.Agent do
   defp port_closed(%{port: port} = state) when is_port(port) do
     project = Projects.get!(state.slug)
     Seen.port_closed(project)
-
-    unless Clay.Hosted.enabled?() or Clay.Hosted.owner_mode?() do
-      with {:ok, bytes} <- File.read(Clay.Project.path(project, "drafts/main.json")),
-           {:ok, before} when is_map(before) <- Jason.decode(bytes),
-           after_hashes = Drafts.main_hashes(project),
-           files =
-             Enum.filter(
-               Enum.uniq(Map.keys(before) ++ Map.keys(after_hashes)),
-               &(before[&1] != after_hashes[&1])
-             ),
-           true <- files != [] do
-        names = files |> Enum.sort() |> Enum.join(", ")
-
-        Logger.warning(%{
-          event: :main_moved_outside_copy,
-          project_id: project.id,
-          count: length(files)
-        })
-
-        undo = " If that wasn't you, Undo on the card below takes it back."
-
-        Chat.append(project, :status,
-          text: "Your design's files changed outside a draft during this turn: #{names}." <> undo,
-          level: "info"
-        )
-      end
-    end
   end
 
   defp port_closed(_state), do: :ok
 
   defp kill(port) when is_port(port), do: Clay.Process.stop(port)
-  defp kill(pid) when is_pid(pid), do: Turn.cancel(pid)
-
-  defp drop_turn(%{turn_ref: ref} = state) do
-    if ref, do: Process.demonitor(ref, [:flush])
-    %{state | port: nil, turn_ref: nil, stopping: false}
-  end
-
-  defp hosted?, do: Clay.Hosted.enabled?() and Clay.Hosted.role() == :control
 
   # `resume: true` offers Continue under the message: the next turn picks up
   # the same conversation.
@@ -3275,26 +2714,16 @@ defmodule Clay.Agent do
   # The most a turn can run however busy the agent is: a backstop, since a
   # stuck agent stops sooner on `quiet_limit/1`. Time the turn waits inside
   # Clay's own tools is added on top, up to `clay_wait_cap/0`.
-  defp turn_timeout(slug) do
-    if Clay.Allowance.for_tenant(Projects.get!(slug).tenant_id).managed?,
-      do:
-        min(
-          Application.get_env(:clay, :agent_turn_timeout, to_timeout(minute: 30)),
-          to_timeout(minute: 30)
-        ),
-      else: Application.get_env(:clay, :agent_turn_timeout, to_timeout(hour: 1))
-  end
+  defp turn_timeout,
+    do: Application.get_env(:clay, :agent_turn_timeout, to_timeout(hour: 1))
 
   # The most time inside Clay's own tools that a turn's limit leaves out.
   defp clay_wait_cap,
     do: Application.get_env(:clay, :agent_clay_wait_cap, to_timeout(minute: 20))
 
-  # The longest the turn-end assembly check keeps the turn open. In owner mode
-  # it runs async (0 ms hold) so turns finish immediately.
-  defp guard_hold do
-    default = if Clay.Hosted.owner_mode?(), do: 0, else: to_timeout(second: 5)
-    Application.get_env(:clay, :agent_guard_hold, default)
-  end
+  # The longest the turn-end assembly check keeps the turn open. It runs async
+  # (0 ms hold) so turns finish immediately.
+  defp guard_hold, do: Application.get_env(:clay, :agent_guard_hold, 0)
 
   defp due?(%{deadline: nil}), do: false
 
@@ -3393,83 +2822,21 @@ defmodule Clay.Agent do
   defp span(ms), do: "#{div(ms, 3_600_000)} h"
 
   defp report_usage(state) do
-    if not hosted?() do
-      sent =
-        Clay.Proposals.emit_usage(
-          state.project,
-          Usage.summary(state.usage, state.usage_backend),
-          state.usage_sent,
-          now()
-        )
+    sent =
+      Clay.Proposals.emit_usage(
+        state.project,
+        Usage.summary(state.usage, state.usage_backend),
+        state.usage_sent,
+        now()
+      )
 
-      %{state | usage_sent: sent}
-    else
-      state
-    end
-  end
-
-  defp usage_cost(state) do
-    case Usage.summary(state.usage, state.usage_backend) do
-      %{"estimated_cost_usd" => cost} when is_number(cost) -> Decimal.from_float(cost * 1.0)
-      _ -> Decimal.new(0)
-    end
-  end
-
-  defp allowance_ceiling?(state) do
-    Clay.Allowance.for_tenant(Projects.get!(state.slug).tenant_id).managed? &&
-      Decimal.compare(
-        Decimal.add(state.run_cost, usage_cost(state)),
-        Clay.Billing.Catalog.cost(Clay.Billing.Catalog.units()["session_ceiling"])
-      ) != :lt
+    %{state | usage_sent: sent}
   end
 
   defp deadline_stop(state) do
-    if Clay.Allowance.for_tenant(Projects.get!(state.slug).tenant_id).managed?,
-      do: pause_allowance(state, "wall_time"),
-      else:
-        stop_active(
-          state,
-          "The agent turn ran out of time after #{span(turn_timeout(state.slug))}.",
-          resume: true
-        )
-  end
-
-  defp pause_allowance(state, reason) do
-    if is_port(state.port) do
-      kill(state.port)
-      Usage.record(state.slug, state.usage_backend, state.usage)
-      port_closed(state)
-    end
-
-    if state.guard do
-      Task.shutdown(state.guard, :brutal_kill)
-      Guard.interrupt(state.guard_job)
-    end
-
-    state = state |> cancel_screening() |> cancel_routing()
-    project = Projects.get!(state.slug)
-
-    revision =
-      case allowance_checkpoint(project, state.baseline) do
-        {:ok, %{"n" => n}} -> n
-        _ -> nil
-      end
-
-    {prompt, images} = state.turn || {"Continue the previous change.", []}
-
-    Projects.update(project,
-      allowance_pause: %{
-        "reason" => reason,
-        "hosted" => hosted?(),
-        "revision" => revision,
-        "prompt" => prompt,
-        "images" => images,
-        "fit" => FitClaims.dump_turn(state.fit)
-      }
+    stop_active(state, "The agent turn ran out of time after #{span(turn_timeout())}.",
+      resume: true
     )
-
-    state = if hosted?(), do: state, else: park_comments(state)
-    idle(%{state | port: nil, guard: nil, queue: []})
   end
 
   defp existing_pin(project, id) do
@@ -3726,7 +3093,7 @@ defmodule Clay.Agent do
         announce(state, :idle)
       end
     after
-      state |> cancel_screening() |> cancel_routing()
+      cancel_routing(state)
       Narrator.stop(state.narrator)
       if state.port, do: kill(state.port)
       port_closed(state)
@@ -3750,25 +3117,17 @@ defmodule Clay.Agent do
     _, _ -> :ok
   end
 
-  # Hosted turns always run Codex on the worker; `"codex"` marks a thread there.
-  defp backend_name(project), do: if(hosted?(), do: "codex", else: project.agent_backend)
-
   defp forget_session(slug) do
     project = Projects.get!(slug)
 
     Projects.update(project,
-      agent_sessions: Map.delete(project.agent_sessions, backend_name(project)),
+      agent_sessions: Map.delete(project.agent_sessions, project.agent_backend),
       agent_pick_note: nil
     )
 
-    # The menu's toast says it in the same words. Hosted, the user talks to
-    # Clay, whatever runs the turn.
-    text =
-      if hosted?(),
-        do: "Started a new conversation.",
-        else: "Started a new #{project.agent_backend} conversation."
-
-    Chat.append(project, :conversation_reset, backend: backend_name(project))
+    # The menu's toast says it in the same words.
+    text = "Started a new #{project.agent_backend} conversation."
+    Chat.append(project, :conversation_reset, backend: project.agent_backend)
     Chat.append(project, :status, text: text, level: "info")
 
     :ok

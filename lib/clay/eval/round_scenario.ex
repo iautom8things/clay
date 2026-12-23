@@ -16,9 +16,6 @@ defmodule Clay.Eval.RoundScenario do
       not Regex.match?(~r/\A[a-z0-9_]{1,80}\z/, name) ->
         {:error, "Use 1 to 80 lowercase letters, numbers or underscores for the eval name."}
 
-      Clay.Hosted.enabled?() ->
-        {:error, "Saving a comparison as an eval is available on Clay Local."}
-
       not is_binary(Map.get(round, :request)) or String.trim(round.request) == "" ->
         {:error, "The comparison has no request to replay."}
 

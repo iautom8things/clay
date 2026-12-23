@@ -1,5 +1,5 @@
 defmodule Clay.MCP.DraftToolsTest do
-  # shared: application config hosted, workspace is global
+  # shared: application config workspace is global
   use Clay.DataCase, async: false
   @moduletag area: :mcp
   import Ecto.Query
@@ -7,7 +7,7 @@ defmodule Clay.MCP.DraftToolsTest do
 
   alias Clay.{Chat, History, Project, Projects}
   alias Clay.Agent.Seen
-  alias Clay.MCP.{DraftCalls, LocalActor, Tools, WorkerActor}
+  alias Clay.MCP.{DraftCalls, LocalActor, ScratchActor, Tools}
   alias Clay.Workpad.Drafts
 
   @stl """
@@ -543,11 +543,6 @@ defmodule Clay.MCP.DraftToolsTest do
     end
 
     assert length(DraftCalls.design_tools() ++ DraftCalls.read_tools()) == 27
-
-    for tool <- Tools.definitions(:worker) do
-      refute Map.has_key?(tool.inputSchema.properties, :draft)
-      refute tool.name in DraftCalls.admin_tools()
-    end
   end
 
   @tag spec: "clay.drafting_areas.tool_lists"
@@ -722,7 +717,7 @@ defmodule Clay.MCP.DraftToolsTest do
   end
 
   @tag spec: "clay.drafting_areas.local_only"
-  test "external owner Scope can use drafts and workpad tools while worker and hosted stay refused",
+  test "external owner Scope can use drafts and workpad tools while a scratch copy has none",
        %{
          project: p,
          areas: [a | _]
@@ -752,9 +747,9 @@ defmodule Clay.MCP.DraftToolsTest do
     refute direct_main.isError, text(direct_main)
     assert Clay.Scene.get(Clay.Scene.load(p), "direct_box")
 
-    # WorkerActor still cannot access drafts.
+    # A scratch copy has no drafts.
     assert %{isError: true} =
-             Tools.call("scene", %{"draft" => a["id"]}, Project.key(p), %WorkerActor{project: p})
+             Tools.call("scene", %{"draft" => a["id"]}, Project.key(p), %ScratchActor{project: p})
   end
 
   @tag spec: "clay.drafting_areas.tool_lists"
@@ -1048,24 +1043,6 @@ defmodule Clay.MCP.DraftToolsTest do
     end
 
     assert History.fingerprint(p) == fingerprint
-  end
-
-  @tag spec: "clay.drafting_areas.local_only"
-  test "hosted calls refuse drafts and discover no draft schemas or tools", %{
-    project: p,
-    areas: [a | _]
-  } do
-    previous = Application.fetch_env!(:clay, :hosted)
-    on_exit(fn -> Application.put_env(:clay, :hosted, previous) end)
-    Application.put_env(:clay, :hosted, true)
-    result = call(p, "look", %{"draft" => a["id"]})
-    assert result.isError
-    assert text(result) == Clay.Hosted.message()
-
-    for definition <- Tools.definitions() do
-      refute definition.name in DraftCalls.admin_tools()
-      refute Map.has_key?(definition.inputSchema.properties, :draft)
-    end
   end
 
   @tag :openscad

@@ -9,7 +9,6 @@ defmodule ClayWeb.FitLive do
   the pegs left in their holes: Clay reads the holes (`FitCalibration.read_coupon/2`)
   and picks them on the ladders for the user to check and save. What the user
   does meanwhile wins: picking holes or saving during the read drops it.
-  Hosted Clay keeps to the ladders, since only its workers may read an upload.
   """
   use ClayWeb, :live_view
 
@@ -47,22 +46,13 @@ defmodule ClayWeb.FitLive do
 
   # A photo of the coupon on the mat is read as soon as it's up.
   defp allow_photo(socket) do
-    if Clay.Hosted.enabled?() do
-      assign(socket, photo?: false)
-    else
-      socket
-      |> assign(photo?: true)
-      |> allow_upload(
-        :coupon_photo,
-        Clay.Uploads.options(
-          accept: ~w(.jpg .jpeg .png .heic .heif),
-          max_entries: Clay.Uploads.max_entries(1),
-          max_file_size: Clay.Uploads.max_file_size(80_000_000),
-          auto_upload: true,
-          progress: &photo_progress/3
-        )
-      )
-    end
+    allow_upload(socket, :coupon_photo,
+      accept: ~w(.jpg .jpeg .png .heic .heif),
+      max_entries: Clay.Uploads.max_entries(),
+      max_file_size: Clay.Uploads.max_file_size(),
+      auto_upload: true,
+      progress: &photo_progress/3
+    )
   end
 
   @impl Phoenix.LiveView
@@ -312,7 +302,6 @@ defmodule ClayWeb.FitLive do
           </.group>
 
           <.photo_reader
-            :if={@photo?}
             upload={@uploads.coupon_photo}
             photo={@photo}
             queue={@photo_queue}

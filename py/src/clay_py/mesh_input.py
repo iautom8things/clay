@@ -1,6 +1,5 @@
-"""Mesh imports with hosted preflight and no unchecked material images."""
+"""Mesh imports."""
 
-import os
 from pathlib import Path, PurePosixPath
 import xml.etree.ElementTree as ET
 import zipfile
@@ -9,7 +8,6 @@ import numpy as np
 import trimesh
 
 from clay_py.events import UserError
-from clay_py.upload_validation import validate
 
 _THREEMF_UNITS_MM = {
     "micron": 0.001,
@@ -195,9 +193,6 @@ def _load_3mf(path: str) -> trimesh.Trimesh:
 
 
 def load(path, **kwargs):
-    validate(path)
     if Path(path).suffix.lower() == ".3mf":
         return _load_3mf(path)
-    if os.environ.get("CLAY_HOSTED") == "true":
-        kwargs["skip_materials"] = True
     return trimesh.load(path, **kwargs)

@@ -722,8 +722,7 @@ defmodule ClayWeb.Project.Comparison do
   defp eval_round(socket) do
     a = socket.assigns
 
-    with false <- Clay.Hosted.enabled?(),
-         nil <- a.project.parent_id,
+    with nil <- a.project.parent_id,
          %{id: id} <- a.comparison do
       Proposals.round(a.project, id)
     else
@@ -936,12 +935,6 @@ defmodule ClayWeb.Project.Comparison do
     |> refresh()
     |> push_event("composer:sent", %{})
   end
-
-  # The parent page has no Continue for a contender's own pause.
-  defp answer_error(:allowance_paused), do: "That proposal is paused. Open it to continue."
-
-  defp answer_error(reason) when reason in [:read_only, :insufficient_credits],
-    do: ClayWeb.Project.Live.Conversation.decline_error(reason)
 
   defp answer_error(_reason), do: "Could not send that answer"
 

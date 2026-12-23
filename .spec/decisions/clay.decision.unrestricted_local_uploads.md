@@ -25,11 +25,11 @@ mesh normalization, and single-file assumptions in `Clay.Pipeline` and Compare.
 
 ## Decision
 
-Owner-local mode (`not Clay.Hosted.enabled?/0`) removes local file-count,
+Clay removes local file-count,
 byte-size and upload-rate limits across every upload surface by setting
-practical unbounded LiveView caps (`Clay.Uploads.local_max_entries/0`,
-`Clay.Uploads.local_max_file_size/0`), bypassing `RateLimitedUploadWriter`, and
-raising `ClayWeb.Plugs.Parsers` for non-LiveView routes. Multi-file batches use
+practical unbounded LiveView caps (`Clay.Uploads.max_entries/0`,
+`Clay.Uploads.max_file_size/0`), dropping the upload rate limit, and raising the
+`Plug.Parsers` length for non-LiveView routes. Multi-file batches use
 collision-proof destination filenames, preserve every uploaded file through
 `Clay.Pipeline` and Compare, register `.scad` as `text/x-openscad` while keeping
 uploaded `.scad` files inert under `.clay/media`, import multi-mesh/3MF/STEP

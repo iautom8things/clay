@@ -55,9 +55,6 @@ Clay's settings (4.11). The tolerance plugin's `record` mode does that.
 Plugins live in the Clay repository, in `plugins/` (config `:clay,
 :plugins_dir`). Each is a folder named by its id:
 
-Hosted Clay loads only bundled first-party folders and rejects reloads and
-runtime installation. Python commands, including export hooks, use `--no-sync`.
-
 ```
 plugins/
   sdk/
@@ -1238,17 +1235,9 @@ Unmeasured readers use the defaults above. Tenant-aware API:
   value between 0 and 1 mm (`hole` between -0.3 and 0.5)
 - `preferences(scope)` reads the saved map; `put_preferences(scope, map)` merges
   preferences under a tenant row lock. Fits use `put_fit`.
-- `export(session) :: {:ok, json} | {:error, :forbidden}`: an active hosted
-  session's own tenant's `printer`, `printers` and `fits`, nothing else.
 
 The legacy arities without a scope retain local file behavior for standalone
 geometry callers. Browser, MCP and project jobs use the tenant-aware arities.
-
-A hosted worker has no tenant row. Its session's `restore` carries the export,
-which the driver writes to `/work/runner/settings.json` and names as
-`:settings_file`; the worker's project has no tenant, so it reads that file.
-It is a copy per session: a fit saved on /fit reaches the next session, and
-`put_fit` refuses on the worker.
 
 Parts carry no printer: a part's fit is its `print.material` on the default
 printer.
@@ -1755,7 +1744,7 @@ search for the renamed directory. Held regular-file reads still depend on the
 filesystem returning. Budget checks cannot interrupt a stalled dirty NIF, and
 killing a BEAM task does not cancel its OS call. Historical transport preserves
 unavailable capture, requested joints and development refusal flags. It creates
-no trusted owner or browser state and explicitly refuses hosted control and workers.
+no trusted owner or browser state.
 
 The Local panel registers each current Generating's candidate with its inspection
 (docs/COMPLIANCE.md "Cut inspection"). The preview shows exactly as before whatever

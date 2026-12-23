@@ -88,10 +88,9 @@ decisions:
     must keep the existing gate. CutConnections.allowance must refuse a read
     without both accepted and exterior flags, a binding to another candidate,
     or a family other than Snap or Press, with a distinct reason for each refusal.
-    In Local owner mode, CutConnections.allowance permits applying development
+    CutConnections.allowance permits applying development
     Snap or Press connectors with an advisory warning from
-    CutConnections.development_warnings/1; hosted mode continues to refuse
-    unreleased development profiles.
+    CutConnections.development_warnings/1.
     That state must live only in Local server memory, bound to the ProjectLive
     process, its browser session row, the canonical project root and a generation
     that each request, revocation and covered scene, history or settings write

@@ -68,18 +68,15 @@ defmodule Clay.DurableChatTest do
     end
   end
 
-  test "publishing is idempotent and exports exclude pending and rejected requests", %{
+  test "exports carry the messages and no working notes", %{
     project: project
   } do
-    assert {:ok, private} = Chat.append_private(project, text: "Private request")
-    assert {:ok, approved} = Chat.append_private(project, text: "Approved request")
-    assert {:ok, %{"id" => _}} = Chat.publish(project, approved["id"])
-    assert {:error, :published} = Chat.publish(project, approved["id"])
-    assert Chat.history(project) == [approved]
-    assert Chat.conversation(project) == [private, approved]
+    sent = Chat.append(project, :user, text: "Make a cube")
+    Chat.append(project, :pad_item, source: "look", pictures: ["a.png"])
+    assert Chat.history(project) |> hd() == sent
     assert :ok = Chat.export(project)
     body = File.read!(Project.path(project, "chat.jsonl"))
-    assert [approved] == Enum.map(String.split(body, "\n", trim: true), &Jason.decode!/1)
+    assert [sent] == Enum.map(String.split(body, "\n", trim: true), &Jason.decode!/1)
   end
 
   test "streamed text is committed before its broadcast and final reply replaces the draft", %{
@@ -131,10 +128,10 @@ defmodule Clay.DurableChatTest do
     assert Repo.aggregate(Event, :count) == 4
   end
 
-  test "screening recovery notices persist while database failure notices stay transient", %{
+  test "notices persist while database failure notices stay transient", %{
     project: project
   } do
-    notice = Chat.notify(project, text: "Held for review", level: "error")
+    notice = Chat.notify(project, text: "The turn stopped", level: "error")
     transient = Chat.notify_transient(project, text: "Could not save", level: "error")
     assert_receive {:chat, ^notice}
     assert_receive {:chat, ^transient}

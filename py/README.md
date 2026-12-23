@@ -7,10 +7,6 @@ line (exit code 1 on error). Human logs go to stderr. The full contract is in
 printability) follow `../docs/SCENES.md`, and mat, trace and fit-coupon follow
 `../docs/TRACING.md`.
 
-Hosted Clay sets `CLAY_HOSTED=true` and runs these commands with `--no-sync`.
-That variable blocks `image3d` generation and direct HF Spaces provider calls
-with `not available in hosted Clay`. See [the hosted feature policy](../docs/production/HOSTED.md).
-
 ```sh
 uv run --project py clay-py frames    --video clip.mov --out frames/ [--max 60]
 uv run --project py clay-py normalize --input scan.obj --out-stl reference.stl --out-glb reference.glb \
@@ -90,4 +86,3 @@ Image labels use DejaVu Sans from the locked Matplotlib wheel on every platform.
 `CLAY_FONT` overrides it with an absolute font file path. A missing configured
 font fails the command. The default font also fixes text wrapping in look, views,
 mat and trace labels across Mac and Linux.
-See [worker images](../infra/worker-images/README.md) for offline image verification.

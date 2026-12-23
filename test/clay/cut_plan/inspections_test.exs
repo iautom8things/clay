@@ -223,14 +223,9 @@ defmodule Clay.CutPlan.InspectionsTest do
       assert registered.binding.pose == moved
     end
 
-    test "only a browser opens one: Scope, Session, LocalActor and labels can't", c do
+    test "only a browser opens one: Scope, LocalActor and labels can't", c do
       for actor <- [
             c.scope,
-            %Clay.Sessions.Session{
-              tenant_id: c.scope.tenant_id,
-              project_id: c.project.id,
-              state: :active
-            },
             %Clay.MCP.LocalActor{tenant_id: c.scope.tenant_id, project_id: c.project.id},
             %{"source" => "user", "owner" => c.scope.user.id, "agent" => false}
           ] do

@@ -1,6 +1,6 @@
 defmodule Clay.TestTiers do
   @moduledoc false
-  @integration_tags ~w(openscad clay_py codex minio codex_worker_container hosted_worker_container clay_local_compose)a
+  @integration_tags ~w(openscad clay_py codex clay_local_compose)a
 
   defmacro __before_compile__(_env) do
     quote do
@@ -35,7 +35,7 @@ exclude = if openscad?, do: [], else: [:openscad]
 exclude = if uv?, do: exclude, else: [:clay_py | exclude]
 exclude = if codex?, do: exclude, else: [:codex | exclude]
 
-# Only worker turns require an isolated profile. A managed CLI can allow
+# Only turns on the ChatGPT plan require an isolated profile. A managed CLI can allow
 # normal turns but explicitly refuse that mode to preserve the user's hooks.
 exclude =
   if codex? do
@@ -51,25 +51,10 @@ exclude =
     exclude
   end
 
-exclude = if System.get_env("CLAY_MINIO_ENDPOINT"), do: exclude, else: [:minio | exclude]
-
-exclude =
-  if System.get_env("CLAY_CODEX_WORKER_IMAGE"),
-    do: exclude,
-    else: [:codex_worker_container | exclude]
-
-exclude =
-  if System.get_env("CLAY_HOSTED_WORKER_IMAGE"),
-    do: exclude,
-    else: [:hosted_worker_container | exclude]
-
 exclude =
   if System.get_env("CLAY_LOCAL_COMPOSE") == "true",
     do: exclude,
     else: [:clay_local_compose | exclude]
-
-# Memory measurements for gateway requests and page loads; run them with --only.
-exclude = [:gateway_memory, :page_load_memory | exclude]
 
 # A project page asks for the mat PDFs on every connected mount. Stand-ins newer
 # than mat.py answer at once, so no test waits on clay-py making them.

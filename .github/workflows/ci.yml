@@ -193,7 +193,7 @@ jobs:
         with:
           path: ~/.cache/clay-codex
           key: codex-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('priv/agent/codex.json') }}
-      - name: Install the pinned Codex CLI for worker integration tests
+      - name: Install the pinned Codex CLI for integration tests
         run: |
           if [ ! -x "$HOME/.cache/clay-codex/bin/codex" ]; then
             python infra/worker-images/install-codex.py priv/agent/codex.json "$HOME/.cache/clay-codex"

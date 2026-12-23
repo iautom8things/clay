@@ -64,9 +64,6 @@ lacks holding Press, changes the value through cost, or would remove an operator
 step, retain the failed case and raise the scope question with concrete
 alternatives. Do not silently scale a model, trim scope or add another family.
 
-Keep new actions Local only. Preserve worker discovery/direct-dispatch and
-hosted-control refusals. Do not add hosted connector support.
-
 # Drafting work
 
 The `clay.drafting_*` subjects have no physical gates. Their checks are the

@@ -267,7 +267,7 @@ defmodule ClayWeb.FileControllerTest do
   end
 
   @tag spec: ["clay.print_export.verified_download", "clay.project_access.tenant_boundary"]
-  test "stls.zip packages all rendered STLs for the owner and refuses strangers or hosted", %{
+  test "stls.zip packages all rendered STLs for the owner and refuses strangers", %{
     conn: conn,
     project: project
   } do
@@ -297,14 +297,5 @@ defmodule ClayWeb.FileControllerTest do
 
     assert response(get(log_in_user(build_conn(), other), "/files/#{project.id}/stls.zip"), 404) ==
              "not found"
-
-    old_hosted = Application.get_env(:clay, :hosted, false)
-    Application.put_env(:clay, :hosted, true)
-
-    try do
-      assert response(get(conn, "/files/#{project.id}/stls.zip"), 404) == "not found"
-    after
-      Application.put_env(:clay, :hosted, old_hosted)
-    end
   end
 end

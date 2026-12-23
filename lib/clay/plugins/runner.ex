@@ -31,14 +31,10 @@ defmodule Clay.Plugins.Runner do
 
     case m["runtime"]["env"] do
       "clay-py" ->
-        [uv(), "run", "--quiet", "--frozen"] ++
-          Clay.Hosted.uv_flags() ++
-          ["--project", py_project(), "python", entry]
+        [uv(), "run", "--quiet", "--frozen", "--project", py_project(), "python", entry]
 
       "own" ->
-        [uv(), "run", "--quiet", "--frozen"] ++
-          Clay.Hosted.uv_flags() ++
-          ["--project", m["dir"], "python", entry]
+        [uv(), "run", "--quiet", "--frozen", "--project", m["dir"], "python", entry]
 
       "system" ->
         [entry]
@@ -52,7 +48,7 @@ defmodule Clay.Plugins.Runner do
       {"PYTHONPATH", sdk_dir()},
       {"OPENSCADPATH", System.get_env("OPENSCADPATH") || ""},
       {"CLAY_PLUGIN_API", "1"}
-    ] ++ Clay.Hosted.env()
+    ]
   end
 
   defp uv, do: System.find_executable("uv") || Path.expand("~/.local/bin/uv")
@@ -73,13 +69,6 @@ defmodule Clay.Plugins.Runner do
   """
   @spec install(map()) :: :ok | {:error, :error | :timeout | :cancelled, String.t()}
   def install(m) do
-    case Clay.Hosted.local_only() do
-      :ok -> install_local(m)
-      {:error, message} -> {:error, :error, message}
-    end
-  end
-
-  defp install_local(m) do
     port =
       Clay.Process.open(uv(), ["sync", "--frozen", "--project", m["dir"]],
         cd: m["dir"],
@@ -152,26 +141,6 @@ defmodule Clay.Plugins.Runner do
   """
   @spec run(map(), map(), Path.t(), keyword()) :: outcome()
   def run(m, request, run_dir, opts \\ []) do
-    if Clay.Hosted.enabled?() and
-         (not Clay.Plugins.Registry.bundled?(m) or needs_sync?(m)) do
-      {:error, :error, Clay.Hosted.message(), %{duration_s: 0.0, exit: nil, detail: nil}}
-    else
-      with :ok <- Clay.Uploads.worker_only(),
-           :ok <- Clay.Uploads.Validation.validate_tree(request["inputs"]) do
-        run_prepared(m, request, run_dir, opts)
-      else
-        {:error, message} ->
-          {:error, :error, message, %{duration_s: 0.0, exit: nil, detail: nil}}
-      end
-    end
-  end
-
-  defp needs_sync?(%{"runtime" => %{"env" => "clay-py"}}),
-    do: not File.dir?(Path.join(py_project(), ".venv"))
-
-  defp needs_sync?(m), do: needs_install?(m)
-
-  defp run_prepared(m, request, run_dir, opts) do
     on_event = opts[:on_event] || fn _ -> :ok end
     timeout = opts[:timeout] || to_timeout(second: m["runtime"]["timeout_s"])
     started = System.monotonic_time(:millisecond)

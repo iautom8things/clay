@@ -71,7 +71,7 @@ defmodule Clay.TestHygieneTest do
       test "tool" do
         Application.put_env(:clay, :workspace, "/tmp")
         System.cmd("node", [])
-        # sleep-ok: measures the real elapsed billing interval
+        # sleep-ok: measures the real elapsed interval
         Process.sleep(1)
       end
     end
@@ -90,7 +90,7 @@ defmodule Clay.TestHygieneTest do
              Clay.TestHygiene.violations(
                String.replace(
                  source,
-                 "sleep-ok: measures the real elapsed billing interval",
+                 "sleep-ok: measures the real elapsed interval",
                  "sleep-ok: "
                )
              )

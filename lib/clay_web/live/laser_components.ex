@@ -26,7 +26,7 @@ defmodule ClayWeb.LaserComponents do
   ]
 
   @impl Phoenix.LiveComponent
-  def mount(socket), do: {:ok, assign(socket, page: nil, refused: false)}
+  def mount(socket), do: {:ok, assign(socket, page: nil)}
 
   @impl Phoenix.LiveComponent
   def update(assigns, socket) do
@@ -61,12 +61,8 @@ defmodule ClayWeb.LaserComponents do
   end
 
   defp handle_laser_event("laser_again", _, socket) do
-    if Clay.Allowance.for_tenant(socket.assigns.project.tenant_id).read_only? do
-      {:noreply, assign(socket, refused: true)}
-    else
-      Export.start(socket.assigns.project)
-      {:noreply, assign(socket, page: nil, refused: false)}
-    end
+    Export.start(socket.assigns.project)
+    {:noreply, assign(socket, page: nil)}
   end
 
   defp handle_laser_event("laser_page", %{"page" => page}, socket)
@@ -95,21 +91,6 @@ defmodule ClayWeb.LaserComponents do
           back_id="laser-back"
         />
       </div>
-      <.notice
-        :if={@refused}
-        id="laser-refused"
-        tone="fail"
-        icon="hero-lock-closed-mini"
-        title="Your projects are read-only"
-        class="mb-5"
-      >
-        Download an existing export or add an allowance.
-        <:action>
-          <.button size="sm" variant="plain" navigate={~p"/usage"}>
-            Add an allowance
-          </.button>
-        </:action>
-      </.notice>
       <.overview
         :if={is_nil(@page)}
         running={@running}

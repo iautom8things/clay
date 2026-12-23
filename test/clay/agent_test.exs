@@ -6,7 +6,7 @@ defmodule Clay.AgentTest do
   @moduletag area: :agent
   @moduletag :integration
 
-  alias Clay.{Agent, Chat, History, Mechanics, Projects, Scene, Usage}
+  alias Clay.{Agent, Chat, History, Mechanics, Projects, Scene}
   alias Clay.Accounts.Scope
   alias Clay.Agent.{Backend, Seen}
   alias Clay.Mechanics.Spec
@@ -598,14 +598,12 @@ defmodule Clay.AgentTest do
   describe "drafting comments" do
     setup do
       originals =
-        Map.new([:narrator, :screen_chat, :screening, :template_router, :hosted], fn key ->
+        Map.new([:narrator, :template_router], fn key ->
           {key, Application.fetch_env(:clay, key)}
         end)
 
       Application.put_env(:clay, :narrator, enabled: true, gap: 60_000)
-      Application.put_env(:clay, :screen_chat, false)
       Application.put_env(:clay, :template_router, enabled: false)
-      Application.put_env(:clay, :hosted, false)
 
       on_exit(fn -> restore_env(originals) end)
 
@@ -1043,7 +1041,7 @@ defmodule Clay.AgentTest do
     end
 
     @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "invalid text and item ids add nothing and valid text is cleaned before handoff", %{
       project: p,
       tmp: tmp
@@ -1074,7 +1072,7 @@ defmodule Clay.AgentTest do
     end
 
     @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "an idle picture comment becomes a real message with its existing image", %{
       project: p,
       tmp: tmp
@@ -1128,93 +1126,7 @@ defmodule Clay.AgentTest do
     end
 
     @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.idle_and_screening"
-    test "screened active comments use private submission and screening before the ordinary queue",
-         %{project: p, tmp: tmp, pid: pid} do
-      item = comment_item(p, "Pocket")
-      start_comment_turn(p, tmp)
-      test = self()
-
-      moderation = [
-        api_key: "fake-key",
-        plug: fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
-          send(test, {:comment_screening, self(), body})
-
-          receive do
-            :screen_comment -> :ok
-          end
-
-          conn
-          |> Plug.Conn.put_resp_content_type("application/json")
-          |> Plug.Conn.send_resp(200, Jason.encode!(Clay.ScreeningFakes.moderation()))
-        end
-      ]
-
-      Application.put_env(:clay, :screen_chat, true)
-
-      Application.put_env(:clay, :screening,
-        jev: Clay.ScreeningFakes.endpoint(Clay.ScreeningFakes.jev()),
-        moderation: moderation
-      )
-
-      assert {:ok, :sent} = Agent.comment(p.id, item, "Use 2 mm walls")
-      assert_receive {:comment_screening, screening, body}, 10_000
-
-      assert Jason.decode!(body)["input"] == [
-               %{"type" => "text", "text" => "About the note \"Pocket\": Use 2 mm walls"}
-             ]
-
-      %{screening: {%Task{pid: screening_task}, text, _images}, comments: []} =
-        :sys.get_state(pid)
-
-      assert text == "About the note \"Pocket\": Use 2 mm walls"
-      assert Chat.pad_comment_history(p) == []
-      assert comment_user_texts(p) == ["Make a case"]
-      result = Clay.MCP.Tools.call("scene", %{}, p.id, comment_actor(p))
-      refute String.starts_with?(hd(result.content).text, "[Person's comment,")
-      monitor = Process.monitor(screening_task)
-      send(screening, :screen_comment)
-      assert_receive {:chat, %{"kind" => "user", "text" => ^text}}, 10_000
-      assert_receive {:DOWN, ^monitor, :process, ^screening_task, :normal}, 10_000
-      assert Agent.status(p.id) == :running
-      comment_end(tmp, 1, "claude")
-      comment_ready()
-      assert comment_prompt(tmp, 2) =~ text
-      comment_end(tmp, 2, "claude")
-      assert_receive {:agent, :idle}, 10_000
-    end
-
-    @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.local_only"
-    test "hosted refusal happens before lookup or starting an agent", %{
-      project: p,
-      tmp: tmp,
-      pid: pid
-    } do
-      item = comment_item(p)
-      before = Chat.history(p)
-      File.mkdir_p!(Path.join(tmp, "zt_comments_hosted_other/.clay"))
-      other = Projects.get!("zt_comments_hosted_other")
-      other_item = comment_item(other)
-      Application.put_env(:clay, :hosted, true)
-      assert {:error, :unavailable} = Agent.comment(p.id, item, "Use 2 mm walls")
-
-      assert {:error, :unavailable} =
-               GenServer.call(pid, {:comment, item["id"], "Use 2 mm walls"})
-
-      assert {:error, :unavailable} = Agent.comment("does-not-exist", %{}, <<255>>)
-      assert {:error, :unavailable} = Agent.comment(other.id, other_item, "Use 2 mm walls")
-      assert Registry.lookup(Clay.AgentRegistry, other.id) == []
-      assert Agent.take_comments(p.id) == nil
-      assert Chat.history(p) == before
-      refute File.exists?(Path.join(tmp, "comment_runs"))
-      Application.put_env(:clay, :hosted, false)
-      assert {:error, :not_found} = Agent.comment("does-not-exist", %{}, "Use 2 mm walls")
-    end
-
-    @tag :drafting_comments
-    @tag spec: ["clay.drafting_comments.local_only", "clay.drafting_comments.none_lost"]
+    @tag spec: "clay.drafting_comments.none_lost"
     test "GAP5 corrupt project metadata returns an honest operational failure", %{
       project: p,
       tmp: tmp
@@ -1239,50 +1151,6 @@ defmodule Clay.AgentTest do
       assert Chat.pad_comment_history(p) == before
       comment_end(tmp, 1, "claude")
       assert_receive {:agent, :idle}, 10_000
-    end
-
-    @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.local_only"
-    test "hosted reset without a process writes no comment state", %{project: p} do
-      assert :ok = stop_supervised(Agent)
-      item = comment_item(p)
-      Chat.append(p, :pad_comment, item: item["id"], text: "Keep this", state: "waiting")
-      before = Chat.pad_comment_history(p)
-      Application.put_env(:clay, :hosted, true)
-      assert :ok = Agent.reset(p.id)
-      assert Chat.pad_comment_history(p) == before
-      assert Registry.lookup(Clay.AgentRegistry, p.id) == []
-    end
-
-    @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.idle_and_screening"
-    test "allowance refusal precedes ordinary or active comment acceptance", %{
-      project: p,
-      tmp: tmp
-    } do
-      item = comment_item(p)
-      start_comment_turn(p, tmp)
-      Projects.update(p, allowance_pause: %{"prompt" => "Make a case", "reason" => "cost"})
-      before = Chat.history(p)
-      assert {:error, :allowance_paused} = Agent.comment(p.id, item, "Use 2 mm walls")
-      assert Chat.history(p) == before
-      assert :ok = Agent.reset(p.id)
-      assert {:error, :allowance_paused} = Agent.comment(p.id, item, "Use 2 mm walls")
-      assert Chat.pad_comment_history(p) == []
-    end
-
-    for {plan, reason} <- [free: :read_only, credits: :insufficient_credits] do
-      @tag :drafting_comments
-      @tag spec: "clay.drafting_comments.idle_and_screening"
-      test "#{plan} allowance refuses idle comments with #{reason}", %{project: p} do
-        start = DateTime.add(DateTime.utc_now(), -60, :second)
-        finish = DateTime.shift(start, month: 1)
-        assert {:ok, _} = Usage.configure_account(p.tenant_id, unquote(plan), start, finish)
-        item = comment_item(p)
-        before = Chat.history(p)
-        assert {:error, unquote(reason)} = Agent.comment(p.id, item, "Use 2 mm walls")
-        assert Chat.history(p) == before
-      end
     end
 
     for operation <- [:stop, :reset] do
@@ -1542,7 +1410,7 @@ defmodule Clay.AgentTest do
     end
 
     @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.local_only"
+    @tag spec: "clay.drafting_comments.none_lost"
     test "an interrupted comment call returns an operational error", %{project: p} do
       assert :ok = stop_supervised(Agent)
       pid = start_supervised!({Agent, p.id}, restart: :temporary)
@@ -1703,7 +1571,7 @@ defmodule Clay.AgentTest do
     end
 
     @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.local_only"
+    @tag spec: "clay.drafting_comments.trust_boundary"
     test "only local project credentials hand comments across the MCP router",
          %{
            project: p,
@@ -1711,14 +1579,13 @@ defmodule Clay.AgentTest do
            pid: pid
          } do
       originals =
-        Map.new([:mcp_token, :mcp_hosts, :mcp_origins, :session_signing_key, :hosted], fn key ->
+        Map.new([:mcp_token, :mcp_hosts, :mcp_origins], fn key ->
           {key, Application.fetch_env(:clay, key)}
         end)
 
       on_exit(fn -> restore_env(originals) end)
 
       Application.put_env(:clay, :mcp_token, "s3-actors-#{System.unique_integer([:positive])}")
-      Application.put_env(:clay, :session_signing_key, :crypto.strong_rand_bytes(32))
       Application.delete_env(:clay, :mcp_hosts)
       Application.delete_env(:clay, :mcp_origins)
       File.mkdir_p!(Path.join(tmp, "zt_comments_actors_other/.clay"))
@@ -1728,20 +1595,6 @@ defmodule Clay.AgentTest do
       scope = Projects.local_scope()
       foreign_scope = user_scope_fixture()
       refute foreign_scope.tenant_id == p.tenant_id
-
-      assert {:ok, session} =
-               Clay.Sessions.create(%{
-                 tenant_id: p.tenant_id,
-                 project_id: p.id,
-                 reservation_id: Ecto.UUID.generate(),
-                 task_arn: "s3-actors-#{Ecto.UUID.generate()}",
-                 source_ip: "127.0.0.1",
-                 image_digest: "sha256:" <> String.duplicate("a", 64),
-                 tool_profile: "design",
-                 lease_expires_at: DateTime.add(DateTime.utc_now(:second), 300)
-               })
-
-      assert {:ok, session_token} = Clay.Sessions.mint(session.id)
 
       backend = "claude"
       comments_cli(tmp, backend)
@@ -1786,9 +1639,7 @@ defmodule Clay.AgentTest do
 
       [own, other_turn] = turns
 
-      for actor <- [scope, %Clay.MCP.WorkerActor{project: p}, session] do
-        assert Clay.MCP.Tools.call("scene", %{}, p.id, actor) == own.baseline
-      end
+      assert Clay.MCP.Tools.call("scene", %{}, p.id, scope) == own.baseline
 
       refused = Clay.MCP.Tools.call("scene", %{}, p.id, foreign_scope)
       assert refused.isError
@@ -1801,16 +1652,6 @@ defmodule Clay.AgentTest do
       for t <- turns do
         refute conn.resp_body =~ t.key
         refute conn.resp_body =~ t.pending.ref
-      end
-
-      try do
-        Application.put_env(:clay, :hosted, true)
-        {conn, hosted_result} = comment_http_scene(p, session_token)
-        assert %Clay.Sessions.Session{} = conn.assigns.mcp_actor
-        assert conn.assigns.mcp_actor == session
-        assert hosted_result == own.json
-      after
-        Application.put_env(:clay, :hosted, false)
       end
 
       for {source, target} <- [{own, other_turn}, {other_turn, own}] do
@@ -3419,95 +3260,5 @@ defmodule Clay.AgentTest do
       assert_receive {:agent, :idle}, 60_000
       refute prompt(tmp, 2) =~ @heard
     end
-  end
-
-  describe "an allowance Continue" do
-    setup %{tmp: tmp} do
-      scope = Scope.for_user(user_fixture())
-      start = DateTime.add(DateTime.utc_now(), -60, :second)
-      finish = DateTime.shift(start, month: 1)
-      {:ok, _} = Usage.configure_account(scope.tenant_id, :pro, start, finish)
-      {:ok, _} = Usage.grant(scope.tenant_id, :allowance, 750, "monthly", start, finish)
-      {:ok, project} = Projects.create(scope, "Stand")
-      File.write!(Path.join(project.dir, "stand.scad"), "cube(10);\n")
-      start_supervised!({Agent, project.id}, id: :managed)
-      Chat.subscribe(Clay.Project.key(project))
-      %{managed: project, tmp: tmp}
-    end
-
-    @tag :drafting_comments
-    @tag spec: "clay.drafting_comments.none_lost"
-    test "parks handed comments as next until a managed allowance Continue carries them", %{
-      managed: p,
-      tmp: tmp
-    } do
-      item = comment_item(p, "Pocket")
-      start_comment_turn(p, tmp, "claude", "Make a stand")
-      [{pid, _}] = Registry.lookup(Clay.AgentRegistry, p.id)
-      old_key = :sys.get_state(pid).comment_key
-      assert {:ok, entry} = Agent.comment(p.id, item, "Use 2 mm walls")
-      id = entry["id"]
-      _ = Clay.MCP.Tools.call("scene", %{}, p.id, comment_actor(p))
-      assert [%{handed: true}] = :sys.get_state(pid).comments
-      cost = Map.merge(@done, %{"total_cost_usd" => 3.0, "usage" => %{"input_tokens" => 1}})
-      comment_packet(tmp, 1, [cost])
-
-      assert_receive {:chat,
-                      %{"kind" => "pad_comment_state", "comment" => ^id, "state" => "next"}},
-                     10_000
-
-      assert %{"reason" => "cost"} = Projects.get!(p.id).allowance_pause
-      assert Agent.status(p.id) == :idle
-      assert Agent.take_comments(p.id) == nil
-      assert comment_states(p, id) == ["next"]
-      assert comment_user_texts(p) == ["Make a stand"]
-      assert File.read!(Path.join(tmp, "comment_runs")) == "1\n"
-      assert :ok = Agent.continue(p.id)
-      comment_ready()
-
-      assert comment_prompt(tmp, 2) =~
-               "About the note \"Pocket\": Use 2 mm walls\n\nContinue this change"
-
-      assert :sys.get_state(pid).comment_key != old_key
-      assert Projects.get!(p.id).allowance_pause == nil
-      assert comment_states(p, id) == ["next", "carried"]
-
-      assert Enum.count(
-               comment_user_texts(p),
-               &(&1 == "About the note \"Pocket\": Use 2 mm walls")
-             ) == 1
-
-      result = Clay.MCP.Tools.call("scene", %{}, p.id, comment_actor(p))
-      refute String.starts_with?(hd(result.content).text, "[Person's comment,")
-      comment_end(tmp, 2, "claude")
-      assert_receive {:agent, :idle}, 10_000
-    end
-
-    test "hears nothing the paused turn did", %{managed: p, tmp: tmp} do
-      looked(p)
-
-      Projects.update(Projects.get!(p.id),
-        agent_usage: [%{"backend" => "claude", "session" => "fake", "cumulative_cost_usd" => 0}]
-      )
-
-      # The first half reaches the session's cost ceiling after rewriting stand.
-      cost = Map.merge(@done, %{"total_cost_usd" => 3.0, "usage" => %{"input_tokens" => 1}})
-      recording(tmp, "echo 'cube(20);' > stand.scad", [@start, said("Half done."), cost])
-      :ok = Agent.send_message(p.id, "Make it bigger.")
-      assert_receive {:agent, :idle}, 60_000
-      assert %{"reason" => "cost"} = Projects.get!(p.id).allowance_pause
-
-      recording(tmp)
-      :ok = Agent.continue(p.id)
-      assert_receive {:agent, :idle}, 60_000
-      assert prompt(tmp, 2) =~ "Continue this change"
-      refute prompt(tmp, 2) =~ @heard
-    end
-  end
-
-  test "an idle agent without a resumable stopped turn refuses Continue", %{project: p} do
-    assert Agent.status(p.id) == :idle
-    assert {:error, :cannot_continue} = Agent.continue(p.id)
-    assert Agent.status(p.id) == :idle
   end
 end

@@ -1,5 +1,5 @@
 defmodule Clay.Studio.PinsTest do
-  # shared: application config hosted, narrator, screen_chat, screening and related settings is global
+  # shared: application config narrator, template_router and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :history
   @moduletag :integration
@@ -21,20 +21,15 @@ defmodule Clay.Studio.PinsTest do
           :workspace,
           :claude,
           :codex,
-          :screen_chat,
-          :screening,
           :template_router,
-          :narrator,
-          :hosted
+          :narrator
         ],
         &{&1, Application.fetch_env(:clay, &1)}
       )
 
     Application.put_env(:clay, :workspace, tmp)
-    Application.put_env(:clay, :screen_chat, false)
     Application.put_env(:clay, :template_router, enabled: false)
     Application.put_env(:clay, :narrator, enabled: false)
-    Application.put_env(:clay, :hosted, false)
     File.mkdir_p!(Path.join(tmp, "zt_pins/.clay"))
     project = Projects.get!("zt_pins")
 
@@ -129,33 +124,8 @@ defmodule Clay.Studio.PinsTest do
 
   @tag spec: [
          "clay.studio_pointing.recovery",
-         "clay.drafting_comments.idle_and_screening"
+         "clay.drafting_comments.idle"
        ]
-  test "rate-limited idle pin replies with a refusal and mount remains available", c do
-    {:ok, view, _} = live(c.conn, "/p/#{c.project.slug}")
-    Application.put_env(:clay, :hosted, true)
-
-    for _ <- 1..6,
-        do: assert(:ok = Clay.Admission.check(:turns, c.scope, c.conn.remote_ip))
-
-    render_hook(view, "pad_comment", %{pin: c.pin, comment: %{text: "Keep this draft"}})
-    assert_reply(view, %{error: error})
-    assert error =~ "Too many attempts"
-    assert Chat.pad_comment_history(c.project) == []
-    assert Agent.status(c.project.id) == :idle
-
-    Application.put_env(:clay, :hosted, false)
-
-    render_hook(view, "pad_comment", %{
-      _target: ["pin_mount"],
-      pin_action: "mount",
-      pin_client_id: c.pin["client_id"]
-    })
-
-    assert_reply(view, %{comments: [], upload: %{html: _}})
-    assert Agent.status(c.project.id) == :idle
-  end
-
   @tag spec: ["clay.studio_pointing.recovery"]
   test "mount reconciles the client id even beyond the terminal receipt window", c do
     {:ok, entry} = Agent.comment(c.project.id, c.pin, "Already accepted")
@@ -185,8 +155,8 @@ defmodule Clay.Studio.PinsTest do
 
   @tag skip: System.get_env("CLAY_PINS_BROWSER") != "true"
   @tag timeout: to_timeout(minute: 3)
-  @tag spec: ["clay.studio_pointing.recovery", "clay.drafting_comments.idle_and_screening"]
-  test "pins browser checks recover a real admission refusal on desktop and phone", c do
+  @tag spec: ["clay.studio_pointing.recovery", "clay.drafting_comments.idle"]
+  test "pins browser checks pass on desktop and phone", c do
     {:ok, view, _} = live(c.conn, "/p/#{c.project.slug}")
     test = self()
 
@@ -221,14 +191,6 @@ defmodule Clay.Studio.PinsTest do
     url = "http://127.0.0.1:#{port}/"
     evidence = System.get_env("CLAY_PINS_EVIDENCE") || "/tmp/evidence/h3-recovery"
     File.mkdir_p!(evidence)
-
-    now = System.monotonic_time(:millisecond)
-    :ok = Supervisor.terminate_child(Clay.Supervisor, Clay.RateLimiter)
-    on_exit(fn -> {:ok, _} = Supervisor.restart_child(Clay.Supervisor, Clay.RateLimiter) end)
-    start_supervised!({Clay.RateLimiter, clock: fn -> now end})
-
-    for _ <- 1..6,
-        do: assert(:ok = Clay.Admission.check(:turns, c.scope, c.conn.remote_ip))
 
     script = Path.join(c.tmp, "pins-browser.js")
 
@@ -510,24 +472,9 @@ defmodule Clay.Studio.PinsTest do
     end
   end
 
-  @tag spec: ["clay.studio_pointing.anchor", "clay.studio_pointing.crop"]
-  test "hosted pin and crop calls refuse without storing a crop", c do
-    crops = Path.join(c.project.dir, ".clay/workpad/pin-*.png")
-    before = Path.wildcard(crops)
-    Application.put_env(:clay, :hosted, true)
-
-    assert {:error, :unavailable} = Comments.store_crop(c.scope, c.project, png(16, 16))
-
-    assert {:error, "That pin no longer matches an owned mesh. Point at the part again."} =
-             Comments.pin(c.scope, c.project, c.pin)
-
-    assert Path.wildcard(crops) == before
-    assert Chat.pad_comment_history(c.project) == []
-  end
-
   @tag spec: [
          "clay.studio_pointing.idle",
-         "clay.drafting_comments.idle_and_screening",
+         "clay.drafting_comments.idle",
          "clay.drafting_comments.composer_unchanged"
        ]
   test "idle pin attaches without a CLI and only explicit Send includes its anchor and crop", c do
@@ -644,52 +591,12 @@ defmodule Clay.Studio.PinsTest do
     assert_receive {:agent, :idle}, 10_000
   end
 
-  @tag spec: ["clay.studio_pointing.idle", "clay.drafting_comments.idle_and_screening"]
-  test "idle pinned text reaches screening on explicit Send before any CLI starts", c do
-    test = self()
-
-    moderation = [
-      api_key: "fake-key",
-      plug: fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
-        send(test, {:pin_screening, self(), body})
-        receive do: (:release_screen -> :ok)
-
-        conn
-        |> Plug.Conn.put_resp_content_type("application/json")
-        |> Plug.Conn.send_resp(200, Jason.encode!(Clay.ScreeningFakes.moderation()))
-      end
-    ]
-
-    Application.put_env(:clay, :screen_chat, true)
-
-    Application.put_env(:clay, :screening,
-      jev: Clay.ScreeningFakes.endpoint(Clay.ScreeningFakes.jev()),
-      moderation: moderation
-    )
-
-    comments_cli(c.tmp, "claude")
-    assert {:ok, entry} = Agent.comment(c.project.id, c.pin, "Round this latch")
-    refute_received {:pin_screening, _, _}
-    assert :ok = Agent.send_message(c.project.id, "Use these changes")
-    assert_receive {:pin_screening, task, body}, 10_000
-    assert body =~ "Round this latch"
-    assert body =~ "local point"
-    refute File.exists?(Path.join(c.tmp, "comment_runs"))
-    assert state(c.project, entry["id"]) == "next"
-    send(task, :release_screen)
-    comment_ready()
-    assert state(c.project, entry["id"]) == "carried"
-    comment_end(c.tmp, 1, "claude")
-    assert_receive {:agent, :idle}, 10_000
-  end
-
   @tag spec: [
          "clay.studio_pointing.anchor",
          "clay.studio_pointing.crop",
          "clay.project_access.persisted_ownership"
        ]
-  test "routed pin submission retains central auth and refuses hosted, malformed text and forged crop",
+  test "routed pin submission retains central auth and refuses malformed text and forged crop",
        c do
     {:ok, view, _} = live(c.conn, "/p/#{c.project.slug}")
     before = Chat.pad_comment_history(c.project)
@@ -708,9 +615,6 @@ defmodule Clay.Studio.PinsTest do
              Agent.comment(c.project.id, c.pin, String.duplicate("x", 1001))
 
     assert Agent.status(c.project.id) == :idle
-    Application.put_env(:clay, :hosted, true)
-    assert {:error, :unavailable} = Agent.comment(c.project.id, c.pin, "Round it")
-    Application.put_env(:clay, :hosted, false)
     foreign = Clay.AccountsFixtures.user_fixture()
     record = Clay.Repo.get!(Clay.Projects.Record, c.project.id)
     record |> Ecto.Changeset.change(tenant_id: foreign.tenant_id) |> Clay.Repo.update!()

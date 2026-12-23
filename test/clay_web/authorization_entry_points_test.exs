@@ -1,5 +1,5 @@
 defmodule ClayWeb.AuthorizationEntryPointsTest do
-  # shared: application config screening_operator_token, workspace is global
+  # shared: application config workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :runner
   import Phoenix.LiveViewTest
@@ -22,16 +22,6 @@ defmodule ClayWeb.AuthorizationEntryPointsTest do
       Path.join(project.dir, ".clay/out/scene.json"),
       Jason.encode!(%{version: 1, objects: []})
     )
-
-    operator_token = Application.fetch_env(:clay, :screening_operator_token)
-    Application.put_env(:clay, :screening_operator_token, "authz-test-operator-token")
-
-    on_exit(fn ->
-      case operator_token do
-        {:ok, token} -> Application.put_env(:clay, :screening_operator_token, token)
-        :error -> Application.delete_env(:clay, :screening_operator_token)
-      end
-    end)
 
     # Architecture guard: every routed action must enter the shared authorization boundary.
     tracer = start_supervised!({Clay.AuthzTracer, self()})
@@ -69,12 +59,7 @@ defmodule ClayWeb.AuthorizationEntryPointsTest do
 
       request =
         build_conn()
-        |> log_in_user(
-          if(route.plug == ClayWeb.AccountDataController and route.plug_opts == :delete,
-            do: Clay.AccountsFixtures.user_fixture(),
-            else: scope.user
-          )
-        )
+        |> log_in_user(scope.user)
         |> put_req_header("authorization", "Bearer clay-test-mcp-token")
 
       request = %{request | host: "localhost", port: ClayWeb.Endpoint.config(:http)[:port]}
@@ -111,8 +96,6 @@ defmodule ClayWeb.AuthorizationEntryPointsTest do
 
       Code.ensure_loaded!(view)
       assert function_exported?(view, :handle_event, 3) or events(view) == []
-      operator = :crypto.hash(:sha256, "authz-test-operator-token") |> Base.encode64()
-      live_session = %{"screening_operator" => operator}
       drain_authorization(tracer)
 
       if events(view) != [] do
@@ -128,7 +111,7 @@ defmodule ClayWeb.AuthorizationEntryPointsTest do
                  ClayWeb.Authorization.on_mount(
                    :live,
                    %{"slug" => project.id},
-                   live_session,
+                   %{},
                    socket
                  )
 

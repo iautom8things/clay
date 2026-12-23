@@ -90,9 +90,6 @@ defmodule Clay.CutConnections do
   a bigger box or a plan id grants nothing. Without that state it refuses, so the
   ordinary growth gate stands. `:lookup` and `:checked_read` may override the I/O
   adapters, defaulting to `CutPlan.lookup/4` and `Inspections.checked_read/4`.
-
-  A connector whose profile isn't released for production (`production_apply`) refuses
-  too, whatever was accepted. Only a test's synthetic inspection applies one.
   """
   @spec allowance(term(), Clay.Project.t(), map(), keyword()) ::
           {:ok, %{String.t() => map()}} | {:error, term()}
@@ -102,13 +99,10 @@ defmodule Clay.CutConnections do
 
     with {:ok, bundle} <-
            lookup.(actor, project, descriptor, Keyword.take(opts, [:timeout])),
-         {:ok, %{accepted: true, exterior: true, binding: %{candidate: candidate}} = state} <-
+         {:ok, %{accepted: true, exterior: true, binding: %{candidate: candidate}}} <-
            checked_read.(actor, project, descriptor, opts),
          true <- candidate == Map.take(bundle, ~w(id manifest_sha256)) || :mismatch,
          record = bundle["record"],
-         true <-
-           (released?(record) or state.synthetic or Clay.Hosted.owner_mode?()) ||
-             {:development, record},
          {:ok, defs} <- definitions(record, bundle["assets"]),
          {:ok, family} <- family(record, bundle["assets"]),
          true <- family in @typed || :untyped,
@@ -117,7 +111,6 @@ defmodule Clay.CutConnections do
     else
       {:ok, _not_accepted} -> {:error, "The candidate's exterior changes aren't accepted."}
       :mismatch -> {:error, "The accepted inspection is of another candidate."}
-      {:development, record} -> {:error, development(record)}
       :untyped -> {:error, "Only a Snap or Press connector can reach past its part."}
       {:error, _} = error -> error
     end
@@ -543,7 +536,7 @@ defmodule Clay.CutConnections do
   saved, one copy and no spare, with the print settings and rotation a full
   export gives it, as a new package of scope `replacement` (`Clay.Export.run/2`).
   It runs no plugin, renders nothing, recuts nothing and writes no scene, host,
-  run or latest export. It refuses in hosted Clay, when `check/3` fails, and for a
+  run or latest export. It refuses when `check/3` fails, and for a
   connector with print extras, which only a full export's plugins write. `opts`:
   `printer`, `slice`, `on_progress`, `barrier`, and `predecessor`, the replacement
   of this connector and pairing that the new one follows (`Clay.Export.again/3`).
@@ -552,8 +545,7 @@ defmodule Clay.CutConnections do
   def reprint(project, id, opts \\ [])
 
   def reprint(%Project{} = project, id, opts) when is_binary(id) do
-    with :ok <- Clay.Hosted.local_only(),
-         {:ok, scene} <- Scene.read(project),
+    with {:ok, scene} <- Scene.read(project),
          {:ok, stored} <- checked(project, scene, id),
          :ok <- no_extras(stored.object),
          :ok <- follows(project, stored, opts[:predecessor]) do
@@ -786,13 +778,6 @@ defmodule Clay.CutConnections do
 
   defp released?(record),
     do: get_in(record, ["result", "data", "connector_development", "production_apply"]) == true
-
-  defp development(record) do
-    joint = get_in(record, ["effective", "params", "joint"])
-
-    "#{String.capitalize(to_string(joint))} connectors are still in development: their " <>
-      "geometry is checked, but printing and repair aren't qualified, so Clay doesn't apply one yet."
-  end
 
   # Uses: each connection's hosts and connector, and its relations' ends and flex body.
   defp connections(record, defs, family) do

@@ -7,7 +7,7 @@ joint stays visible while the person inspects the cause and chooses a recovery.
 
 Complete the six-step job on the same fixed useful fixtures used by geometry and
 physical qualification. Extend authenticated project panels and Kiln components.
-This release adds no route, plane editor or hosted feature.
+This release adds no route or plane editor.
 
 ```yaml spec-meta
 id: clay.cut_connector_workflow
@@ -19,7 +19,6 @@ surface:
   - lib/clay/curve_split/preview.ex
   - lib/clay_web/live/project_live.ex
   - lib/clay_web/live/curve_split_components.ex
-  - lib/clay_web/live/cut_plan_components.ex
   - lib/clay_web/live/plugin_components.ex
   - lib/clay_web/live/scene_components.ex
   - lib/clay_web/live/print_components.ex
@@ -124,14 +123,7 @@ decisions:
   priority: must
   statement: >-
     Local authenticated LiveView and MCP must share candidate/apply and stored-byte
-    replacement functions. Existing hosted show_user/export_print restrictions
-    must remain enforced. reprint_connector must be excluded from worker tool
-    discovery in @not_on_worker and refused by direct WorkerActor dispatch through
-    the actual loopback path. New tool adapters and LiveView actions must refuse
-    hosted control requests through the existing Hosted/ChatOnly boundary before
-    starting a job. The export_print without_extras option and the Print recovery action must retain this hosted refusal before starting any work. This release must add no H1/H2 Runner transport/events,
-    hosted authorization tables, worker artifact promotion, export-worker work
-    or hosted request/download UI, and promise no hosted follow-up task.
+    replacement functions.
 ```
 
 Stable inspection IDs include `#curve-split-joint`, `#cut-plan`,
@@ -150,15 +142,10 @@ remain discovery entrypoints. The exterior label is **Allow exterior changes**.
   covers: [clay.cut_connector_workflow.curve_and_setup]
 - id: clay.cut_connector_workflow.scenario.c3_source
   given: ["The local export tool accepts an explicit draft source."]
-  when: ["The shared adapter handles reprint_connector or a worker calls it directly."]
-  then: ["Stored replacement admission and the worker refusal still apply; source selection creates no new hosted cut action."]
+  when: ["The shared adapter handles reprint_connector."]
+  then: ["Stored replacement admission still applies."]
   covers: [clay.cut_connector_workflow.local_only_guard]
 
-- id: clay.cut_connector_workflow.scenario.shared_print_jobs
-  given: ["export_print now joins the app print job; stored replacement remains Local only."]
-  when: ["A worker asks for connector printing or hosted control tries to start Local work."]
-  then: ["Existing discovery and direct-dispatch refusals run before geometry or process work starts. No new hosted transport is introduced."]
-  covers: [clay.cut_connector_workflow.local_only_guard]
 - id: clay.cut_connector_workflow.scenario.curve_discovery_setup
   given:
     - An authenticated disposable Local project with the frozen useful nonplanar shoulder and unresolved pla setup.
@@ -215,28 +202,13 @@ remain discovery entrypoints. The exterior label is **Allow exterior changes**.
     - The release record names passed local checks, physical evidence and observed Clay Local behavior, and names every unavailable check honestly.
   covers:
     - clay.cut_connector_workflow.operator_and_release
-- id: clay.cut_connector_workflow.scenario.worker_and_hosted_refusal
-  given:
-    - Real Local and hosted-control callers plus worker tool discovery and direct loopback WorkerActor dispatch.
-  when:
-    - Each caller inspects or invokes reprint_connector and the new cut-plan/Print actions.
-  then:
-    - Local callers use common candidate/replacement code; workers never advertise the replacement tool and direct dispatch refuses it.
-    - Hosted control/tool/UI requests refuse before any job starts, preserving existing show_user/export_print boundaries.
-    - No H1/H2 transport, hosted authorization/export-worker or hosted UI capability is introduced.
-  covers:
-    - clay.cut_connector_workflow.local_only_guard
 ```
 
 The verification entry declares future tagged production-caller anchors. Real
 geometry, physical records and browser proof establish different parts of the
 contract. Fixture-only UI success cannot prove readiness or a printed result.
 
-Acknowledgment, 22 October 2026: `reprint_connector` is in `@not_on_worker`, so
-worker discovery leaves it out and a direct WorkerActor call through the loopback
-path refuses it. Its adapter and `Clay.CutConnections.reprint/3` refuse hosted Clay
-before any read, job or file. Tests tagged `local_only_guard` cover both. The
-LiveView reprint action is still open.
+The LiveView reprint action is still open.
 
 ```yaml spec-verification
 - kind: tagged_tests

@@ -57,7 +57,7 @@ defmodule ClayWeb.Telemetry do
 
   defp periodic_measurements do
     if Application.get_env(:clay, :poll_operational_metrics, true) do
-      [{Clay.Observability, :poll_queue, []}, {Clay.Observability, :poll_ledger, []}]
+      [{Clay.Observability, :poll_queue, []}]
     else
       []
     end

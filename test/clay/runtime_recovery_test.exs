@@ -33,7 +33,7 @@ defmodule Clay.RuntimeRecoveryTest do
     assert_receive {:waiting, ^booted_at}
     assert Clay.RuntimeRecovery.pending?()
 
-    {response, false} = ClayWeb.EndpointIsolation.before_dispatch(Plug.Test.conn(:get, "/"))
+    response = ClayWeb.EndpointIsolation.before_dispatch(Plug.Test.conn(:get, "/"))
 
     assert response.status == 503
     assert Plug.Conn.get_resp_header(response, "refresh") == ["5"]
@@ -47,16 +47,7 @@ defmodule Clay.RuntimeRecoveryTest do
 
     asset = Plug.Test.conn(:get, "/assets/css/app.css")
     public_asset = ClayWeb.Plugs.RuntimeReady.call(asset, [])
-    private_asset = ClayWeb.Plugs.RuntimeReady.call(asset, public_static: false, page: false)
     refute public_asset.halted
-    assert private_asset.status == 503
-
-    download =
-      ClayWeb.Plugs.DownloadOrigin.call(Plug.Test.conn(:get, "/download/pending"),
-        download_only: true
-      )
-
-    assert download.status == 503
     health = ClayWeb.Plugs.Health.call(Plug.Test.conn(:get, "/health"), [])
     assert health.status == 503
     Agent.update(gate, fn _ -> true end)

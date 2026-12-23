@@ -10,9 +10,6 @@ defmodule ClayWeb.ColorComponents do
   push the filament page (`ClayWeb.FilamentComponents.filament_page/1`)
   inside the same sheet. At the phone's peek detent only the title bar, with
   Apply, and the palette show, so the canvas keeps the model.
-
-  Hosted, the panel opens, and Apply shows disabled with
-  `ClayWeb.ChatOnly`'s hint: the agent paints.
   """
 
   use ClayWeb, :html
@@ -20,7 +17,6 @@ defmodule ClayWeb.ColorComponents do
   import ClayWeb.FilamentComponents, only: [filament_page: 1]
 
   alias Clay.Coloring
-  alias ClayWeb.ChatOnly
 
   attr :coloring, :map, required: true, doc: "ProjectLive's coloring state"
   attr :object, :any, required: true, doc: "the scene object being painted"
@@ -39,7 +35,7 @@ defmodule ClayWeb.ColorComponents do
         locked: length(c.held),
         filaments: filaments,
         over: filaments > Coloring.ams(),
-        apply?: Coloring.dirty?(c) and not c.busy and not ChatOnly.on?()
+        apply?: Coloring.dirty?(c) and not c.busy
       )
 
     ~H"""
@@ -302,7 +298,6 @@ defmodule ClayWeb.ColorComponents do
       </div>
 
       <div :if={@c.page == :main} class="co-foot">
-        <ChatOnly.hint_notice id="colors-chat-only" />
         <div :if={@c.busy} id="colors-busy" class="tx-busy" role="status">
           <.ring value={@job && @job.fraction} size="md" label="Applying" />
           <span class="flex-1 min-w-0 k-trunc">{job_stage(@job)}</span>
@@ -392,8 +387,8 @@ defmodule ClayWeb.ColorComponents do
     "#{line} #{name}"
   end
 
-  defp locked_words(1), do: "1 area #{ChatOnly.agent_name()} painted stays under your strokes"
-  defp locked_words(n), do: "#{n} areas #{ChatOnly.agent_name()} painted stay under your strokes"
+  defp locked_words(1), do: "1 area Claude painted stays under your strokes"
+  defp locked_words(n), do: "#{n} areas Claude painted stay under your strokes"
 
   defp row_subtitle(%{"share" => share, "strokes" => n}) do
     strokes = if n == 1, do: "1 stroke", else: "#{n} strokes"

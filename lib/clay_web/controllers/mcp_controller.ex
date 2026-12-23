@@ -22,7 +22,7 @@ defmodule ClayWeb.MCPController do
 
     case conn.body_params do
       %{"_json" => batch} when is_list(batch) ->
-        replies = batch |> Enum.map(&Server.rpc(&1, :control, call)) |> Enum.reject(&is_nil/1)
+        replies = batch |> Enum.map(&Server.rpc(&1, call)) |> Enum.reject(&is_nil/1)
         if replies == [], do: send_resp(conn, 202, ""), else: json(conn, replies)
 
       message ->
@@ -39,7 +39,7 @@ defmodule ClayWeb.MCPController do
         stream_tool_call(conn, message, call, token)
 
       :none ->
-        case Server.rpc(message, :control, call) do
+        case Server.rpc(message, call) do
           nil -> send_resp(conn, 202, "")
           reply -> json(conn, reply)
         end
@@ -83,7 +83,7 @@ defmodule ClayWeb.MCPController do
     task =
       Task.Supervisor.async_nolink(Clay.TaskSup, fn ->
         Progress.with_progress(on_progress, fn ->
-          Server.rpc(message, :control, call)
+          Server.rpc(message, call)
         end)
       end)
 

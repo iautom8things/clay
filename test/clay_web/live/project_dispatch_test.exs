@@ -68,12 +68,12 @@ defmodule ClayWeb.ProjectDispatchTest do
     inventory = [
       {Comparison,
        ~w(compare_request compare_close compare_change compare_add compare_remove compare_start compare_open compare_board_close compare_end compare_stop compare_pick compare_pick_close compare_confirm compare_replace compare_origin_pick compare_image_remove compare_file_remove compare_repick compare_eval_open compare_eval_close compare_eval_save)},
-      {Feeds, ~w(area_pick sandbox_keystroke)},
+      {Feeds, ~w(area_pick)},
       {Conversation,
-       ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review)},
+       ~w(pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline)},
       {Shared, ~w(tab sheet toast_close)},
       {Checks,
-       ~w(guide_step guide_replay viewer:guide_tap guide_check guide_make guide_ask printability fit_claim_open fit_claim_pick_photo fit_claim_remove_photo fit_claim_describe check_fit fit_close viewer:alerts fit_pair fit_ask)},
+       ~w(guide_step guide_replay viewer:guide_tap guide_check guide_make guide_ask printability check_fit fit_close viewer:alerts fit_pair fit_ask)},
       {Editing,
        ~w(param tune_pick dismiss_job render dismiss_render_error select viewer:selected toggle_visible quick_color stage_printer auto_arrange fit_to_bed object_change motion_preset motion_add motion_remove duplicate delete drop_to_bed center_on_bed mirror_object flatten_bottom tune_object add_mode add_shape library_filter library_pick add_library template_pick add_template add_primitive add_part add_mesh volume_add quick_add history_pick history_confirm history_save history_restore undo redo viewer:moved viewer:resized align_parts distribute_parts viewer:snap_face boolean_parts scene_fix scene_reset)},
       {Printing,
@@ -139,7 +139,7 @@ defmodule ClayWeb.ProjectDispatchTest do
   end
 
   @tag spec: "clay.studio_composition.guard_order"
-  test "draft refuses every mutating owner before allowance and dispatch", ctx do
+  test "draft refuses every mutating owner before dispatch", ctx do
     {id, manifest} = draft(ctx.project)
     {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
     view |> element("#area-#{id}") |> render_click()
@@ -165,34 +165,7 @@ defmodule ClayWeb.ProjectDispatchTest do
   end
 
   @tag spec: "clay.studio_composition.guard_order"
-  test "hosted refusal precedes the selected draft and allowance guards", ctx do
-    {id, _} = draft(ctx.project)
-    {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
-    view |> element("#area-#{id}") |> render_click()
-    render_async(view)
-    Clay.Test.Hosted.put_env(:hosted, true)
-    trace_dispatch(view)
-    trace_queries(view)
-    before = snapshot(ctx.project)
-    jobs = Jobs.list(ctx.project.id)
-
-    for event <- ProjectLive.hosted_refused() do
-      if has_element?(view, "#flash-info button[aria-label=Dismiss]"),
-        do: view |> element("#flash-info button[aria-label=Dismiss]") |> render_click()
-
-      refute has_element?(view, "#flash-info"), event
-      render_hook(view, event, %{"id" => "box", "n" => "1"})
-      assert has_element?(view, "#flash-info", ClayWeb.ChatOnly.hint()), event
-    end
-
-    assert snapshot(ctx.project) == before
-    assert Jobs.list(ctx.project.id) == jobs
-    refute_dispatched(view)
-    refute_received {:guard_query, _}
-  end
-
-  @tag spec: "clay.studio_composition.guard_order"
-  test "foreign writes fail before hosted and draft handling", ctx do
+  test "foreign writes fail before draft handling", ctx do
     {id, _} = draft(ctx.project)
     {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
     view |> element("#area-#{id}") |> render_click()
@@ -203,7 +176,6 @@ defmodule ClayWeb.ProjectDispatchTest do
     stranger = Clay.AccountsFixtures.user_fixture()
     record = Clay.Repo.get!(Clay.Projects.Record, ctx.project.id)
     record |> Ecto.Changeset.change(tenant_id: stranger.tenant_id) |> Clay.Repo.update!()
-    Clay.Test.Hosted.put_env(:hosted, true)
 
     assert {:error, {:redirect, %{to: "/"}}} = render_hook(view, "scene_reset", %{})
     assert snapshot(ctx.project) == before
@@ -249,9 +221,6 @@ defmodule ClayWeb.ProjectDispatchTest do
     params = %{"area" => id}
 
     cases = [
-      {"allowance_cancel", %{}, base,
-       fn s -> Conversation.handle_project_event("allowance_cancel", %{}, s) end,
-       :allowance_pending, nil},
       {"area_pick", params, base, fn s -> Feeds.handle_project_event("area_pick", params, s) end,
        :area, :draft},
       {"plates_pick", %{"n" => 2, "viewer" => true}, base,

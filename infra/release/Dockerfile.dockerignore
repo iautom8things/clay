@@ -14,8 +14,6 @@
 !plugins/
 !plugins/**
 !infra/
-!infra/environment/
-!infra/environment/worker-runtime.json
 !infra/release/
 !infra/release/**
 **/.venv

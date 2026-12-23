@@ -1,7 +1,7 @@
 # Project lookup and request access
 
 This subject records the existing tenant lookup and browser/MCP request checks.
-Its tests establish these software behaviors without a hosted readiness claim.
+Its tests establish these software behaviors.
 
 ```yaml spec-meta
 id: clay.project_access
@@ -47,12 +47,10 @@ surface:
 - id: clay.project_access.browser_sessions
   priority: must
   statement: >-
-    After startup recovery completes, with hosted mode and Local owner
-    auto-sign-in disabled, unauthenticated
-    requests to project pages, project files, downloads, project assets and plugin
-    files must redirect to /users/log-in and retain the requested path as
+    After startup recovery completes, with Local owner auto-sign-in disabled,
+    unauthenticated requests to project pages, project files and plugin files must redirect to /users/log-in and retain the requested path as
     user_return_to. In that mode, an expired browser session must not open a
-    project page. Independently of those mode settings, the require_authenticated
+    project page. Independently of that setting, the require_authenticated
     connected mount must halt and redirect to /users/log-in when its session token
     has been revoked.
     Before recovery completes, HTTP project requests must return 503 with a retry hint and WebSocket
@@ -127,13 +125,13 @@ surface:
     - Once recovery completes, the existing session and tenant checks apply unchanged.
   covers:
     - clay.project_access.browser_sessions
-- id: clay.project_access.scenario.tenant_revocation_broadcast
+- id: clay.project_access.scenario.streaming_runs_no_ownership_queries
   given:
     - "A connected project page is open for its owner."
   when:
-    - "High-rate streaming messages arrive and then Authz.broadcast_revoked/1 fires for the tenant."
+    - "High-rate streaming messages arrive."
   then:
-    - "High-rate token and activity messages run zero database authorization queries, and the revocation broadcast redirects the connected page to / immediately."
+    - "High-rate token and activity messages run zero database authorization queries."
   covers:
     - clay.project_access.persisted_ownership
 ```
@@ -155,14 +153,13 @@ protocol and routed LiveView tests. Contender bridges remain with D2/F1.
 H1's reel routes share the authenticated `project_files` pipeline. Tests inspect
 the real Router route registry and pipeline, execute its file authentication
 plug and controller, and request index/frame/byte data through the endpoint.
-The controller rechecks persisted owner access and refuses Hosted replay.
+The controller rechecks persisted owner access.
 
 ## Speed overhaul
 
 `ClayWeb.Authorization` authorizes project LiveViews once at mount and enforces
 persisted ownership on action boundaries (`:handle_event`), sensitive message
-deliveries (`{:chat, _}`, `{:project, _}`), URL patches (`:handle_params`),
-async task completions (`:handle_async`), and explicit tenant revocation
-broadcasts (`Clay.Authz.broadcast_revoked/1`), eliminating per-token and per-tick
+deliveries (`{:chat, _}`, `{:project, _}`), URL patches (`:handle_params`) and
+async task completions (`:handle_async`), eliminating per-token and per-tick
 Postgres ownership queries on high-rate streaming, activity, job, viewer and
 timer messages.

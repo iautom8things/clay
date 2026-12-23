@@ -521,7 +521,7 @@ defmodule ClayWeb.ChatComponentsTest do
       "at" => "2026-11-07T10:00:00Z"
     }
 
-    for payer <- ["plan", "api_key", "clay", "extra_usage", nil] do
+    for payer <- ["plan", "api_key", "extra_usage", nil] do
       plan =
         if payer == "plan",
           do: %{"label" => "Claude plan", "window" => "seven_day", "used_percent" => 4},
@@ -541,7 +541,7 @@ defmodule ClayWeb.ChatComponentsTest do
       refute summary =~ "cache"
       assert summary =~ "0.11"
 
-      if payer in ["api_key", "clay", "extra_usage"] do
+      if payer in ["api_key", "extra_usage"] do
         assert text =~ "0.114567"
         assert Enum.count(LazyHTML.query(doc, ".kc-usage-estimate:not([open])")) == 1
         refute text =~ "API equivalent"
@@ -921,28 +921,6 @@ defmodule ClayWeb.ChatComponentsTest do
       assert Enum.map(entries, & &1["id"]) == ~w(1 2 revision-3 3 4)
       card = Enum.find(entries, &(&1["id"] == "revision-3"))
       assert %{"before" => 2, "latest" => true, "label" => "Done"} = card
-    end
-
-    test "the fit claim a version settled follows its card, mid-log and at the end" do
-      turn = fn base, h ->
-        [
-          e("user", "#{base}", %{"text" => "go", "at" => "2026-10-04T1#{h}:00:00Z"}),
-          e("assistant", "#{base + 1}", %{"text" => "Done.", "at" => "2026-10-04T1#{h}:00:30Z"}),
-          e("fit_claim", "#{base + 2}", %{
-            "title" => "Fit claim settled: lid",
-            "at" => "2026-10-04T1#{h}:00:41Z"
-          })
-        ]
-      end
-
-      revisions = [
-        %{"n" => 2, "source" => "agent", "at" => "2026-10-04T11:00:40Z", "label" => "Done."},
-        %{"n" => 1, "source" => "agent", "at" => "2026-10-04T10:00:40Z", "label" => "Done."}
-      ]
-
-      {entries, nil} = ChatComponents.arrange(turn.(1, 0) ++ turn.(4, 1), revisions: revisions)
-
-      assert Enum.map(entries, & &1["id"]) == ~w(1 2 revision-1 3 4 5 revision-2 6)
     end
   end
 

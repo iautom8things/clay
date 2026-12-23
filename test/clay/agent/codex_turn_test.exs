@@ -247,7 +247,6 @@ defmodule Clay.Agent.Codex.TurnTest do
       activity: nil,
       port: nil,
       guard: nil,
-      screening: nil,
       routing: nil,
       codex: nil
     }

@@ -4,8 +4,6 @@ defmodule ClayWeb.UserSessionController do
   alias Clay.Accounts
   alias ClayWeb.UserAuth
 
-  plug ClayWeb.Plugs.AuthRateLimit when action == :create
-
   def create(conn, %{"user" => %{"token" => token} = params}) when is_binary(token) do
     case Accounts.login_user_by_magic_link(token) do
       {:ok, {user, expired}} ->

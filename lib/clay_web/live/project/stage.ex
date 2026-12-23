@@ -69,7 +69,6 @@ defmodule ClayWeb.Project.Stage do
   next payload puts that draft back.
   """
   use ClayWeb, :html
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.{Compare, Header}
 
   attr :fit_running, :boolean, default: false
@@ -80,7 +79,6 @@ defmodule ClayWeb.Project.Stage do
   attr :area, :map, required: true
   attr :print_view, :string, default: nil
   attr :rendering, :boolean, required: true
-  attr :undrawn, :boolean, required: true
   attr :objects, :list, required: true
   attr :agent_choice_data, :map, required: true
   attr :running_choice, :map, default: nil
@@ -96,7 +94,6 @@ defmodule ClayWeb.Project.Stage do
   attr :part_files, :list, required: true
   attr :laser?, :boolean, required: true
   attr :scene, :any, required: true
-  attr :allowance_managed, :boolean, required: true
   attr :areas, :list, required: true
   attr :area_agent, :any, required: true
   attr :area_turn, :any, required: true
@@ -143,8 +140,6 @@ defmodule ClayWeb.Project.Stage do
       data-area={@print_view || (@area && @area.id)}
       data-read-only={to_string(not is_nil(@proposal_origin))}
       data-rendering={to_string(if @area, do: @area.rendering?, else: @rendering)}
-      data-undrawn={@undrawn && @objects != [] && "true"}
-      data-chat-only={ChatOnly.on?() && "true"}
       data-printer={@stage_printer && Jason.encode!(@stage_printer)}
       data-printers={@stage_printers != [] && Jason.encode!(@stage_printers)}
       class="shell-canvas cv-root"
@@ -266,7 +261,6 @@ defmodule ClayWeb.Project.Stage do
       part_files={@part_files}
       laser={!@starter && @laser?}
       guide={assemble_tab?(@scene)}
-      allowance={@allowance_managed}
       areas={@areas}
       area={@area}
       area_agent={@area_agent}

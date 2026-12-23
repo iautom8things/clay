@@ -1,6 +1,6 @@
 defmodule Clay.AgentGuardTest do
   # The agent CLI and the workspace are app config.
-  # shared: application config claude, narrator, screen_chat, template_router and related settings is global
+  # shared: application config claude, narrator, template_router and related settings is global
   use Clay.DataCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -75,7 +75,6 @@ defmodule Clay.AgentGuardTest do
               :workspace,
               :claude,
               :codex,
-              :screen_chat,
               :template_router,
               :agent_guard_hold,
               :agent_guard_check
@@ -83,7 +82,6 @@ defmodule Clay.AgentGuardTest do
             do: {key, Application.fetch_env(:clay, key)}
 
       Application.put_env(:clay, :workspace, tmp)
-      Application.put_env(:clay, :screen_chat, false)
       Application.put_env(:clay, :template_router, enabled: false)
       # These tests hold the check on purpose; the hold test shortens it.
       Application.put_env(:clay, :agent_guard_hold, to_timeout(minute: 1))
@@ -175,12 +173,11 @@ defmodule Clay.AgentGuardTest do
 
         originals =
           Map.new(
-            [:codex, :narrator, :screen_chat, :template_router],
+            [:codex, :narrator, :template_router],
             &{&1, Application.fetch_env(:clay, &1)}
           )
 
         Application.put_env(:clay, :narrator, enabled: true, gap: 60_000)
-        Application.put_env(:clay, :screen_chat, false)
         Application.put_env(:clay, :template_router, enabled: false)
 
         on_exit(fn -> restore_env(originals) end)

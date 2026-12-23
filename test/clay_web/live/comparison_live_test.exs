@@ -1,5 +1,5 @@
 defmodule ClayWeb.ComparisonLiveTest do
-  # shared: application config eval_scenarios_dir, hosted, screen_chat, template_router and related settings is global
+  # shared: application config eval_scenarios_dir, template_router, workspace and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -28,16 +28,13 @@ defmodule ClayWeb.ComparisonLiveTest do
           :workspace,
           :claude,
           :codex,
-          :screen_chat,
           :template_router,
-          :eval_scenarios_dir,
-          :hosted
+          :eval_scenarios_dir
         ],
         &{&1, Application.fetch_env(:clay, &1)}
       )
 
     Application.put_env(:clay, :workspace, root)
-    Application.put_env(:clay, :screen_chat, false)
     Application.put_env(:clay, :template_router, enabled: false)
     Application.put_env(:clay, :eval_scenarios_dir, Path.join(root, "evals"))
     fake_codex(root, codex_done(12, 4))
@@ -439,7 +436,7 @@ defmodule ClayWeb.ComparisonLiveTest do
   end
 
   @tag spec: "agents.eval_lineup.save_ui"
-  test "saving an eval requires an open round belonging to this project and refuses hosted events",
+  test "saving an eval requires an open round belonging to this project",
        ctx do
     round = create_round(ctx.project)
     {:ok, other} = Projects.create("Another design")
@@ -456,21 +453,6 @@ defmodule ClayWeb.ComparisonLiveTest do
       assert has_element?(view, "#comparison-eval-error", "lowercase")
     end
 
-    Application.put_env(:clay, :hosted, true)
-    view |> form("#comparison-eval-form", eval: %{name: "hosted_round"}) |> render_submit()
-    # Hosted removed the open control. Fake a stale event to prove refusal.
-    refute has_element?(view, "#comparison-save-eval")
-    render_hook(view, "compare_eval_open", %{})
-
-    hosted =
-      render_component(&Compare.board/1,
-        round: round,
-        cards: [],
-        eval_form: Phoenix.Component.to_form(%{"name" => "hosted_round"}, as: :eval)
-      )
-      |> LazyHTML.from_fragment()
-
-    assert Enum.empty?(LazyHTML.query(hosted, "#comparison-save-eval, #comparison-eval-form"))
     refute File.exists?(Application.fetch_env!(:clay, :eval_scenarios_dir))
   end
 
@@ -1151,7 +1133,6 @@ defmodule ClayWeb.ComparisonLiveTest do
 
     for {payer, primary, plan, estimate} <- [
           {"api_key", "$0.12", nil, nil},
-          {"clay", "$0.12", nil, nil},
           {"extra_usage", "Claude extra usage: $0.12", nil, nil},
           {"plan", "120 tokens", "On your Claude plan.", "API-equivalent estimate, not billed"},
           {nil, "120 tokens", nil, "API-equivalent estimate"}
@@ -1672,7 +1653,7 @@ defmodule ClayWeb.ComparisonLiveTest do
     [first, second] = Enum.map(round.proposals, &ready/1)
     {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
 
-    # In owner mode a stopped contender with uncopied drafts is directly pickable.
+    # A stopped contender with uncopied drafts is directly pickable.
     Repo.update!(
       Ecto.Changeset.change(Repo.reload!(first),
         state: :stopped,
@@ -1690,20 +1671,15 @@ defmodule ClayWeb.ComparisonLiveTest do
     assert has_element?(view, "#comparison-progress", "2 of 2 can be picked")
     assert has_element?(view, "#proposal-pick-#{first.id}:not([disabled])")
 
-    # Under hosted mode draft-only outcomes stay warn/unpickable alongside the other non-pickable outcomes.
-    Application.put_env(:clay, :hosted, true)
-
-    for {state, changed, drafts, parts, message} <- [
-          {:done, false, [], 1, "No change to your design"},
-          {:stopped, [], ["Latch study", "Lid study"], 1,
-           "Only in a draft: Latch study, Lid study"},
-          {:done, nil, [], 1, "Changes in Main not confirmed yet"},
-          {:done, ["cube"], [], 0, "No finished parts in this proposal's Main yet"}
+    for {state, changed, parts, message} <- [
+          {:done, false, 1, "No change to your design"},
+          {:done, nil, 1, "Changes in Main not confirmed yet"},
+          {:done, ["cube"], 0, "No finished parts in this proposal's Main yet"}
         ] do
       if parts == 0, do: Scene.save(first.project, %Scene{})
 
       metrics =
-        Map.merge(first.metrics, %{"changed" => changed, "uncopied" => drafts, "parts" => parts})
+        Map.merge(first.metrics, %{"changed" => changed, "uncopied" => [], "parts" => parts})
 
       Repo.update!(Ecto.Changeset.change(Repo.reload!(first), state: state, metrics: metrics))
       Chat.broadcast(ctx.project.id, {:round, round.id})
@@ -1716,7 +1692,6 @@ defmodule ClayWeb.ComparisonLiveTest do
       assert has_element?(view, "#proposal-pick-#{second.id}:not([disabled])")
     end
 
-    Application.put_env(:clay, :hosted, false)
     ready(first)
     Chat.broadcast(ctx.project.id, {:round, round.id})
     render(view)
@@ -1927,16 +1902,19 @@ defmodule ClayWeb.ComparisonLiveTest do
       shown?
     end
 
-    # The contender's own pause, which this page cannot lift. The options come
-    # back drawn anew, and the main chat's question card is left alone.
-    Projects.update(asked.project, allowance_pause: %{"reason" => "cost"})
+    # The contender's agent declines. The options come back drawn anew, and the
+    # main chat's question card is left alone.
+    start_supervised!(
+      {Clay.AgentProbe, slug: asked.project_id, owner: self(), decline: {:error, :unavailable}}
+    )
+
     render_click(hinged)
     render_async(view)
-    assert error?.("That proposal is paused. Open it to continue.")
+    assert error?.("Could not send that answer")
     assert has_element?(view, "#proposal-question-#{asked.id} .kc-option", "Hinged")
     refute_push_event(view, "chat:question", %{})
     refute sent?.()
-    Projects.update(Projects.get!(asked.project_id), allowance_pause: nil)
+    stop_supervised!(Clay.AgentProbe)
 
     # A turn this page has not heard of yet: the card still offers the answers.
     Repo.update!(Ecto.Changeset.change(Repo.reload!(asked), state: :running))
@@ -2217,8 +2195,11 @@ defmodule ClayWeb.ComparisonLiveTest do
     asked = ready(asked, :done, %{"has_question" => true})
     other = ready(other)
     Chat.append(asked.project, :question, text: "Which lid?", options: ["Hinged", "Sliding"])
-    # An answer that passes the rule stops at the fork's allowance, so no turn starts.
-    %Project{} = Projects.update(asked.project, allowance_pause: %{"reason" => "cost"})
+    # An answer that passes the rule stops at the fork's agent, so no turn starts.
+    start_supervised!(
+      {Clay.AgentProbe, slug: asked.project_id, owner: self(), decline: {:error, :unavailable}}
+    )
+
     {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
 
     flash? = fn text ->
@@ -2297,7 +2278,7 @@ defmodule ClayWeb.ComparisonLiveTest do
 
         assert flash?.(
                  if open?,
-                   do: "That proposal is paused. Open it to continue.",
+                   do: "Could not send that answer",
                    else: Compare.with_period(closed)
                ),
                "#{state}"

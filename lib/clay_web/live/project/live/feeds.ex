@@ -141,14 +141,6 @@ defmodule ClayWeb.Project.Live.Feeds do
     end
   end
 
-  def handle_project_event("sandbox_keystroke", _, socket) do
-    if Clay.Hosted.enabled?() do
-      Clay.Sandbox.Launcher.speculative(socket.assigns.current_scope, socket.assigns.project)
-    end
-
-    {:noreply, socket}
-  end
-
   def handle_project_event(event, _params, socket) do
     Logger.warning("unhandled Feeds event #{inspect(event)}")
     {:noreply, socket}
@@ -190,8 +182,7 @@ defmodule ClayWeb.Project.Live.Feeds do
   end
 
   defp authorized_request?(socket, params) do
-    not Clay.Hosted.enabled?() and
-      Clay.Authz.authorize(socket.assigns.current_scope, :read, socket.assigns.project) == :ok and
+    Clay.Authz.authorize(socket.assigns.current_scope, :read, socket.assigns.project) == :ok and
       params["project_id"] == socket.assigns.project.id and
       params["turn_id"] == socket.assigns.area_turn and
       valid_feed?(socket, params["feed_id"])
@@ -609,7 +600,6 @@ defmodule ClayWeb.Project.Live.Feeds do
     do:
       a.director_blocked or a.tab not in ~w(chat area tune checks) or a.sheet != nil or
         a.trace_open or
-        a.fit_claim != nil or
         canvas_mode?(a)
 
   def area_by_hand(socket),
@@ -621,13 +611,9 @@ defmodule ClayWeb.Project.Live.Feeds do
     project = socket.assigns.project
 
     areas =
-      if Clay.Hosted.enabled?() do
-        []
-      else
-        Drafts.list(project)
-        |> Enum.sort_by(&{&1["at"], &1["id"]})
-        |> Enum.map(&%{id: &1["id"], name: &1["name"]})
-      end
+      Drafts.list(project)
+      |> Enum.sort_by(&{&1["at"], &1["id"]})
+      |> Enum.map(&%{id: &1["id"], name: &1["name"]})
 
     socket = assign(socket, areas: areas)
 
@@ -784,7 +770,7 @@ defmodule ClayWeb.Project.Live.Feeds do
 
       socket =
         socket
-        |> assign(area: area, tab: tab, sheet: nil, trace_open: false, fit_claim: nil)
+        |> assign(area: area, tab: tab, sheet: nil, trace_open: false)
         |> refresh_area(true)
 
       socket =
@@ -1033,8 +1019,7 @@ defmodule ClayWeb.Project.Live.Feeds do
   end
 
   defp restore_area(socket) do
-    if connected?(socket) and socket.assigns.agent in [:running, :stopping] and
-         not Clay.Hosted.enabled?() do
+    if connected?(socket) and socket.assigns.agent in [:running, :stopping] do
       recent = get_in(socket.assigns, [:turn, "pad", "recent"]) || []
 
       case held_area(socket) do

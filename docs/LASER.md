@@ -87,7 +87,6 @@ else `"default"`, the catalog's values.
 - `press`, `slip`, `free`: -0.5 to 1 mm, read off the coupon's slots.
 - `note`.
 
-The hosted worker doesn't record them; its parts use the catalog values.
 
 ### In OpenSCAD
 
@@ -265,8 +264,7 @@ with 5 mm of run-up at each end, plus a fifth for moves between them.
 - `laser_check`: the cuttability check of one laser part (default the
   first), with its picture.
 - `export_laser`: section 4, with `objects` and `sheet`. Posts a chat card
-  with the sheets and downloads that opens the Laser sheet. Not on the
-  hosted worker.
+  with the sheets and downloads that opens the Laser sheet.
 
 `printability` on a laser part runs `laser_check`. `export_print` leaves
 laser parts out and points at `export_laser`. `new_part` takes `material`
@@ -281,8 +279,7 @@ what makes a request a laser part ("lasercut", "xTool", a part of plywood
 or acrylic), asking for the material, refusing forbidden ones, the three
 layers, flat colours only, never compensating the kerf by hand,
 `clay_slot()` for joints and the kerf coupon to measure them, the box
-template, `laser_check` after every change, and `export_laser` (or, on the
-worker, that the user exports on the Mac). While the scene has a laser
+template, `laser_check` after every change, and `export_laser`. While the scene has a laser
 part, the turn reminder repeats the rules.
 
 ## 8. Templates

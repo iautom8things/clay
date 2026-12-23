@@ -1,8 +1,6 @@
 defmodule Clay.Chat do
   @moduledoc """
   Project history lives in Postgres. `.clay/chat.jsonl` is a published export.
-  Screened user messages stay in Postgres until approved for the worker.
-  `conversation/2` merges private user entries for the control-plane UI.
 
   Entries are maps with an `"id"`, a `"kind"` and kind-specific fields:
 
@@ -33,15 +31,9 @@ defmodule Clay.Chat do
     * `plugin`    – `"run"`, `"plugin"`, `"title"`, `"status"`, `"mode"`, `"objects"`,
       `"summary"`, `"message"`, `"warnings"`, `"params"` (`[[label, value]]`), `"image"`,
       `"before"`, `"revision"`: a finished plugin run (docs/PLUGINS.md 6.1)
-    * `screening` – `"decision"`, `"action"`, `"flagged"`: a request screening stopped,
-      drawn as a card the person can ask about.
-      Gateway stops are drawn the same way with `"source" => "gateway"`, read
-      from the decisions (`Clay.Screening.gateway_stops/1`), never stored here
-    * `screening_released` – `"decision"`: the operator released that request
 
   Subscribers on `topic(project_id)` receive `{:chat, entry}`, `{:chat_delta, text}`,
-  `{:viewer, :scene, manifest}` (nil from a hosted mirror without a render; and
-  the legacy `{:viewer, kind, url}`),
+  `{:viewer, :scene, manifest}` (and the legacy `{:viewer, kind, url}`),
   `{:chat_draft, text}`, `{:render_error, text}`, `{:job, job}`, `{:job_dismissed, id}`,
   `{:agent, status}`, `{:agent_activity, view}` (`Clay.Agent.Activity.view/1`, nil
   when the turn's process ends), `{:project, :changed}`, `{:project, :renamed}`
@@ -51,7 +43,7 @@ defmodule Clay.Chat do
 
   import Ecto.Query
   alias Clay.{Project, Projects, Repo}
-  alias Clay.Chat.{Event, Log, PrivateEntry}
+  alias Clay.Chat.{Event, Log}
 
   @query_opts [log: false, telemetry_event: nil]
 
@@ -83,22 +75,12 @@ defmodule Clay.Chat do
     end)
   end
 
-  @doc """
-  Saves an entry and broadcasts it. The hosted worker has no Postgres: there
-  the entry goes to its driver instead (`Clay.Runner.Driver.chat/1`), which
-  sends a question to control's chat as text and drops the rest.
-  """
+  @doc "Saves an entry and broadcasts it."
   def append(%Project{} = project, kind, fields) do
     entry = entry(kind, fields)
-
-    if Clay.Hosted.role() == :worker do
-      Clay.Runner.Driver.chat(entry)
-    else
-      with_log(project, fn -> save(Project.key(project), entry) end)
-      broadcast(Project.key(project), {:chat, entry})
-      Clay.Proposals.observed(project, entry)
-    end
-
+    with_log(project, fn -> save(Project.key(project), entry) end)
+    broadcast(Project.key(project), {:chat, entry})
+    Clay.Proposals.observed(project, entry)
     entry
   end
 
@@ -119,28 +101,6 @@ defmodule Clay.Chat do
   def announce(%Project{} = project, entries),
     do: Enum.each(entries, &broadcast(Project.key(project), {:chat, &1}))
 
-  def append_private(%Project{} = project, fields) do
-    entry = entry(:user, fields)
-    repo = Application.get_env(:clay, :private_chat_repo, Repo)
-
-    case repo.insert(
-           %PrivateEntry{id: entry["id"], project_slug: Project.key(project), entry: entry},
-           log: false,
-           telemetry_event: nil
-         ) do
-      {:ok, _} ->
-        broadcast(Project.key(project), {:chat, entry})
-        {:ok, entry}
-
-      {:error, _} ->
-        {:error, :history_not_saved}
-    end
-  rescue
-    _ -> {:error, :history_not_saved}
-  catch
-    :exit, _ -> {:error, :history_not_saved}
-  end
-
   def notify(%Project{} = project, fields), do: append(project, :status, fields)
 
   def notify_transient(%Project{} = project, fields),
@@ -150,62 +110,6 @@ defmodule Clay.Chat do
     entry = entry(:status, fields)
     broadcast(project_id, {:chat, entry})
     entry
-  end
-
-  @doc "A screened user entry not yet in the published history, or nil."
-  def private_entry(%Project{} = project, id) do
-    case Repo.get_by(PrivateEntry, [id: id, project_slug: Project.key(project)], @query_opts) do
-      nil -> nil
-      private -> private.entry
-    end
-  end
-
-  @doc """
-  Moves a screened private user entry into the published history, once:
-  `{:error, :published}` when it is there already.
-  """
-  def publish(%Project{} = project, id) do
-    case private_entry(project, id) do
-      nil ->
-        {:error, :not_found}
-
-      entry ->
-        case with_log(project, fn -> save(Project.key(project), entry) end) do
-          %Event{id: nil} -> {:error, :published}
-          %Event{} -> {:ok, entry}
-        end
-    end
-  end
-
-  @doc "Whether the published history has the user message `entry` again, sent after it."
-  def sent_again?(%Project{} = project, %{"id" => id, "text" => text, "at" => at}) do
-    {:ok, at, _} = DateTime.from_iso8601(at)
-
-    from(e in Event,
-      where:
-        e.project_id == ^Project.key(project) and not e.draft and e.event_id != ^id and
-          fragment("?->>'kind'", e.entry) == "user" and fragment("?->>'text'", e.entry) == ^text,
-      select: fragment("?->>'at'", e.entry)
-    )
-    |> Repo.all(@query_opts)
-    |> Enum.any?(&sent_after?(&1, at))
-  end
-
-  defp sent_after?(sent, at) do
-    case DateTime.from_iso8601(sent || "") do
-      {:ok, sent, _} -> DateTime.after?(sent, at)
-      _ -> false
-    end
-  end
-
-  @doc "Whether the published history of `project_id` has the entry `id`."
-  def published?(project_id, id) when is_binary(project_id) and is_binary(id) do
-    Repo.exists?(
-      from(e in Event,
-        where: e.project_id == ^project_id and e.event_id == ^id and not e.draft
-      ),
-      @query_opts
-    )
   end
 
   defp entry(kind, fields) do
@@ -336,16 +240,15 @@ defmodule Clay.Chat do
   end
 
   @doc """
-  Writes a worker-readable snapshot containing published events only, without
-  the screening cards or the narration: the worker has no use for what
-  screening decided or for Clay's retelling of its own work.
+  Writes the history to `.clay/chat.jsonl` for the agent, without the narration
+  or the working notes: it has no use for Clay's retelling of its own work.
   """
   def export(%Project{} = project) do
     entries =
       project
       |> history(2_147_483_647)
       |> Enum.reject(
-        &(&1["kind"] in ~w(screening screening_released narration pad_item pad_comment pad_comment_state message_state))
+        &(&1["kind"] in ~w(narration pad_item pad_comment pad_comment_state message_state))
       )
 
     path = log_path(project)
@@ -596,107 +499,57 @@ defmodule Clay.Chat do
   end
 
   defp conversation_rows(project, before, first, limit, users? \\ false) do
-    # Equal legacy timestamps retain durable publication order, not random UUID
-    # order. Private requests share the timeline but remain private to this project.
-    published =
+    # Equal legacy timestamps retain durable publication order, not random UUID order.
+    entries =
       from(e in Event,
         where: e.project_id == ^Project.key(project) and not e.draft,
         select: %{
           entry: e.entry,
           at: fragment("coalesce(?->>'at', '')", e.entry),
-          key: fragment("'p' || lpad(?::text, 20, '0')", e.id)
+          key: e.id
         }
       )
 
-    private =
-      from(e in PrivateEntry,
-        where: e.project_slug == ^Project.key(project),
-        select: %{
-          entry: e.entry,
-          at: fragment("coalesce(?->>'at', '')", e.entry),
-          key: fragment("'s' || ?::text", e.id)
-        }
-      )
+    query = from(e in subquery(entries), order_by: [desc: e.at, desc: e.key])
 
-    [published, private]
-    |> Enum.flat_map(fn query ->
-      query = from(e in subquery(query), order_by: [desc: e.at, desc: e.key])
+    query =
+      if before do
+        {at, key} = before
 
-      query =
-        if before do
-          {at, key} = before
-
-          if users? do
-            from(e in query, where: fragment("(?, ?) <= (?, ?)", e.at, e.key, ^at, ^key))
-          else
-            from(e in query, where: fragment("(?, ?) < (?, ?)", e.at, e.key, ^at, ^key))
-          end
+        if users? do
+          from(e in query, where: fragment("(?, ?) <= (?, ?)", e.at, e.key, ^at, ^key))
         else
-          query
+          from(e in query, where: fragment("(?, ?) < (?, ?)", e.at, e.key, ^at, ^key))
         end
+      else
+        query
+      end
 
-      query =
-        if first do
-          {at, key} = first
-          from(e in query, where: fragment("(?, ?) >= (?, ?)", e.at, e.key, ^at, ^key))
-        else
-          query
-        end
+    query =
+      if first do
+        {at, key} = first
+        from(e in query, where: fragment("(?, ?) >= (?, ?)", e.at, e.key, ^at, ^key))
+      else
+        query
+      end
 
-      query =
-        if users?,
-          do:
-            from(e in query,
-              where: fragment("?->>'kind' = 'user'", e.entry),
-              where: fragment("coalesce(?->>'queued', 'false') <> 'true'", e.entry)
-            ),
-          else: query
+    query =
+      if users?,
+        do:
+          from(e in query,
+            where: fragment("?->>'kind' = 'user'", e.entry),
+            where: fragment("coalesce(?->>'queued', 'false') <> 'true'", e.entry)
+          ),
+        else: query
 
-      query = if limit, do: from(e in query, limit: ^limit), else: query
-      Repo.all(query, @query_opts)
-    end)
-    |> Enum.uniq_by(& &1.entry["id"])
-    |> Enum.sort_by(&{&1.at, &1.key})
-    |> then(fn rows -> if limit, do: Enum.take(rows, -limit), else: rows end)
-  end
-
-  def conversation(%Project{} = project, limit \\ 200) do
-    private =
-      Repo.all(
-        from(e in PrivateEntry,
-          where: e.project_slug == ^Project.key(project),
-          order_by: [desc: fragment("?->>'at'", e.entry), desc: e.id],
-          limit: ^limit,
-          select: e.entry
-        ),
-        log: false,
-        telemetry_event: nil
-      )
-
-    published = history(project, limit)
-
-    if private == [] do
-      published
-    else
-      (private ++ published)
-      |> Enum.uniq_by(& &1["id"])
-      |> Enum.sort_by(&{&1["at"], &1["id"]})
-      |> Enum.take(-limit)
-    end
+    query = if limit, do: from(e in query, limit: ^limit), else: query
+    query |> Repo.all(@query_opts) |> Enum.reverse()
   end
 
   def clear(%Project{} = project) do
-    Repo.delete_all(
-      from(e in PrivateEntry,
-        where: e.project_slug == ^Project.key(project) and not e.legal_hold
-      ),
-      log: false,
-      telemetry_event: nil
-    )
-
     with_log(project, fn ->
       Repo.delete_all(
-        from(e in Event, where: e.project_id == ^Project.key(project) and not e.legal_hold),
+        from(e in Event, where: e.project_id == ^Project.key(project)),
         @query_opts
       )
 

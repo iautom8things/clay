@@ -10,7 +10,7 @@ Compare runs one request on two to four independent hidden projects under
 `.clay/proposals/<round>/<letter>/`. Each has its own chat, drafts, MCP token,
 History and conversation. The normal project route opens a proposal for follow-up.
 Listings and workspace import omit proposal projects. Compare is disabled in
-hosted Clay and the packaged Clay Local release.
+the packaged Clay Local release.
 
 `Clay.Proposals.start/4` saves a "Before comparing" History revision, recorded in
 `round.baseline["revision"]`. It clones Main, dependencies, rendered meshes, media,

@@ -63,7 +63,6 @@ defmodule Clay.MixProject do
   defp deps do
     [
       {:swoosh, "~> 1.28"},
-      {:gen_smtp, "~> 1.3"},
       {:phoenix, "~> 1.8.4"},
       {:phoenix_ecto, "~> 4.6"},
       {:ecto_sql, "~> 3.13"},
@@ -87,8 +86,6 @@ defmodule Clay.MixProject do
       {:telemetry_poller, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:req, "~> 0.5"},
-      {:mint_web_socket, "~> 1.0"},
-      {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
       {:mdex, "~> 0.9"},
       {:ancora, "~> 1.0", only: [:dev, :test], runtime: false}
@@ -112,7 +109,6 @@ defmodule Clay.MixProject do
 
   defp aliases do
     [
-      compile: [&build_download_reader/1, "compile"],
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build", "cmd make agent-sdk"],
       "ecto.setup": ["ecto.create", "ecto.migrate"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
@@ -139,22 +135,5 @@ defmodule Clay.MixProject do
         "cmd env CLAY_SKIP_COMPILE=1 bin/test-parallel"
       ]
     ]
-  end
-
-  defp build_download_reader(_args) do
-    source = "priv/native/download_reader.c"
-    executable = "priv/native/download-reader"
-
-    # Ecto's test aliases also invoke compile in each parallel partition.
-    if Mix.Utils.stale?([source], [executable]) do
-      {output, status} =
-        System.cmd(
-          System.get_env("CC", "cc"),
-          ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", source, "-o", executable],
-          stderr_to_stdout: true
-        )
-
-      if status != 0, do: Mix.raise("Download reader compilation failed: #{output}")
-    end
   end
 end

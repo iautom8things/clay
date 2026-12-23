@@ -1,6 +1,6 @@
 defmodule ClayWeb.PrintModeTest do
   # The workspace is app config, so tests that swap it can't run alongside each other.
-  # shared: application config bambu_cli, bambu_profiles_root, hosted, plugins_dir and related settings is global
+  # shared: application config bambu_cli, bambu_profiles_root, plugins_dir and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
 
@@ -396,7 +396,7 @@ defmodule ClayWeb.PrintModeTest do
       "touch_points" => 0
     })
 
-    if Clay.Hosted.mac?() do
+    if Clay.Local.mac?() do
       view |> element("#print-open") |> render_click()
       assert has_element?(view, "#print-open", "Open when ready · armed")
       view |> element("#print-download") |> render_click()
@@ -1095,39 +1095,6 @@ defmodule ClayWeb.PrintModeTest do
              view,
              "#project-menu #menu-stls-zip[href='/files/#{project.id}/stls.zip'][download]"
            )
-  end
-
-  test "a read-only account sees the plates without Arrange, and a drop is put back", %{
-    conn: conn,
-    project: project,
-    scope: scope
-  } do
-    PlatesFixture.cache!(project)
-    now = DateTime.utc_now()
-
-    {:ok, _} =
-      Clay.Usage.configure_account(
-        scope.tenant_id,
-        :trial,
-        DateTime.add(now, -100, :second),
-        DateTime.add(now, -10, :second)
-      )
-
-    {:ok, view, _} = live(conn, ~p"/p/zt_print?tab=print")
-
-    assert_push_event(view, "viewer:plates", %{"read_only" => true})
-    refute has_element?(view, "#plates-arrange")
-    assert has_element?(view, "#print-printer-picker[disabled]")
-
-    render_hook(view, "plates_place", %{
-      "id" => "lid",
-      "plate" => 2,
-      "at" => [60, 70],
-      "turn_z" => 0
-    })
-
-    assert_push_event(view, "viewer:plates", %{"plates" => [_, _]})
-    refute File.exists?(Plates.custom_path(project))
   end
 
   test "parts the planner moved and prime-tower warnings are named in the panel", %{

@@ -81,7 +81,6 @@ defmodule Clay.MCP.ParityTest do
   @tag spec: "agents.proposals.agent_view"
   test "the agent reads comparisons and every Compare action stays the person's" do
     assert "list_comparisons" in Enum.map(Tools.definitions(), & &1.name)
-    refute "list_comparisons" in Tools.worker_profile()
 
     compare = for {"compare_" <> _ = event, mapping} <- Parity.table(), do: {event, mapping}
 

@@ -15,16 +15,13 @@ defmodule ClayWeb.ProjectsLive do
 
   alias Clay.{Agent, Projects, Thumbnails}
   alias Clay.Projects.Card
-  alias ClayWeb.{LocalTime, PageLoads}
+  alias ClayWeb.LocalTime
   alias ClayWeb.Chat.Composer
 
   # Cards come from the project rows (Clay.Projects.Card), so a mount reads no
-  # project files. Hosted, the mount still counts as one of the account's page
-  # loads (ClayWeb.PageLoads).
+  # project files.
   @impl Phoenix.LiveView
-  def mount(_params, _session, socket), do: PageLoads.mount(socket, ~p"/", fn -> load(socket) end)
-
-  defp load(socket) do
+  def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
     records = Projects.cards(scope)
 
@@ -46,11 +43,10 @@ defmodule ClayWeb.ProjectsLive do
     {:ok,
      assign(socket,
        page_title: "Projects",
-       allowance: Clay.Allowance.snapshot(socket.assigns.current_scope),
        calibrated?: Clay.FitCalibration.calibrated?(socket.assigns.current_scope),
        chatgpt: Clay.ChatGPT.status(),
        codex_account:
-         if(!Clay.Hosted.enabled?() and !Clay.Local.enabled?(),
+         if(Clay.Local.mac?(),
            do: Clay.Agent.Codex.AppServer.account_label()
          ),
        cards: all_cards,
@@ -62,18 +58,10 @@ defmodule ClayWeb.ProjectsLive do
      )}
   end
 
-  # A finished picture has refreshed its card; the rows say what changed. Only
-  # with a slot free now: waiting in line would freeze the page and take a place
-  # a page load could use. Otherwise the cards stay until the next change.
+  # A finished picture has refreshed its card; the rows say what changed.
   @impl Phoenix.LiveView
   def handle_info({:thumb, _slug}, socket) do
-    socket =
-      case PageLoads.run_now(socket.assigns.current_scope.tenant_id, fn -> cards(socket) end) do
-        {:ok, cards} -> assign(socket, cards: cards)
-        {:error, :busy} -> socket
-      end
-
-    {:noreply, assign(socket, pending: Thumbnails.pending())}
+    {:noreply, assign(socket, cards: cards(socket), pending: Thumbnails.pending())}
   end
 
   def handle_info({:codex_probe, _home}, socket) do
@@ -87,19 +75,9 @@ defmodule ClayWeb.ProjectsLive do
   # with the files the make bar holds.
   @impl Phoenix.LiveView
   def handle_event("create", params, socket) do
-    state = Clay.Allowance.snapshot(socket.assigns.current_scope)
     chatgpt = Clay.ChatGPT.status()
 
     cond do
-      state.read_only? or (state.managed? and state.out?) ->
-        {:noreply,
-         socket
-         |> assign(allowance: state)
-         |> put_flash(
-           :error,
-           "Add an allowance to make changes. Your saved projects are still available."
-         )}
-
       # Clay Local: a described project starts a turn, which needs the ChatGPT plan.
       chatgpt.available? and not chatgpt.signed_in? and params["via"] != "photos" ->
         {:noreply,
@@ -113,18 +91,10 @@ defmodule ClayWeb.ProjectsLive do
   end
 
   # The hook says what it holds; the reply says which files the bar took.
-  # Hosted keeps Composer.max_entries(); owner-local mode accepts unlimited files.
   def handle_event("make_attach", %{"files" => files}, socket) when is_list(files) do
-    hosted? = Clay.Hosted.enabled?()
-    max = Composer.max_entries()
-    candidates = if hosted?, do: Enum.take(files, max + 1), else: files
-
     {kept, refused} =
-      Enum.reduce(candidates, {socket.assigns.attachments, []}, fn file, {kept, refused} ->
+      Enum.reduce(files, {socket.assigns.attachments, []}, fn file, {kept, refused} ->
         case attachment(file) do
-          {:ok, a} when hosted? and length(kept) >= max ->
-            {kept, refused ++ [{a.client_name, :count}]}
-
           {:ok, a} ->
             {Enum.uniq_by(kept ++ [a], & &1.id), refused}
 
@@ -265,20 +235,12 @@ defmodule ClayWeb.ProjectsLive do
 
   defp preview(_url, _name, _type), do: nil
 
-  defp refusal(refused) do
-    if List.keymember?(refused, :count, 1),
-      do: "Up to #{Composer.max_entries()} files at a time.",
-      else: refused_files(refused)
-  end
+  defp refusal([{name, :empty}]) when is_binary(name), do: "#{name} is empty."
+  defp refusal([{name, :kind}]) when is_binary(name), do: "#{name} isn't #{kinds()}."
+  defp refusal([_]), do: "That file couldn't be added."
+  defp refusal(refused), do: "#{length(refused)} files couldn't be added."
 
-  defp refused_files([{name, :size}]) when is_binary(name), do: "#{name} is too big to send."
-  defp refused_files([{name, :empty}]) when is_binary(name), do: "#{name} is empty."
-  defp refused_files([{name, :kind}]) when is_binary(name), do: "#{name} isn't #{kinds()}."
-  defp refused_files([_]), do: "That file couldn't be added."
-  defp refused_files(refused), do: "#{length(refused)} files couldn't be added."
-
-  defp kinds,
-    do: if(Clay.Hosted.enabled?(), do: "a photo or a scan", else: "a photo, a video or a scan")
+  defp kinds, do: "a photo, a video or a scan"
 
   @impl Phoenix.LiveView
   def render(assigns) do
@@ -343,7 +305,7 @@ defmodule ClayWeb.ProjectsLive do
           >
             <:header>
               <span id="signed-in-email" class="block break-all">{@current_scope.user.email}</span>
-              <span :if={!Clay.Hosted.enabled?()} id="settings-workspace">
+              <span id="settings-workspace">
                 Projects live in
                 <span class="font-mono break-words">{wrap_path(Projects.workspace())}</span>
               </span>
@@ -363,9 +325,9 @@ defmodule ClayWeb.ProjectsLive do
               navigate={~p"/fit"}
             />
             <:item
-              :if={@allowance.managed? or @chatgpt.available?}
-              id="settings-allowance"
-              label={if(@chatgpt.available?, do: "Model use", else: "Your allowance")}
+              :if={@chatgpt.available?}
+              id="settings-usage"
+              label="Model use"
               icon="hero-chart-bar"
               navigate={~p"/usage"}
             />
@@ -380,11 +342,6 @@ defmodule ClayWeb.ProjectsLive do
           </.menu>
         </header>
 
-        <div :if={@allowance.managed?} class="flex flex-col gap-3 py-3">
-          <ClayWeb.AllowanceComponents.gauge state={@allowance} />
-          <ClayWeb.AllowanceComponents.read_only :if={@allowance.read_only?} state={@allowance} />
-        </div>
-
         <.notice
           :if={@chatgpt.available? and !@chatgpt.signed_in?}
           id="chatgpt-needed"
@@ -396,7 +353,7 @@ defmodule ClayWeb.ProjectsLive do
           </.button>
         </.notice>
 
-        <section :if={!@allowance.read_only?} class="projects-hero">
+        <section class="projects-hero">
           <h2 class="projects-hero-title">What do you want to make?</h2>
           <p class="projects-hero-sub">
             Describe it, or start from photos of the real thing. Clay turns it into a part you can print.
@@ -438,11 +395,6 @@ defmodule ClayWeb.ProjectsLive do
                   id="make-files"
                   type="file"
                   multiple
-                  accept={
-                    if Clay.Hosted.enabled?(),
-                      do: Enum.join(Clay.Uploads.options(accept: Composer.accept())[:accept], ","),
-                      else: nil
-                  }
                   class="sr-only"
                 />
               </label>
@@ -490,7 +442,7 @@ defmodule ClayWeb.ProjectsLive do
         </section>
 
         <.group
-          :if={!@calibrated? and !@allowance.read_only?}
+          :if={!@calibrated?}
           id="fit-onboarding"
           class="projects-fit"
         >
@@ -607,7 +559,6 @@ defmodule ClayWeb.ProjectsLive do
               <span class="projects-tile-meta">{meta(c, "", @tz_offset)}</span>
             </.link>
             <.menu
-              :if={!@allowance.read_only?}
               id={"project-actions-#{c.id}"}
               label={"Actions for #{c.title}"}
               icon="hero-ellipsis-horizontal"

@@ -18,14 +18,11 @@ defmodule ClayWeb.CurveSplitComponents do
 
   One column like Texture's (the `tx-*` layout): a pinned title bar and
   stepper, a scrolling body, a pinned footer with the one `filled` button.
-  Hosted, the panel opens and Continue and Start cut show disabled with
-  `ClayWeb.ChatOnly`'s hint: the agent cuts.
   """
 
   use ClayWeb, :html
 
   alias Clay.CurveSplit
-  alias ClayWeb.ChatOnly
 
   # The height slider runs from the shortest plug to this, and Tolerance from the least gap
   # to this; the plugin takes up to 20 mm and 1 mm.
@@ -45,7 +42,7 @@ defmodule ClayWeb.CurveSplitComponents do
         s: s,
         current: %{mark: 1, surface: 2, cut: 3}[s.step],
         e: CurveSplit.effective(s),
-        ready: CurveSplit.ready?(s) and not ChatOnly.on?(),
+        ready: CurveSplit.ready?(s),
         piece: CurveSplit.piece_words(s),
         points: points(s)
       )
@@ -101,7 +98,6 @@ defmodule ClayWeb.CurveSplitComponents do
         </div>
 
         <div class="tx-foot">
-          <ChatOnly.hint_notice id="curve-split-chat-only" />
           <div :if={@s.busy} id="curve-split-busy" class="tx-busy" role="status">
             <.ring value={@job && @job.fraction} size="md" label={busy_label(@s)} />
             <span class="flex-1 min-w-0 k-trunc">{busy_label(@s)}: {job_stage(@job)}</span>

@@ -220,7 +220,5 @@ defmodule Clay.MCP.LaserToolsTest do
 
     assert Clay.Agent.Prompt.reminder(project) =~
              "laser_check after your last change, export_laser"
-
-    refute Clay.Agent.Prompt.reminder(project, :worker) =~ "export_laser"
   end
 end

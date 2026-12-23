@@ -751,14 +751,6 @@ defmodule Clay.Plugins.Inputs do
   @doc "Width and height of a PNG or JPEG, or `{nil, nil}`."
   @spec image_size(Path.t()) :: {pos_integer() | nil, pos_integer() | nil}
   def image_size(path) do
-    with :ok <- Clay.Uploads.Validation.validate_image(path) do
-      read_image_size(path)
-    else
-      _ -> {nil, nil}
-    end
-  end
-
-  defp read_image_size(path) do
     case File.read(path) do
       {:ok, <<0x89, "PNG", _::binary-12, w::32, h::32, _::binary>>} -> {w, h}
       {:ok, <<0xFF, 0xD8, rest::binary>>} -> jpeg_size(rest)

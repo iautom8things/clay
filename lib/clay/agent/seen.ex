@@ -18,8 +18,7 @@ defmodule Clay.Agent.Seen do
   `commit/2` makes what it compared the new baseline once the turn has
   opened, whether or not the turn sent its line.
 
-  Hosted Clay has no app edits, so every call is a no-op there. Nothing here
-  raises: a failure is logged and costs the agent only the line.
+  Nothing here raises: a failure is logged and costs the agent only the line.
   """
 
   require Logger
@@ -72,16 +71,13 @@ defmodule Clay.Agent.Seen do
   What the user changed since the agent last looked, as one bracketed line
   for the start of the agent's next message, and the snapshot `commit/2`
   saves. Without a baseline the text is nil, and committing writes the first
-  one; a baseline it can't compare with is replaced the same way. Nil when
-  hosted.
+  one; a baseline it can't compare with is replaced the same way.
   """
   @spec note(Project.t()) :: note() | nil
   def note(%Project{} = project) do
-    unless Clay.Hosted.enabled?() do
-      revisions = History.list(project)
-      now = snapshot(project, revisions)
-      %{text: text(project, now, revisions), snapshot: now}
-    end
+    revisions = History.list(project)
+    now = snapshot(project, revisions)
+    %{text: text(project, now, revisions), snapshot: now}
   rescue
     error ->
       warn(project, error, __STACKTRACE__)
@@ -562,7 +558,7 @@ defmodule Clay.Agent.Seen do
     do: :global.trans({{__MODULE__, project.dir}, self()}, fun, [node()])
 
   defp guarded(project, fun) do
-    unless Clay.Hosted.enabled?(), do: fun.()
+    fun.()
     :ok
   rescue
     error ->

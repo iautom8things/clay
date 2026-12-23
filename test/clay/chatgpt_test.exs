@@ -578,7 +578,7 @@ defmodule Clay.ChatGPTTest do
     assert {:ok, :nothing_to_revoke} = ChatGPT.sign_out()
   end
 
-  test "hosted Clay and an unconfigured file offer no sign-in" do
+  test "Clay on the Mac and an unconfigured file offer no sign-in" do
     configured = Application.get_env(:clay, :chatgpt)
 
     for {local?, chatgpt} <- [{false, configured}, {true, Keyword.delete(configured, :file)}] do

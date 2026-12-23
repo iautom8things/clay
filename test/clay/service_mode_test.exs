@@ -97,7 +97,7 @@ defmodule Clay.ServiceModeTest do
 
     try do
       Application.put_env(:clay, :local_service, true)
-      children = Clay.Application.children(:control)
+      children = Clay.Application.children()
       assert Clay.ServiceLog in children
 
       assert Enum.any?(children, fn
@@ -118,7 +118,7 @@ defmodule Clay.ServiceModeTest do
       assert index.(Clay.Proposals.Queue) < index.(Clay.RuntimeRecovery)
       assert index.(Clay.RuntimeRecovery) < index.(ClayWeb.Endpoint)
       Application.put_env(:clay, :local_service, false)
-      refute Clay.ServiceLog in Clay.Application.children(:control)
+      refute Clay.ServiceLog in Clay.Application.children()
     after
       case previous do
         {:ok, value} -> Application.put_env(:clay, :local_service, value)

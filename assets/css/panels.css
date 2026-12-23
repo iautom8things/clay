@@ -276,11 +276,9 @@
 [data-replay] [hidden] { display: none; }
 .replay-copy { grid-column: 1 / -1; }
 
-/* ---- Hosted: edits go through the chat (ClayWeb.ChatOnly) ---- */
-
 /* A disabled fieldset around a panel's controls. Preflight already strips its
    margin, padding and border; a margin here would beat the parent's space-y. */
-.chat-only { min-width: 0; }
+.read-only-fields { min-width: 0; }
 
 @layer components {
   .area-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--k-gutter); display: flex; flex-direction: column; gap: var(--k-gutter); }

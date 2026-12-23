@@ -4,7 +4,7 @@ defmodule Clay.Agent.Claude do
   `:sdk` runs `priv/agent/claude_sdk/turn.mjs`, a Node sidecar on the Claude
   Agent SDK that forwards the SDK's messages unchanged, and `:cli` runs
   `claude -p` with stream-json output. Both stream the same messages, so one
-  decoder reads them. Hosted and packaged Clay always use `:cli`.
+  decoder reads them. Packaged Clay uses `:cli`.
 
   A turn has every tool a normal Claude Code run has: the person's settings,
   hooks, CLAUDE.md, plugins, skills, MCP servers and auto memory load. Main
@@ -12,7 +12,7 @@ defmodule Clay.Agent.Claude do
   about each file write and shell command before the person's permission
   rules can allow it, canUseTool asks about everything else that asks
   (`permission/2`, `Clay.Agent.Policy`), and Clay checks that its sandbox
-  settings loaded before the prompt goes (`settings_check/2`).
+  settings loaded before the prompt goes (`settings_check/1`).
   """
 
   @behaviour Clay.Agent.Backend
@@ -26,11 +26,7 @@ defmodule Clay.Agent.Claude do
   @mcp_tool_timeout to_timeout(minute: 15)
 
   @doc "How this deployment runs Claude turns: `:sdk` or `:cli`."
-  def transport do
-    if Clay.Hosted.owner_mode?(),
-      do: Application.get_env(:clay, :claude_transport, :cli),
-      else: :cli
-  end
+  def transport, do: Application.get_env(:clay, :claude_transport, :cli)
 
   @impl Clay.Agent.Backend
   def command(project, prompt, session, images) do
@@ -45,10 +41,7 @@ defmodule Clay.Agent.Claude do
   defp cli_command(project, prompt, session) do
     mcp = Jason.encode!(%{mcpServers: mcp_servers(project)})
 
-    allowed_tools =
-      if Clay.Hosted.enabled?(),
-        do: "Read Edit Write Glob Grep Bash mcp__clay",
-        else: "Read Edit Write Glob Grep Bash WebFetch WebSearch mcp__clay"
+    allowed_tools = "Read Edit Write Glob Grep Bash WebFetch WebSearch mcp__clay"
 
     # The person's settings files load as in their own runs, beside Clay's
     # MCP server and Clay's --settings.
@@ -68,7 +61,7 @@ defmodule Clay.Agent.Claude do
         if(session, do: ["--resume", session], else: [])
 
     choice = Catalog.command_choice(project, "claude")
-    model = choice.model || if(session && not Clay.Hosted.enabled?(), do: "default")
+    model = choice.model || if(session, do: "default")
     args = args ++ if(model, do: ["--model", model], else: [])
     args = args ++ if(choice.effort, do: ["--effort", choice.effort], else: [])
 
@@ -81,10 +74,6 @@ defmodule Clay.Agent.Claude do
   defp sdk_command(project, prompt, session) do
     with {:ok, node} <- node_path(),
          {:ok, script} <- sidecar() do
-      owner? = Clay.Hosted.owner_mode?()
-      proposal? = not is_nil(project.parent_id)
-      settings = if owner?, do: :bypass, else: sdk_settings(project)
-      guard? = not owner? or proposal?
       choice = Catalog.command_choice(project, "claude")
       # A new conversation runs the CLI's default; a resume asks for it by
       # name, as on :cli, so init reports the model Default really runs.
@@ -93,34 +82,18 @@ defmodule Clay.Agent.Claude do
       effort = Catalog.effective_choice(project, "claude", session).effort
 
       options =
-        if owner? do
-          %{
-            pathToClaudeCodeExecutable: claude_path(),
-            cwd: project.dir,
-            settingSources: ["user", "project", "local"],
-            mcpServers: mcp_servers(project),
-            systemPrompt: %{type: "preset", preset: "claude_code", append: Prompt.system(project)},
-            permissionMode: "bypassPermissions",
-            allowDangerouslySkipPermissions: true,
-            # Nobody can answer it mid-turn; Clay's ask_user tool asks the person.
-            disallowedTools: ["AskUserQuestion"],
-            includePartialMessages: true
-          }
-        else
-          %{
-            pathToClaudeCodeExecutable: claude_path(),
-            cwd: project.dir,
-            settingSources: ["user", "project", "local"],
-            mcpServers: mcp_servers(project),
-            systemPrompt: %{type: "preset", preset: "claude_code", append: Prompt.system(project)},
-            permissionMode: "default",
-            allowedTools: ["Read", "Glob", "Grep", "mcp__clay"],
-            # Nobody can answer it mid-turn; Clay's ask_user tool asks the person.
-            disallowedTools: ["AskUserQuestion"],
-            settings: settings,
-            includePartialMessages: true
-          }
-        end
+        %{
+          pathToClaudeCodeExecutable: claude_path(),
+          cwd: project.dir,
+          settingSources: ["user", "project", "local"],
+          mcpServers: mcp_servers(project),
+          systemPrompt: %{type: "preset", preset: "claude_code", append: Prompt.system(project)},
+          permissionMode: "bypassPermissions",
+          allowDangerouslySkipPermissions: true,
+          # Nobody can answer it mid-turn; Clay's ask_user tool asks the person.
+          disallowedTools: ["AskUserQuestion"],
+          includePartialMessages: true
+        }
         |> put_set(:model, model)
         |> put_set(:effort, effort)
         |> put_set(:resume, session)
@@ -142,11 +115,11 @@ defmodule Clay.Agent.Claude do
               clay: "start",
               options: options,
               message: message,
-              guard: guard?,
-              check_settings: not owner?
+              guard: not is_nil(project.parent_id),
+              check_settings: false
             }
           ],
-          settings: settings,
+          sdk: true,
           passed: %{model: model, effort: effort}
         }}}
     end
@@ -242,8 +215,7 @@ defmodule Clay.Agent.Claude do
       {"ENABLE_TOOL_SEARCH", "false"}
     ]
 
-    env = if Clay.Hosted.enabled?(), do: env, else: [{"PATH", Backend.shell_path()} | env]
-    proposal_temp(project, env)
+    proposal_temp(project, [{"PATH", Backend.shell_path()} | env])
   end
 
   # :cli has no per-call check; proposal forks on Mac keep workspace isolation
@@ -252,7 +224,7 @@ defmodule Clay.Agent.Claude do
   defp cli_draft_permissions(%{parent_id: nil}), do: []
 
   defp cli_draft_permissions(project) do
-    if Clay.Hosted.enabled?() or Clay.Local.enabled?() do
+    if Clay.Local.enabled?() do
       []
     else
       ["--settings", Jason.encode!(draft_settings(project))]
@@ -263,17 +235,12 @@ defmodule Clay.Agent.Claude do
   # while keeping network access open. In owner mode Main files stay writable
   # inside the fork.
   defp draft_settings(project) do
-    deny_write =
-      if Clay.Hosted.owner_mode?(),
-        do: [],
-        else: Enum.map(Clay.Workpad.Drafts.main_files(project), &Path.expand(&1, project.dir))
-
     settings = %{
       sandbox: %{
         enabled: true,
         allowUnsandboxedCommands: false,
         filesystem: %{
-          denyWrite: deny_write,
+          denyWrite: [],
           allowWrite: Policy.write_roots(project)
         },
         network: %{
@@ -291,108 +258,26 @@ defmodule Clay.Agent.Claude do
       else: settings
   end
 
-  # :sdk has no deny rules, which would answer before canUseTool does. The
-  # sandbox refuses a shell write to any root .scad, Main's rule, even a new
-  # one, and sends every shell command that isn't read-only to canUseTool.
-  defp sdk_settings(project) do
-    settings = draft_settings(project)
-
-    settings
-    |> update_in([:sandbox, :filesystem, :denyWrite], fn deny ->
-      deny ++ [Path.join(Path.expand(project.dir), "*.scad")]
-    end)
-    |> put_in([:sandbox, :autoAllowBashIfSandboxed], false)
-  end
-
   @doc """
-  Whether the settings an SDK turn reported loaded (`{"type": "clay_settings"}`)
-  hold the sandbox `expected` names. Claude Code drops a whole settings object
-  over one bad value without a word, so the prompt waits for this. A missing
+  Whether an SDK turn's settings loaded (`{"type": "clay_settings"}`). A missing
   `--resume` session fails here first, and comes back as `{:stale, error}` for
   the agent's retry.
   """
-  @spec settings_check(map() | :bypass, map()) ::
-          :ok | {:stale, String.t()} | {:error, String.t()}
-  def settings_check(:bypass, %{"error" => error}) when is_binary(error) do
+  @spec settings_check(map()) :: :ok | {:stale, String.t()}
+  def settings_check(%{"error" => error}) when is_binary(error) do
     if Backend.stale_session?(error), do: {:stale, error}, else: :ok
   end
 
-  def settings_check(:bypass, _reply), do: :ok
-
-  def settings_check(expected, reply) do
-    case reply do
-      %{"settings" => %{} = loaded} ->
-        case settings_problem(expected, loaded) do
-          nil -> :ok
-          problem -> {:error, settings_message(problem)}
-        end
-
-      %{"error" => error} when is_binary(error) ->
-        if Backend.stale_session?(error),
-          do: {:stale, error},
-          else: {:error, settings_message(error)}
-
-      _ ->
-        {:error, settings_message("Claude didn't report its settings.")}
-    end
-  end
-
-  defp settings_problem(expected, loaded) do
-    sandbox = get_in(loaded, ["effective", "sandbox"])
-    deny = get_in(expected, [:sandbox, :filesystem, :denyWrite])
-
-    cond do
-      match?([_ | _], loaded["errors"]) ->
-        case hd(loaded["errors"]) do
-          %{"path" => path, "message" => message} -> "#{path}: #{message}"
-          error -> inspect(error)
-        end
-
-      not is_map(sandbox) or sandbox["enabled"] != true ->
-        "the sandbox isn't on."
-
-      sandbox["autoAllowBashIfSandboxed"] != false ->
-        "shell commands would run without Clay's check."
-
-      not is_list(get_in(sandbox, ["filesystem", "denyWrite"])) or
-          deny -- get_in(sandbox, ["filesystem", "denyWrite"]) != [] ->
-        "the sandbox doesn't protect every Main file."
-
-      Map.has_key?(expected, :permissions) and
-          get_in(loaded, ["effective", "permissions", "blockWritesOutsideWorkingDirectories"]) !=
-            true ->
-        "writes outside the proposal's folder aren't blocked."
-
-      true ->
-        nil
-    end
-  end
-
-  defp settings_message(problem),
-    do: "Clay's sandbox settings didn't load, so Clay stopped the turn: #{problem}"
+  def settings_check(_reply), do: :ok
 
   @doc """
   Clay's answer to an SDK turn's PreToolUse hook or `canUseTool` request
   (`{"type": "clay_can_use_tool"}`): the line for the sidecar and the decision.
-  A shell command Claude Code itself flags as a dangerous removal is refused
-  first, the answer Claude Code defaults to when nobody can say yes. Every
-  call then follows `Clay.Agent.Policy`: file tools and Bash get the draft
-  rule, and a tool that names no file runs.
+  Every call follows `Clay.Agent.Policy`.
   """
   @spec permission(Clay.Project.t(), map()) :: {map(), Policy.decision()}
   def permission(project, %{"id" => id} = request) do
-    tool = request["tool_name"]
-
-    decision =
-      cond do
-        not Clay.Hosted.owner_mode?() and tool == "Bash" and dangerous?(request) ->
-          {:deny,
-           "Claude Code flagged this command as a removal that could delete work outside a draft, " <>
-             "so Clay refused it. Remove only the files you mean, by name."}
-
-        true ->
-          Policy.decide(Policy.facts(project), Policy.from_claude(request))
-      end
+    decision = Policy.decide(Policy.facts(project), Policy.from_claude(request))
 
     line =
       case decision do
@@ -401,40 +286,6 @@ defmodule Clay.Agent.Claude do
       end
 
     {line, decision}
-  end
-
-  defp dangerous?(request) do
-    request["default_to_no"] == true or
-      (is_binary(request["decision_reason"]) and
-         String.starts_with?(request["decision_reason"], "Dangerous rm"))
-  end
-
-  @doc """
-  A new guard for an SDK turn: file-tool calls with their paths, and the calls
-  Claude asked Clay about.
-  """
-  def guard, do: %{paths: %{}, asked: MapSet.new()}
-
-  def guard_call(guard, id, path), do: %{guard | paths: Map.put(guard.paths, id, path)}
-  def guard_asked(guard, id), do: %{guard | asked: MapSet.put(guard.asked, id)}
-
-  @doc """
-  Why the turn must stop, when a file tool wrote a Main file without asking
-  Clay first, or nil. Writes elsewhere, such as Claude's scratchpad, skip the
-  question and are fine.
-  """
-  def unasked_main_write(project, guard, id) do
-    if Clay.Hosted.owner_mode?() do
-      nil
-    else
-      with path when is_binary(path) <- guard.paths[id],
-           false <- MapSet.member?(guard.asked, id),
-           main when is_binary(main) <- Policy.main_file(Policy.facts(project), path) do
-        "#{main} changed without Clay's draft check, so Clay stopped the turn."
-      else
-        _ -> nil
-      end
-    end
   end
 
   defp proposal_temp(%{parent_id: nil}, env), do: env

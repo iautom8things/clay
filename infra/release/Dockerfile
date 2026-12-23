@@ -12,10 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 COPY --from=assets /usr/local/bin/node /usr/local/bin/node
 RUN mix local.hex --force && mix local.rebar --force
 COPY mix.exs mix.lock ./
-COPY config/config.exs config/prod.exs config/billing.exs config/
+COPY config/config.exs config/prod.exs config/
 RUN mix deps.get --only prod && mix deps.compile
 COPY lib lib
-COPY infra/environment/worker-runtime.json infra/environment/worker-runtime.json
 COPY plugins/curve_split/manifest.json plugins/curve_split/manifest.json
 COPY assets assets
 COPY --from=assets /assets/node_modules assets/node_modules
@@ -32,12 +31,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=build /build/_build/prod/rel/clay /opt/clay/release
 COPY plugins /opt/clay/plugins
 COPY infra/release/healthcheck /usr/local/bin/clay-healthcheck
-ENV LANG=C.UTF-8 RELEASE_DISTRIBUTION=none CLAY_ROLE=control CLAY_HOSTED=true CLAY_WORKSPACE=/work/projects \
+ENV LANG=C.UTF-8 RELEASE_DISTRIBUTION=none CLAY_WORKSPACE=/work/projects \
     CLAY_BUNDLED_PLUGINS_DIR=/opt/clay/plugins RELEASE_TMP=/work/tmp \
     CLAY_EXPORT_DIR=/work/exports
 RUN chmod -R a-w /opt/clay && chmod 0555 /usr/local/bin/clay-healthcheck
 USER 10001:10001
 WORKDIR /work
-EXPOSE 4747 444
+EXPOSE 4747
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD ["/usr/local/bin/clay-healthcheck"]
 CMD ["/opt/clay/release/bin/clay", "start"]

@@ -3,12 +3,8 @@ defmodule Clay.Assembly.Stl do
 
   @empty {[1.0e30, 1.0e30, 1.0e30], [-1.0e30, -1.0e30, -1.0e30], 0.0, 0}
 
-  @doc "Publishes local viewer identities without adding links to hosted checkpoints."
+  @doc "Publishes a render's viewer identity: its hash and the gzipped copy the page loads."
   def publish(path, meta) do
-    if Clay.Hosted.enabled?(), do: Map.delete(meta, "h"), else: publish_local(path, meta)
-  end
-
-  defp publish_local(path, meta) do
     bytes = File.read!(path)
     h = Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 

@@ -49,7 +49,6 @@ defmodule ClayWeb.PrintComponents do
   attr :printers, :list, required: true, doc: "[{title, id}] for the picker"
   attr :printer, :string, required: true
   attr :report, :map, default: nil, doc: "the last export's report, for each plate's time"
-  attr :read_only, :boolean, default: false, doc: "the account can't lay plates out"
   attr :undo, :boolean, default: false, doc: "Arrange replaced the user's arrangement"
   attr :dismissed, :any, default: nil, doc: "the overflow key the user dismissed (Clay.Plates)"
   attr :names, :map, default: %{}, doc: "object id => name, for the job's words"
@@ -92,7 +91,7 @@ defmodule ClayWeb.PrintComponents do
                 value={@printer}
                 options={@printers}
                 label="Printer"
-                disabled={@running or @read_only}
+                disabled={@running}
               />
             </:trailing>
           </.list_row>
@@ -113,7 +112,7 @@ defmodule ClayWeb.PrintComponents do
         aria-label="Plates"
         class="space-y-3"
       >
-        <.group :if={@running or (is_nil(@layout) and !@read_only and !@failed and is_nil(@report))}>
+        <.group :if={@running or (is_nil(@layout) and !@failed and is_nil(@report))}>
           <.list_row
             id="plates-progress"
             title="Laying out the plates"
@@ -174,7 +173,7 @@ defmodule ClayWeb.PrintComponents do
           {Enum.map_join(@towers, " ", &ExportComponents.plain(&1["message"], @names))}
         </.notice>
 
-        <div :if={@layout && !@running && !@read_only} class="flex items-center gap-3">
+        <div :if={@layout && !@running} class="flex items-center gap-3">
           <.button
             id="plates-arrange"
             variant="tinted"
@@ -212,19 +211,6 @@ defmodule ClayWeb.PrintComponents do
         <.button :if={@undo} id="plates-undo" size="sm" variant="plain" phx-click="plates_undo">
           Undo Arrange
         </.button>
-      </:action>
-    </.notice>
-
-    <.notice
-      :if={@read_only and is_nil(@layout) and !@running}
-      id="plates-read-only"
-      tone="fail"
-      icon="hero-lock-closed-mini"
-      title="Your projects are read-only"
-    >
-      Add an allowance to lay out the plates.
-      <:action>
-        <.button size="sm" variant="plain" navigate={~p"/usage"}>Add an allowance</.button>
       </:action>
     </.notice>
     """

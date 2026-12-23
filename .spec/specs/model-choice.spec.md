@@ -74,7 +74,7 @@ decisions:
     and live catalog discovery updates for Codex, Antigravity and Grok must
     refresh open pickers.
     The sheet must space its content fields apart. The menu detail must use the
-    model name without backend or effort. The choice entry must remain reachable while jobs run. Hosted must hide and refuse these controls.
+    model name without backend or effort. The choice entry must remain reachable while jobs run.
 - id: clay.model_choice.commands
   priority: must
   statement: >-
@@ -84,7 +84,6 @@ decisions:
     uses the thread and turn protocol parameters. Antigravity and Grok ACP use
     session/set_config_option for model and thought_level or reasoning_effort.
     Eval overrides must win.
-    Hosted must ignore stored choices.
     Small-model calls must keep their existing model and effort.
     A resumed local Claude turn with no chosen model must select default through
     its transport, so the conversation stops using a previously selected model.
@@ -92,8 +91,6 @@ decisions:
     structured conversation handoff from chat_events (goal, recent turns,
     design revision, drafts, open items and attachments) into the new or returning
     session without nesting or losing context.
-    Hosted must not gain a local model override, and an eval model override
-    must still win.
 - id: clay.model_choice.usage
   priority: must
   statement: >-
@@ -147,6 +144,6 @@ current project and applies all backend, model and effort rules above.
 
 ## B4 shell registration
 
-B4 moves the effective choice entry beside the Talk composer on desktop and phone. The existing sheet, persistence and hosted refusals remain.
+B4 moves the effective choice entry beside the Talk composer on desktop and phone. The existing sheet and persistence remain.
 
 C3 keeps model and effort destinations unchanged in the shared header while making Print reachable before the first landing and for explicit draft sources.

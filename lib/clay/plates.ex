@@ -44,8 +44,7 @@ defmodule Clay.Plates do
     progress = opts[:on_progress] || fn _, _ -> :ok end
     progress.("rendering parts", 0.0)
 
-    with :ok <- Clay.Hosted.local_only(),
-         {:ok, printer} <- Export.printer(project, opts[:printer]),
+    with {:ok, printer} <- Export.printer(project, opts[:printer]),
          {:ok, _} <- render(project),
          # Hashed before anything is read, so an edit made meanwhile leaves this layout stale.
          hash = input_hash(project, printer["id"]),

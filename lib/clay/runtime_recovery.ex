@@ -38,13 +38,7 @@ defmodule Clay.RuntimeRecovery do
   end
 
   def recoveries(booted_at) do
-    steps = [
-      {Clay.Jobs, :recover, [booted_at]},
-      {Clay.Sandbox.Launcher, :recover, []},
-      {Clay.FitClaims.PhotoJob, :recover, [booted_at]}
-    ]
-
-    steps ++ Clay.Proposals.Recovery.steps(booted_at)
+    [{Clay.Jobs, :recover, [booted_at]} | Clay.Proposals.Recovery.steps(booted_at)]
   end
 
   @impl GenServer

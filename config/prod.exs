@@ -18,11 +18,6 @@ config :clay, ClayWeb.Endpoint,
     exclude: [paths: ["/health"], conn: {Clay.Local, :plain_http?, []}]
   ]
 
-config :clay, ClayGateway.Endpoint,
-  code_reloader: false,
-  watchers: [],
-  force_ssl: [hsts: true]
-
 # Do not print debug messages in production
 config :logger, level: :info
 

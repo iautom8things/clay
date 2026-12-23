@@ -156,7 +156,7 @@ defmodule Clay.Proposals.Outcome do
     changed? =
       proposal.metrics["changed"] == true || match?([_ | _], proposal.metrics["changed"])
 
-    draft_work? = Clay.Hosted.owner_mode?() and uncopied(proposal) != []
+    draft_work? = uncopied(proposal) != []
 
     ended? and ((parts > 0 and changed?) or draft_work?)
   end

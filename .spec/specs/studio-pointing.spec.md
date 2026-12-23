@@ -79,9 +79,9 @@ decisions:
   covers:
     - clay.studio_pointing.delivery
 - id: clay.studio_pointing.scenario.idle
-  given: ["The agent is idle or the project is screened."]
+  given: ["The agent is idle."]
   when: ["The person creates a pin, waits, then explicitly submits."]
-  then: ["No unasked turn starts; submission uses screening and the existing message path."]
+  then: ["No unasked turn starts; submission uses the existing message path."]
   covers:
     - clay.studio_pointing.idle
 - id: clay.studio_pointing.scenario.stale

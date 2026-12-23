@@ -22,10 +22,6 @@ defmodule ClayWeb.DesignLiveTest do
     assert has_element?(view, "#design-theme input[value=dark]")
     assert has_element?(view, "#demo-sheet[data-show=false]")
 
-    for title <- ["Clay didn't start on this", "Review requested", "Cleared after review"] do
-      assert has_element?(view, "section#chat .kc-screening", title)
-    end
-
     for n <- 1..3,
         do:
           assert(

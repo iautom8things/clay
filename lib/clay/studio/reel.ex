@@ -13,9 +13,7 @@ defmodule Clay.Studio.Reel do
   room under its project's turn limit.
   """
   def record(project, %Cue{} = cue, opts \\ []) do
-    unless Clay.Hosted.enabled?() do
-      ReelRetention.locked(fn -> record_locked(project, cue, opts) end)
-    end
+    ReelRetention.locked(fn -> record_locked(project, cue, opts) end)
   rescue
     _ -> {:error, :recording_unavailable}
   catch
@@ -391,11 +389,7 @@ defmodule Clay.Studio.Reel do
 
   # Readers wait for queued cues first, so a page can open a frame it was just sent.
   defp local(fun) do
-    if Clay.Hosted.enabled?() do
-      {:error, :unavailable}
-    else
-      Clay.Studio.ReelWriter.sync()
-      ReelRetention.locked(fun)
-    end
+    Clay.Studio.ReelWriter.sync()
+    ReelRetention.locked(fun)
   end
 end

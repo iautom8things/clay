@@ -155,8 +155,6 @@ Clay validates every load and every change, and reports all problems at once:
   pairing it lifts (a volume on a part a plugin made) does the same to an
   earlier build. A `cut_connection`, `derived.cut_role` or `print.spares`
   is an unknown field to a build from before them, with the same effect.
-  Hosted control and the worker ship from one release, so they always
-  agree.
 
 ### Sources
 
@@ -416,8 +414,6 @@ of the part's `.scad` can't lose it. Every rule lives in `Clay.Scene.Volume`.
   - "Clay couldn't carve the Stand cleanly: its surface crosses itself. Ask
     in the chat to repair it."
   - "Carving takes away all of the Stand."
-  - Hosted, a body over the 50 MB mesh limit: "The Stand is too big to carve
-    in hosted Clay (54 MB)."
 - **Notes on the part:** "Clay closed 3 small gaps in the Stand's surface
   before carving it." (an opening 5 mm or wider reads "Clay closed a 40 mm
   opening in the Stand's surface before carving it: check it looks right."),
@@ -425,13 +421,13 @@ of the part's `.scad` can't lose it. Every rule lives in `Clay.Scene.Volume`.
   "Carving cuts the Stand into 2 pieces."
 - **Words for what the part has** (`Volume.verb/1`): the errors and notes
   above are a part with carves. A part with only adds is added to ("Clay
-  can't add to the Stand: its surface is inside out.", "too big to add to in
-  hosted Clay", "before adding to it"), and one with both is changed ("Clay
+  can't add to the Stand: its surface is inside out.", "before
+  adding to it"), and one with both is changed ("Clay
   can't change the Stand: ...", "before changing it"). Only carves take
   material away or cut a part in pieces, so "Carving takes away all of the
   Stand." and "Carving cuts the Stand into 2 pieces." keep their words.
-- **No agent's name.** The manifest stores this copy for local and hosted
-  Clay alike, so it says "ask in the chat", never Claude or Clay.
+- **No agent's name.** The manifest stores this copy whichever agent runs, so
+  it says "ask in the chat", never Claude or Clay.
 - **Warnings on the volume:** "Carves nothing" (it removes under 1 mm³ and
   under 2% of itself, so a 1 × 1 mm pin hole is never flagged), "Already a
   hole in the Stand" (a fit carve over a hole the part already has, which it
@@ -611,9 +607,7 @@ A part with volumes (Volumes, above) renders in steps:
   body and compose, and its holes render when its hole rows change.
 - A part whose carving failed still settles: its boxes come from its body's
   sidecar. Pruning removes a part's body and compose spec once it has no
-  volumes, and its holes render once no add needs it. Hosted, the mirror
-  skips `*.body.stl` and `*.holes.stl`, which no page reads; the worker's
-  checkpoint keeps them for the next turn.
+  volumes, and its holes render once no add needs it.
 
 A project with no volumes renders as it did before them, with the same keys
 and files, so adding the feature re-rendered nothing.
@@ -733,8 +727,8 @@ clay-py compose --spec S.json
              "repaired": {"loops", "widest_mm", "flipped"} | null,
              "effects": {"<carve id>": {"removed_mm3", "sealed", "already"},
                          "<add id>": {"added_mm3", "trimmed_by": ["<protect id>"], "floats"}}}
-    -> error {"code": "not_closed" | "inverted" | "empty" | "unreadable" | "self_intersecting" | "too_large",
-              "message", "open_edges" | "id" | "mb"}
+    -> error {"code": "not_closed" | "inverted" | "empty" | "unreadable" | "self_intersecting",
+              "message", "open_edges" | "id"}
 clay-py fit --spec S.json --out-dir DIR
     S.json: {"times": [t, ...],
              "objects": [{"id", "role", "stl", "clearance", "frames": [[16], ...]}],
@@ -776,8 +770,7 @@ piece of U that holds none of the body. `pieces` counts positive shells (by
 `clay_py.pieces`' 1 mm rule when the carves raise F's count) and `hollows`
 the sealed voids the carves made. This build doesn't cut catalog holes yet:
 a non-empty `holes` is refused.
-Hosted, the spec's meshes are checked like any upload, and a body over the
-50 MB cap fails `too_large`. trimesh loads only for an ASCII STL, an open
+trimesh loads only for an ASCII STL, an open
 body or a carve that splits the part.
 
 `look` renders with OpenSCAD in preview mode, one PNG per view, and composes
@@ -862,7 +855,7 @@ Server to client:
 | `viewer:guide` | the assembly guide's step (docs/ASSEMBLY.md 5.2) |
 | `viewer:plates` | Print mode (docs/DESIGN.md 7.13): `{on: true, busy, read_only, plate, bed, spacing, tower_gap, plates, parts}`, `Clay.Plates`' layout with the plate in view, or `{on: false}` to put the parts back. `bed` is `{size, height, usable, exclude}` in mm; each plate is `{n, name, kind, fill, tower, moved, objects}`, its `objects` `{id, at, turn_z, custom}` and `tower` the prime tower's corner or null; each part has its `name`, `matrix` (row-major, its STL to its print pose over the bed point `at`), `footprint`, `pad`, `color` and the colours its print extras paint, `paint`, when there are any. While `busy` with no `plates`, one plate shows under the model, on the catalog's bed. With `read_only` nothing drags or turns. After the viewer's own drop or plate tap the server sends nothing back; it sends again when it refuses one. |
 | `viewer:color` | Colors mode (docs/DESIGN.md 7.7, 7.8): `{on: true, object, base: {color, material}, current: {color, material, name}, strokes, locked, show, busy, command}`, or `{on: false}` to end it. A stroke is `{color, material, name, erase, part, twin?}` with a part rule (docs/PLUGINS.md 2.7); `twin`, when Mirror made one, is the list index of its mirror twin. `strokes` comes when Colors opens (the part's stored strokes, the ones closed unapplied this session, or the agent's proposal), again with an agent's proposal while it is open, and again when the part's stored paint changed while it is open (the agent painted it) and the person has no strokes of their own; it is null otherwise. The viewer keeps the strokes it replaced on its Undo stack. `locked` are the paint entries that aren't part rules, as 1-based owners in the part's paint view: their faces stay and the strokes replay over them. `current` is the colour to paint with, and recolours a selected marker when it changes. `show: false` hides the paint. `command` `{name: clear \| recolor, n, from?, to?}` runs once per `n`; `recolor` moves every stroke in `from` (`{color, material}`) to `to` (`{color, material, name, erase}`). |
-| `viewer:curve_split` | Curve split (docs/DESIGN.md 7.7, 7.8): `{on: true, object, step: mark \| surface \| cut, method: tap \| draw, sign: take \| keep, snap, seeds, curve, preview, fresh, params, busy, command}`, or `{on: false}` to end it. A seed is a part rule plus `keep` (docs/PLUGINS.md 8.1); `curve` is loops of points in the part frame. `seeds` and `curve` come when the server sets them (on open, the agent's proposal) and are null after: the viewer owns the marks it makes. `preview` is null until Generating ran, then `{base, result}`: `base` is the folder's URL ending in `/` (add `piece.bin`, `caps.bin`, `field.bin`), `result` the `clay-py curve-split` result (docs/PLUGINS.md 8.1), a refusal included. `fresh` is true when `preview` was made for the marking the server holds now; the viewer draws Generating's added seams and a refusal's `where` markers only while it is. `params` is what Start cut makes, every auto filled in: `{fill, plug_on: piece \| rest, stop, area, height, taper, tolerance}`. `command` `{name: undo \| clear \| close \| smaller \| bigger \| show_attached \| continue, n}` runs once per `n`. The server sends `continue` with the agent's `show_user` proposal (not hosted): the viewer waits until the part is prepared, the marks adopted and the render hashed, then flushes the marking and sends `curve_split_continue`. |
+| `viewer:curve_split` | Curve split (docs/DESIGN.md 7.7, 7.8): `{on: true, object, step: mark \| surface \| cut, method: tap \| draw, sign: take \| keep, snap, seeds, curve, preview, fresh, params, busy, command}`, or `{on: false}` to end it. A seed is a part rule plus `keep` (docs/PLUGINS.md 8.1); `curve` is loops of points in the part frame. `seeds` and `curve` come when the server sets them (on open, the agent's proposal) and are null after: the viewer owns the marks it makes. `preview` is null until Generating ran, then `{base, result}`: `base` is the folder's URL ending in `/` (add `piece.bin`, `caps.bin`, `field.bin`), `result` the `clay-py curve-split` result (docs/PLUGINS.md 8.1), a refusal included. `fresh` is true when `preview` was made for the marking the server holds now; the viewer draws Generating's added seams and a refusal's `where` markers only while it is. `params` is what Start cut makes, every auto filled in: `{fill, plug_on: piece \| rest, stop, area, height, taper, tolerance}`. `command` `{name: undo \| clear \| close \| smaller \| bigger \| show_attached \| continue, n}` runs once per `n`. The server sends `continue` with the agent's `show_user` proposal: the viewer waits until the part is prepared, the marks adopted and the render hashed, then flushes the marking and sends `curve_split_continue`. |
 | `viewer:show` | the agent's `show_user` (docs/AGENT.md, "Showing the user"): `{camera?, section?, explode?, t?, tab}`. `camera` is `{azimuth?, elevation?, distance?, size?, center?, fit?}` in `look`'s terms; `section` is `{axis, offset, keep}` or `false`; `tab` is a tab to open (`print` opens Print mode, `laser` the Laser sheet) or null. The hook opens it with the `tab`, `export_open` or `laser_open` event, only while no text field has the focus. |
 
 Client to server (`pushEvent`):
@@ -876,17 +869,17 @@ Client to server (`pushEvent`):
 | `viewer:alerts` | `{}`: the collision warning was tapped. The Objects tab opens at the fit card and runs a check if there's none. |
 | `viewer:guide_tap` | `{dir: next \| prev}`: a swipe in guide mode (docs/ASSEMBLY.md 5.2) |
 | `plates_pick` | `{n, viewer?}`: Print mode turned to plate n; `viewer: true` when the canvas turned it, so the server doesn't echo it |
-| `plates_place` | `{id, plate, at: [x, y], turn_z}`: a part dropped or turned in Print mode, already checked for spacing in the browser. A plate past the last opens a new one. Refused, with the plates pushed back, while a layout runs, for a read-only account or when the layout is stale. Not sent hosted. |
+| `plates_place` | `{id, plate, at: [x, y], turn_z}`: a part dropped or turned in Print mode, already checked for spacing in the browser. A plate past the last opens a new one. Refused, with the plates pushed back, while a layout runs or when the layout is stale. |
 | `toggle_visible` | `{id}`: Hide on the viewer's rail, the same event as the eye in Objects |
 | `viewer:color_strokes` | `{object, strokes, areas?}`, debounced 250 ms after each change in Colors mode, the strokes in `viewer:color`'s shape. `areas` is `[{color, material, area_mm2}]`, what each colour covers now. The reply is `{ok: true}` or `{error}`, which the viewer shows. |
 | `color_open` | `{object, strokes?}`: the Colors tool (key C) on the selected part. After a reconnect the viewer sends the strokes it painted and hadn't applied, and Colors opens with them. |
 | `color_close` | `{}`: Esc or C leaves Colors; the strokes stay for the session |
-| `color_apply` | `{}`: Enter applies the strokes, the panel's Apply. Refused hosted. |
+| `color_apply` | `{}`: Enter applies the strokes, the panel's Apply. |
 | `viewer:curve_split_mark` | `{object, method, seeds, curve, closed, drawing, attached, piece: {count, size, share}}`, debounced 250 ms after each tap or point in Curve split's step 1. `curve` holds the closed loops and `drawing` counts the points of the loop still being drawn. `attached` counts the places a drawn curve still leaves the piece on. The reply is `{ok: true}` or `{error}`, which the viewer shows. |
 | `viewer:curve_split_flip` | `{plug_on: piece \| rest}`: the plug's arrow tapped in step 2. Ignored while it cuts, and for a side with no room. |
 | `curve_split_open` | `{object}`: the Split off tool (key K) on the selected part |
 | `curve_split_close` | `{}`: Esc leaves Curve split |
-| `curve_split_continue` | `{}`: Enter on step 1 runs Generating, the panel's Continue. Refused hosted. |
+| `curve_split_continue` | `{}`: Enter on step 1 runs Generating, the panel's Continue. |
 | `curve_split_inspection` | `{}`: the panel's inspection (docs/COMPLIANCE.md "Cut inspection"). The reply is `{state: {generation, registered, loaded, accepted, exterior, required_assets, notices, binding, synthetic, busy}, refusal}`, where `refusal` is `{code, stage, fields}` for the last check that refused, or null. A stale candidate's refusal is `{code: "stale", stage: "freshness", fields}`, `scene` or `file` for each change. `notices` lists `{object, source, text}` for each input the plan couldn't hash, to show as is with a way to plan again. Presentation only. No viewer sends it yet. |
 | `curve_split_inspection_loaded` | `{candidate, pose, patch, generation, assets}`: the registered `binding`'s candidate, pose and patch at the current `generation`, with every `required_assets` `{file, sha256}` loaded, each once. The reply is `{pending: true}` or `{error}`; the checked answer stays on the server. |
 | `curve_split_inspection_accept` | The same acknowledgement, after loading: Allow exterior changes for exactly what was inspected. |
@@ -912,10 +905,6 @@ so an empty view says "Rendering the model" instead of looking broken, and a
 model on screen desaturates under a light sweep until the new one arrives.
 Plugin input checks and print settings that leave the model unchanged show
 progress on the job and keep the model still.
-Hosted, `data-undrawn` is `"true"` while the mirrored version has objects but
-no manifest (the worker's settle was cut, or the manifest was too big to
-mirror), and an empty view says "This version
-isn't drawn" instead of "No model yet".
 The viewer also talks to the page shell through window events (`clay:insets`
 in, `clay:mode` out); docs/DESIGN.md 4.4 has that contract.
 
@@ -1006,8 +995,6 @@ precompressed gzip; downloads retain raw bytes. Legacy files without `h` still
 use the existing transport. The controller refuses a symlinked or stale gzip. Viewer STL URLs use immutable
 content-addressed hard links. Current and one preceding version stay available
 per object; the mutable STL remains the render/adoption input.
-Hosted renders keep mutable STL URLs and regular checkpoint files without these
-local transport assets.
 
 Draft cues use `draft:<id>` beneath the persisted parent UUID and tenant. Cue
 mesh URLs use `/files/<parent>/.clay/drafts/<id>/...`. Draft manifests keep their
@@ -1015,7 +1002,7 @@ existing internal URLs for compatibility with `Drafts.viewer_manifest/2`.
 Partial bridge notifications always name the draft. They refresh only the
 selected feed and do not start following. Ordered subscribers can receive hidden
 feed rows; "Resident feeds and views" below covers how the client draws them. Private scratch renders
-and hosted workers emit no local studio cues. No draft cue writes a parent job,
+emit no studio cues. No draft cue writes a parent job,
 chat event or history entry under the draft's derived key.
 
 ## Director authority

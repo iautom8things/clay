@@ -87,7 +87,7 @@ config :clay, sketch_spike: true
 # One trusted user on this Mac: sign in as the local owner instead of asking.
 config :clay, local_owner: true
 
-# Dev logs stay readable on your own machine; hosted and test builds redact them.
+# Dev logs stay readable on your own machine; release and test builds redact them.
 config :clay, redact_logs: false
 
 config :logger, level: if(service?, do: :info, else: :debug)
@@ -111,15 +111,6 @@ config :phoenix_live_view,
 
 config :clay, Clay.Mailer, adapter: Swoosh.Adapters.Local
 config :swoosh, :api_client, false
-
-# BYO keys on this Mac: a local KMS stand-in and a dev-only gateway keypair.
-# Hosted mode refuses the local adapter.
-byo_gateway_private_key = Base.decode64!("8KJ0ZsBY1k5f5xHrqZ7+Q2y5r3oQ4L7h4cX7oV3Dk0M=")
-
-config :clay,
-  byo_kms: [adapter: Clay.Byo.Kms.Local, master_key: :binary.copy(<<11>>, 32)],
-  gateway_credential_private_key: byo_gateway_private_key,
-  byo_gateway_public_key: elem(:crypto.generate_key(:ecdh, :x25519, byo_gateway_private_key), 0)
 
 # Optional ACP setup is confined to the Mac development service.
 config :clay, :antigravity_dev, true

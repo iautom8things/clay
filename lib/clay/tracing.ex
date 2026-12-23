@@ -59,19 +59,6 @@ defmodule Clay.Tracing do
     end
   end
 
-  @doc """
-  Checks that `photo`, a project-relative image, shows the Clay mat flat enough
-  to measure on, with `clay-py mat-check`. Returns `{:ok, %{"paper" =>,
-  "marker_rms_mm" =>, "markers" =>, "missing" =>}}`, or `{:error, msg}` saying
-  how to retake it.
-  """
-  def check_mat(%Project{} = project, photo) do
-    with {:ok, image} <- photo_path(project, photo),
-         {:ok, done} <- Cli.py(["mat-check", "--image", image], timeout: @timeout) do
-      {:ok, Map.take(done, ~w(paper marker_rms_mm markers missing))}
-    end
-  end
-
   defp photo_path(project, photo) do
     with true <- is_binary(photo),
          {:ok, path} <- Projects.safe_path(project, photo),

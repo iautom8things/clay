@@ -1,10 +1,9 @@
 defmodule Clay.ObservabilityTest do
-  # shared: application config hosted, role is global
+  # shared: the application Reporter child is stopped and restarted
   use Clay.DataCase, async: false
   @moduletag area: :runner
   use Oban.Testing, repo: Clay.Repo
   import ExUnit.CaptureLog
-  import Clay.AccountsFixtures
   import Clay.StorageFixtures
   require Logger
   alias Clay.Observability
@@ -30,52 +29,17 @@ defmodule Clay.ObservabilityTest do
     if self() == owner, do: send(owner, {:observed, event, measurements, metadata})
   end
 
-  test "the ten metrics match section 6 and expose only bounded dimensions" do
-    assert Enum.map(Metrics.definitions(), & &1.id) == [
-             :queue_age,
-             :task_start_latency,
-             :image_pull_time,
-             :sandbox_minutes,
-             :gateway_rejections,
-             :tpm_used,
-             :ledger_spend_rate,
-             :reaper_actions,
-             :failed_promotions,
-             :web_5xx
-           ]
-
-    assert Enum.map(Metrics.metrics(), & &1.tags) == [
-             [],
-             [],
-             [],
-             [],
-             [:reason],
-             [],
-             [],
-             [:action],
-             [],
-             []
-           ]
-
+  test "metrics carry only correlation IDs and never the caller's content" do
+    assert Enum.map(Metrics.definitions(), & &1.id) == [:queue_age, :web_5xx]
+    assert Enum.all?(Metrics.metrics(), &(&1.tags == []))
     assert Enum.all?(Metrics.metrics(), &(&1 in ClayWeb.Telemetry.metrics()))
+    assert Reporter in Clay.Application.children()
 
-    for role <- [:control, :gateway, :worker] do
-      assert Reporter in Clay.Application.children(role)
-    end
+    Observability.record(:web_5xx, 1, %{prompt: "secret"})
+    assert_received {:observed, [:clay, :metric], %{value: 1}, metadata}
 
-    for n <- 1..100 do
-      Observability.record(:gateway_rejections, 1, %{reason: "unbounded-#{n}", prompt: "secret"})
-      assert_received {:observed, [:clay, :metric], %{value: 1}, %{reason: :other} = metadata}
-
-      assert Map.keys(metadata) |> Enum.sort() == [
-               :job_id,
-               :metric,
-               :project_id,
-               :reason,
-               :session_id,
-               :tenant_id
-             ]
-    end
+    assert Map.keys(metadata) |> Enum.sort() ==
+             [:job_id, :metric, :project_id, :session_id, :tenant_id]
   end
 
   test "the installed primary filter removes raw messages, reports, metadata and report callbacks" do
@@ -187,10 +151,10 @@ defmodule Clay.ObservabilityTest do
   end
 
   @tag :tmp_dir
-  test "real job construction and failed promotion emit correlation and numeric failures", %{
+  test "a failed job emits its correlation IDs and no message", %{
     tmp_dir: dir
   } do
-    {actor, project} = project_fixture(Path.join(dir, "project"))
+    {_actor, project} = project_fixture(Path.join(dir, "project"))
     session = Ecto.UUID.generate()
 
     id =
@@ -201,9 +165,6 @@ defmodule Clay.ObservabilityTest do
     log =
       capture_log([level: :info], fn ->
         assert %{cancelled: 1} = Oban.drain_queue(queue: :pipeline)
-
-        assert {:error, :invalid_claim} =
-                 Clay.Storage.Checkpoints.promote(actor, project, "token", 0, %{})
       end)
 
     refute log =~ "private prompt"
@@ -214,31 +175,9 @@ defmodule Clay.ObservabilityTest do
 
     assert metadata.tenant_id == project.tenant_id
     assert metadata.project_id == project.id
-    assert_received {:observed, [:clay, :metric], %{value: 1}, %{metric: :failed_promotions}}
   end
 
-  test "ledger polling counts settled dollars and sandbox minutes once across retries" do
-    tenant = user_fixture().tenant_id
-    # Postgres admits on its own clock, which can trail this one.
-    start = DateTime.add(DateTime.utc_now(), -1, :minute)
-
-    {:ok, _} =
-      Clay.Usage.configure_account(tenant, :credits, start, DateTime.shift(start, month: 1))
-
-    {:ok, _} = Clay.Usage.top_up(tenant, :starter, "observability")
-    session = Ecto.UUID.generate()
-    id = Ecto.UUID.generate()
-    {:ok, _} = Clay.Usage.reserve(tenant, session, id, 10, sandbox_seconds: 120)
-    {:ok, _} = Clay.Usage.settle(tenant, id, 2, sandbox_seconds: 120)
-    {:ok, _} = Clay.Usage.settle(tenant, id, 2, sandbox_seconds: 120)
-    Observability.poll_ledger()
-    assert_received {:observed, [:clay, :metric], %{value: spend}, %{metric: :ledger_spend_rate}}
-    assert_in_delta spend, 0.08, 0.000001
-    assert_received {:observed, [:clay, :metric], %{value: minutes}, %{metric: :sandbox_minutes}}
-    assert minutes == 2
-  end
-
-  test "provider categories and cache share exclude content and feed TPM" do
+  test "provider categories and cache share exclude content" do
     Observability.provider_usage(%{session_id: Ecto.UUID.generate()}, %{
       "ordinary_input" => 10,
       "cache_write" => 20,
@@ -258,8 +197,6 @@ defmodule Clay.ObservabilityTest do
              cache_read_share: 0.7,
              cost_usd: 0.01
            }
-
-    assert_received {:observed, [:clay, :metric], %{value: 105}, %{metric: :tpm_used}}
   end
 
   test "oversized categories stay unknown in the shared provider telemetry API" do
@@ -272,51 +209,6 @@ defmodule Clay.ObservabilityTest do
 
     assert_received {:observed, [:clay, :provider, :usage],
                      %{ordinary_input: nil, cache_read_share: nil, output: 2}, _}
-
-    refute_received {:observed, [:clay, :metric], _, %{metric: :tpm_used}}
-  end
-
-  @tag :tmp_dir
-  test "hosted and worker CLI accounting cannot supply authoritative gateway TPM", %{
-    tmp_dir: directory
-  } do
-    File.write!(Path.join(directory, "usage.scad"), "cube(1);")
-    {_actor, project} = project_fixture(directory)
-    previous = Map.new([:role, :hosted], &{&1, Application.fetch_env(:clay, &1)})
-
-    on_exit(fn ->
-      for {key, value} <- previous do
-        case value do
-          {:ok, value} -> Application.put_env(:clay, key, value)
-          :error -> Application.delete_env(:clay, key)
-        end
-      end
-    end)
-
-    state =
-      Clay.Agent.Usage.put(Clay.Agent.Usage.new(), :turn, %{
-        "ordinary_input" => 10,
-        "cache_write" => 0,
-        "cache_read" => 5,
-        "output" => 2
-      })
-
-    for {role, hosted} <- [worker: true, worker: false, control: true] do
-      Application.put_env(:clay, :role, role)
-      Application.put_env(:clay, :hosted, hosted)
-
-      if hosted do
-        assert Clay.Agent.Usage.record(project.id, "claude", state) == nil
-        refute_received {:observed, [:clay, :provider, :usage], _, _}
-      else
-        assert %{"ordinary_input" => 10} = Clay.Agent.Usage.record(project.id, "claude", state)
-
-        assert_received {:observed, [:clay, :provider, :usage],
-                         %{ordinary_input: 10, cache_read: 5, output: 2}, _}
-      end
-
-      refute_received {:observed, [:clay, :metric], _, %{metric: :tpm_used}}
-    end
   end
 
   test "queue age measures the oldest due job and resets to zero when empty" do
@@ -343,26 +235,26 @@ defmodule Clay.ObservabilityTest do
     )
 
     for value <- [10, 20, 30, 40, 100] do
-      Observability.record(:task_start_latency, value, %{
+      Observability.record(:queue_age, value, %{
         tenant_id: Ecto.UUID.generate(),
         prompt: "secret"
       })
     end
 
-    assert %{{"TaskStartLatency", %{}} => %{count: 5, sum: 200, p50: 30, p95: 100}} =
+    assert %{{"QueueAge", %{}} => %{count: 5, sum: 200, p50: 30, p95: 100}} =
              Reporter.snapshot()
 
     assert :ok = Reporter.flush()
 
     assert_receive {:metric_batch, _,
-                    [%{name: "TaskStartLatency", count: 5, sum: 200, labels: %{}} = sample]}
+                    [%{name: "QueueAge", count: 5, sum: 200, labels: %{}} = sample]}
 
     refute Map.has_key?(sample, :tenant_id)
     refute Map.has_key?(sample, :prompt)
     assert_receive {:metric_batch, _, [^sample]}
   end
 
-  test "Phoenix 5xx and gateway refusals feed the application reporter" do
+  test "Phoenix 5xx responses feed the application reporter" do
     before = Reporter.snapshot()
 
     :telemetry.execute([:phoenix, :endpoint, :stop], %{duration: 1}, %{
@@ -396,17 +288,8 @@ defmodule Clay.ObservabilityTest do
     refute log =~ "private-error"
     refute log =~ "X-Amz-Signature"
 
-    socket = %Phoenix.Socket{}
-    transport = {%{}, socket}
-
-    assert {:stop, :normal, 1009, ^transport} =
-             ClayGateway.RunnerSocket.handle_in({String.duplicate("x", 131_073), %{}}, transport)
-
     after_samples = Reporter.snapshot()
     count = fn snapshot, key -> get_in(snapshot, [key, :count]) || 0 end
     assert count.(after_samples, {"Web5xx", %{}}) == count.(before, {"Web5xx", %{}}) + 2
-
-    assert count.(after_samples, {"GatewayRejections", %{reason: :frame_too_large}}) ==
-             count.(before, {"GatewayRejections", %{reason: :frame_too_large}}) + 1
   end
 end

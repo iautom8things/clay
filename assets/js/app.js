@@ -114,15 +114,13 @@ const initial = el ? clayPrepareStudio(el) : null
 
 // Keep the client setup here so service-mode transport changes share the same entry.
 import("./studio_loader.js").then(shell => {
-const {LiveSocket, Socket, colocatedHooks, ModelViewer, AreaSwitcher, Turnstile, uploaders, areaHold, StudioShell, StudioCommands} = shell
+const {LiveSocket, Socket, colocatedHooks, ModelViewer, AreaSwitcher, areaHold, StudioShell, StudioCommands} = shell
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   timeout: 30000,
-  longPollFallbackMs: document.querySelector("[data-longpoll-fallback]") ? 2500 : undefined,
-  // Minutes east of UTC, so hosted Clay shows times on the viewer's clock (ClayWeb.LocalTime).
+  // Minutes east of UTC, so Clay shows times on the viewer's clock (ClayWeb.LocalTime).
   params: () => ({_csrf_token: csrfToken, tz_offset: -new Date().getTimezoneOffset(), area_hold: areaHold()}),
-  hooks: {...colocatedHooks, ModelViewer, AreaSwitcher, Turnstile, StudioShell, StudioCommands},
-  uploaders,
+  hooks: {...colocatedHooks, ModelViewer, AreaSwitcher, StudioShell, StudioCommands},
 })
 shell.boot(liveSocket, initial, clayPrepareStudio)
 }, error => {

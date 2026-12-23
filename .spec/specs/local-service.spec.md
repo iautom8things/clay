@@ -24,7 +24,6 @@ surface:
   - lib/clay_web/plugs/activity.ex
   - lib/clay_web/browser_activity.ex
   - lib/clay_web/endpoint_isolation.ex
-  - lib/clay_web/plugs/download_origin.ex
   - assets/js/app.js
 decisions:
   - clay.decision.turns_are_broadcasts
@@ -85,12 +84,6 @@ decisions:
     Clay without the check must not. update --now must skip the wait for people
     but still wait for agent turns. After 30 minutes update must exit 75
     without restarting.
-- id: clay.local_service.transport
-  priority: must
-  statement: >-
-    Only hosted pages must configure the 2500 ms LongPoll fallback. Local pages
-    must use WebSocket even when the browser saved a previous LongPoll fallback.
-    The endpoint must retain the LongPoll transport for hosted use.
 - id: clay.local_service.logging
   priority: must
   statement: >-
@@ -195,16 +188,6 @@ decisions:
     - Update prints both reasons once, names --now and restarts only when the activity check answers empty.
     - With --now it ignores the activity check and waits only for a running agent turn.
     - An unanswered check keeps it waiting, a 404 lets it go ahead and 30 busy minutes end it with exit 75.
-- id: clay.local_service.scenario.old_fallback
-  covers:
-    - clay.local_service.transport
-  given:
-    - A local browser saved phx:fallback:LongPoll.
-  when:
-    - It reloads a local page, then loads a page with the hosted fallback marker.
-  then:
-    - Local uses WebSocket without a fallback timeout.
-    - Hosted retains the 2500 ms fallback and can use LongPoll.
 - id: clay.local_service.scenario.rotate
   covers:
     - clay.local_service.rotation
@@ -248,7 +231,6 @@ decisions:
     - clay.local_service.mode
     - clay.local_service.update
     - clay.local_service.update_waits
-    - clay.local_service.transport
     - clay.local_service.logging
     - clay.local_service.rotation
     - clay.local_service.recovery
@@ -270,9 +252,9 @@ under `clay.studio_feedback.draft_persistence`. The direct `Chat.delta/2`
 API still persists before broadcasting, so existing durable callers retain
 their read-after-broadcast behavior.
 
-D1 starts Clay.Studio.Cues in the control supervisor before RuntimeRecovery.
+D1 starts Clay.Studio.Cues in the application supervisor before RuntimeRecovery.
 Clay.Studio.ReelWriter starts just before it and owns the replay disk writes.
-The volatile delivery service does not run in workers or change the existing
+The volatile delivery service does not change the existing
 cleanup, pick-recovery and proposal-resumption ordering. Run recovery_service_test,
 recovery_order_test and the studio cue protocol tests. This change needs no
 Local service restart.

@@ -203,7 +203,7 @@ defmodule ClayWeb.Chat.Turn do
           {acc, add(run, entry), prev, comments}
 
         %{"kind" => kind} = entry, {acc, %{"stopped" => true} = run, _prev, comments}
-        when kind in ~w(status note assistant revision fit_claim) ->
+        when kind in ~w(status note assistant revision) ->
           {acc, run, entry, [entry | comments]}
 
         %{"kind" => kind} = entry, {acc, %{"stopped" => true} = run, prev, comments}
@@ -838,12 +838,11 @@ defmodule ClayWeb.Chat.Turn do
           </ol>
         </details>
       </.activity_line>
-      <p :if={@turn["turn_id"] && !@turn["usage_entry"] && !ClayWeb.ChatOnly.on?()} class="kc-status">
+      <p :if={@turn["turn_id"] && !@turn["usage_entry"]} class="kc-status">
         Usage not reported yet
       </p>
       <ClayWeb.ChatComponents.usage_meter
         :for={entry <- @turn["usage_entries"] || []}
-        :if={!ClayWeb.ChatOnly.on?()}
         entry={entry}
       />
       <div :if={@turn["pending_drafts"]} class="kc-turn-pending" aria-label="Draft work">

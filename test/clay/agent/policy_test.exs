@@ -144,22 +144,6 @@ defmodule Clay.Agent.PolicyTest do
     assert reason =~ "This command writes lid.scad"
   end
 
-  @tag spec: "clay.drafting_rule.sdk_guard"
-  test "main_file names the Main file a write would change", %{dir: dir, facts: facts} do
-    for {path, main} <- [
-          {"main.scad", "main.scad"},
-          {Path.join(dir, "alias.scad"), "main.scad"},
-          {Path.join(dir, "brand_new.scad"), "brand_new.scad"},
-          {Path.join(dir, ".clay/scene.json"), ".clay/scene.json"},
-          {Path.join(dir, ".clay/drafts/d1/lid.scad"), nil},
-          {"/tmp/scratch.py", nil},
-          {Path.join(dir, "../main.scad"), nil},
-          {42, nil}
-        ] do
-      assert Policy.main_file(facts, path) == main, inspect(path)
-    end
-  end
-
   @tag spec: "clay.drafting_rule.one_policy"
   test "ACP calls and Claude calls reach the same decision", %{dir: dir, facts: facts} do
     acp = facts

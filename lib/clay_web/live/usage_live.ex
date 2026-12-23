@@ -1,26 +1,17 @@
 defmodule ClayWeb.UsageLive do
   use ClayWeb, :live_view
-  alias Clay.{Allowance, Authz, Billing, Byo, Projects}
+  alias Clay.{Authz, Projects}
   alias Clay.Agent.{Antigravity, Codex}
   alias Clay.Agent.Catalog, as: AgentCatalog
-  alias Clay.Billing.{Catalog, Trials}
 
   @impl Phoenix.LiveView
-  def mount(params, _session, socket) do
-    socket =
-      assign(socket,
-        payment_return: params["payment"] == "pending",
-        checkout_id: params["checkout_id"],
-        codex_subscribed?: false,
-        local_loading: false
-      )
-
-    {:ok, load(socket)}
+  def mount(_params, _session, socket) do
+    {:ok, socket |> assign(codex_subscribed?: false, local_loading: false) |> load()}
   end
 
   @impl Phoenix.LiveView
   def handle_event("refresh", _, socket) do
-    if !socket.assigns.allowance.managed? and !socket.assigns.chatgpt.available? do
+    if !socket.assigns.chatgpt.available? do
       Codex.AppServer.refresh()
       scope = socket.assigns.current_scope
 
@@ -32,20 +23,6 @@ defmodule ClayWeb.UsageLive do
       {:noreply, load(socket)}
     end
   end
-
-  def handle_event("choose_offer", %{"offer" => key}, socket) do
-    case Catalog.fetch(key) do
-      {:ok, offer} when not is_map_key(offer, "seat_limit") ->
-        {:noreply, assign(socket, selected_offer: {key, offer})}
-
-      _ ->
-        {:noreply, socket}
-    end
-  end
-
-  def handle_event("cancel_offer", _, socket), do: {:noreply, assign(socket, selected_offer: nil)}
-  def handle_event("open_trial", _, socket), do: {:noreply, assign(socket, trial_sheet: true)}
-  def handle_event("close_trial", _, socket), do: {:noreply, assign(socket, trial_sheet: false)}
 
   def handle_event("chatgpt_sign_out", _, socket) do
     socket =
@@ -71,18 +48,6 @@ defmodule ClayWeb.UsageLive do
     {:noreply, assign(socket, chatgpt: Clay.ChatGPT.status())}
   end
 
-  def handle_event("byo_disconnect", _, socket) do
-    scope = socket.assigns.current_scope
-
-    socket =
-      case Byo.disconnect(scope) do
-        {:ok, _} -> put_flash(socket, :info, "OpenRouter disconnected")
-        _ -> put_flash(socket, :error, "Couldn't disconnect OpenRouter. Please try again.")
-      end
-
-    {:noreply, assign(socket, byo: Byo.status(scope))}
-  end
-
   @impl Phoenix.LiveView
   def handle_async(:local_dashboard, {:ok, summary}, socket) do
     {:noreply, assign(socket, local_summary: summary, local_loading: false)}
@@ -95,7 +60,7 @@ defmodule ClayWeb.UsageLive do
   @impl Phoenix.LiveView
   def handle_info({:codex_probe, _home}, socket) do
     case socket.assigns.local_summary do
-      %{} = summary when not socket.assigns.allowance.managed? ->
+      %{} = summary ->
         now = DateTime.utc_now()
         harnesses = refresh_codex_harness(summary.harnesses)
         windows = merge_live_codex_window(summary.windows, now)
@@ -120,62 +85,34 @@ defmodule ClayWeb.UsageLive do
         {:tenant, scope.tenant_id}
       )
 
-    allowance = Allowance.snapshot(scope)
     chatgpt = Clay.ChatGPT.status()
-    local_unmetered? = !allowance.managed? and !chatgpt.available?
+    dashboard? = !chatgpt.available?
 
     socket =
-      if local_unmetered? and connected?(socket) and !socket.assigns.codex_subscribed? do
+      if dashboard? and connected?(socket) and !socket.assigns.codex_subscribed? do
         Phoenix.PubSub.subscribe(Clay.PubSub, "codex:account")
         assign(socket, codex_subscribed?: true)
       else
         socket
       end
 
-    local_summary = if local_unmetered?, do: cached_local_dashboard()
-
     socket =
       socket
       |> assign(
-        page_title:
-          cond do
-            Clay.Local.enabled?() -> "Model use"
-            !allowance.managed? -> "Usage & plans"
-            true -> "Your allowance"
-          end,
-        allowance: allowance,
-        local_summary: local_summary,
-        local_loading: local_unmetered? and connected?(socket),
-        payment_state:
-          if(allowance.managed? and socket.assigns.payment_return,
-            do: Billing.payment_state(scope, socket.assigns.checkout_id)
-          ),
-        selected_offer: nil,
-        portal?: if(allowance.managed?, do: Billing.portal?(scope), else: false),
-        trial: if(allowance.managed?, do: Trials.status(scope)),
-        byo: if(allowance.managed?, do: Byo.status(scope)),
-        chatgpt: chatgpt,
-        trial_sheet: false,
-        now: DateTime.utc_now(),
-        checkout_form: to_form(%{}),
-        offers:
-          if(allowance.managed?,
-            do:
-              Catalog.all()
-              |> Enum.filter(fn {_key, offer} -> is_nil(offer["seat_limit"]) end)
-              |> Enum.sort_by(fn {_key, offer} -> offer["amount"] end),
-            else: []
-          )
+        page_title: if(Clay.Local.enabled?(), do: "Model use", else: "Usage & plans"),
+        local_summary: if(dashboard?, do: cached_local_dashboard()),
+        local_loading: dashboard? and connected?(socket),
+        chatgpt: chatgpt
       )
 
-    if local_unmetered? and connected?(socket) do
+    if dashboard? and connected?(socket) do
       start_async(socket, :local_dashboard, fn -> local_dashboard(scope) end)
     else
       socket
     end
   end
 
-  # Clay Local has no credits: the owner's ChatGPT plan pays for every turn.
+  # In the packaged Clay Local the owner's ChatGPT plan pays for every turn.
   @impl Phoenix.LiveView
   def render(%{chatgpt: %{available?: true}} = assigns) do
     ~H"""
@@ -272,18 +209,12 @@ defmodule ClayWeb.UsageLive do
         </.button>
         <header class="flex items-start justify-between gap-3">
           <div class="flex flex-col gap-1.5">
-            <h1 class="text-large-title font-display">
-              {if @allowance.managed?, do: "Your allowance", else: "Usage & plans"}
-            </h1>
-            <p :if={@allowance.managed?} class="text-body text-label-2">
-              Room to make, revise and get the fit right.
-            </p>
-            <p :if={!@allowance.managed?} id="usage-local" class="text-body text-label-2">
-              No allowance needed. Clay on this computer runs on your own model accounts.
+            <h1 class="text-large-title font-display">Usage & plans</h1>
+            <p id="usage-local" class="text-body text-label-2">
+              Clay on this computer runs on your own model accounts.
             </p>
           </div>
           <.button
-            :if={!@allowance.managed?}
             id="usage-refresh"
             phx-click="refresh"
             variant="gray"
@@ -297,7 +228,7 @@ defmodule ClayWeb.UsageLive do
         </header>
 
         <div
-          :if={!@allowance.managed? && @local_summary}
+          :if={@local_summary}
           id="usage-local-dashboard"
           class="flex flex-col gap-6"
         >
@@ -391,216 +322,9 @@ defmodule ClayWeb.UsageLive do
             </.button>
           </div>
         </div>
-        <%= if @allowance.managed? do %>
-          <ClayWeb.TrialComponents.trial status={@trial} now={@now} sheet={@trial_sheet} />
-          <.notice :if={@payment_state == :pending} id="payment-pending" icon="hero-clock-mini">
-            We're waiting for payment confirmation. Your balance updates after payment is verified.
-            <.button id="payment-refresh" variant="plain" size="sm" phx-click="refresh">
-              Check again
-            </.button>
-          </.notice>
-          <.notice
-            :if={@payment_state == :confirmed}
-            id="payment-confirmed"
-            icon="hero-check-circle-mini"
-          >
-            Payment confirmed.
-          </.notice>
-          <.card variant="on_canvas">
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <p class="text-footnote text-label-2">Ready for your next design</p>
-                  <p id="usage-balance" class="text-title-1 font-display">
-                    {Catalog.quantity(@allowance.balance)}
-                  </p>
-                </div>
-                <.ring value={@allowance.fraction} size="lg" label="Design allowance remaining" />
-              </div>
-              <.bar value={@allowance.fraction} label="Design allowance remaining" />
-              <.notice :if={@allowance.out? and !@allowance.read_only?} id="usage-out" tone="warn">
-                You're out of {Catalog.units()["plural"]}. Pick a pack below to keep making. Your saved projects stay available.
-              </.notice>
-              <.notice
-                :if={@allowance.low? and !@allowance.out? and !@allowance.read_only?}
-                id="usage-low"
-                tone="warn"
-              >
-                Running low. Pick a pack below when you're ready. We never buy one automatically.
-              </.notice>
-              <ClayWeb.AllowanceComponents.read_only
-                :if={@allowance.read_only?}
-                state={@allowance}
-                show_link={false}
-              />
-              <.group>
-                <.list_row
-                  id="usage-fit"
-                  title={Catalog.quantity(@allowance.fit, :fit)}
-                  subtitle="Separate allowance for a revision after a part doesn't fit."
-                />
-                <.list_row
-                  id="usage-dollars"
-                  title={Catalog.money(@allowance.spent)}
-                  subtitle="Metered model and sandbox cost used so far. This is not an additional charge."
-                />
-              </.group>
-              <p class="text-footnote text-label-2">
-                Monthly allowance is used before packs and doesn't roll over. Packs keep their own expiry date.
-              </p>
-            </div>
-          </.card>
-          <section id="usage-offers" aria-labelledby="offers-title" class="flex flex-col gap-3">
-            <h2 id="offers-title" class="text-title-2 font-display">Keep making</h2>
-            <p class="text-footnote text-label-2">
-              Choose once. Payment confirmation adds your allowance.
-            </p>
-            <.group>
-              <div :for={{key, offer} <- @offers} id={"offer-#{key}"}>
-                <.list_row title={offer["name"]} subtitle={offer_details(offer)}>
-                  <:trailing>
-                    <.button
-                      id={"buy-#{key}"}
-                      phx-click={show_sheet("checkout-sheet") |> JS.push("choose_offer")}
-                      phx-value-offer={key}
-                      variant="tinted"
-                      size="sm"
-                    >
-                      {Catalog.offer_money(offer)}
-                    </.button>
-                  </:trailing>
-                </.list_row>
-              </div>
-            </.group>
-            <.sheet
-              id="checkout-sheet"
-              show={@selected_offer != nil}
-              title="Review your allowance"
-              detents={[:fit]}
-              on_close={JS.push("cancel_offer")}
-            >
-              <.form
-                :if={@selected_offer}
-                for={@checkout_form}
-                id="pack-checkout"
-                action={~p"/billing/checkout"}
-                method="post"
-                class="flex flex-col gap-3"
-              >
-                <h3 id="checkout-selection" class="text-headline">
-                  {elem(@selected_offer, 1)["name"]} · {Catalog.offer_money(elem(@selected_offer, 1))}
-                </h3>
-                <p class="text-footnote text-label-2">{offer_details(elem(@selected_offer, 1))}</p>
-                <input type="hidden" name="offer" value={elem(@selected_offer, 0)} />
-                <ClayWeb.HumanCheck.field id="checkout-human-check" action="checkout" />
-                <.notice :if={!Clay.Turnstile.available?()} id="checkout-unavailable" tone="warn">
-                  Checkout isn't available here yet. Your saved projects stay available.
-                </.notice>
-                <div class="flex gap-2">
-                  <.button
-                    id="checkout-submit"
-                    type="submit"
-                    variant="filled"
-                    disabled={!Clay.Turnstile.available?()}
-                  >
-                    Continue to payment
-                  </.button>
-                  <.button
-                    id="checkout-cancel"
-                    type="button"
-                    variant="plain"
-                    phx-click={hide_sheet("checkout-sheet")}
-                  >
-                    Cancel
-                  </.button>
-                </div>
-              </.form>
-            </.sheet>
-          </section>
-          <section id="own-key" aria-labelledby="own-key-title" class="flex flex-col gap-3">
-            <h2 id="own-key-title" class="text-title-2 font-display">Your own model key</h2>
-            <p class="text-footnote text-label-2">
-              Pay for AI model use on your OpenRouter account. Credits still cover sandbox time.
-            </p>
-            <.group>
-              <.list_row
-                id="byo-openrouter"
-                title="OpenRouter"
-                subtitle={byo_subtitle(@byo)}
-              >
-                <:leading>
-                  <.status
-                    tone={if(@byo.provider, do: "pass", else: "neutral")}
-                    glyph={if(@byo.provider, do: "check", else: "info")}
-                  />
-                </:leading>
-                <:trailing>
-                  <.button
-                    :if={@byo.provider}
-                    id="byo-disconnect"
-                    variant="plain"
-                    size="sm"
-                    popovertarget="byo-disconnect-sheet"
-                  >
-                    Disconnect
-                  </.button>
-                  <.form
-                    :if={!@byo.provider and @byo.available?}
-                    for={@checkout_form}
-                    id="byo-connect"
-                    action={~p"/byo/openrouter"}
-                    method="post"
-                  >
-                    <.button id="byo-connect-submit" type="submit" variant="tinted" size="sm">
-                      Connect
-                    </.button>
-                  </.form>
-                </:trailing>
-              </.list_row>
-            </.group>
-            <.action_sheet
-              :if={@byo.provider}
-              id="byo-disconnect-sheet"
-              title="Disconnect OpenRouter?"
-              message="Clay deletes its copy of your key and running sessions stop using it. Connecting again needs a new approval on OpenRouter."
-              confirm_label="Disconnect"
-              on_confirm="byo_disconnect"
-            />
-            <p :if={@byo.available? or @byo.provider} class="text-footnote text-label-2">
-              While your key is connected, Clay never switches to its own. If OpenRouter
-              refuses a request, add funds there or disconnect here.
-            </p>
-          </section>
-          <.form
-            :if={@portal?}
-            for={@checkout_form}
-            id="billing-portal"
-            action={~p"/billing/portal"}
-            method="post"
-          >
-            <.button id="manage-billing" type="submit" variant="plain">Manage billing</.button>
-          </.form>
-        <% end %>
       </div>
     </Layouts.app>
     """
-  end
-
-  defp byo_subtitle(%{provider: nil, available?: false}),
-    do: "Not available here yet. Credits pay for model use."
-
-  defp byo_subtitle(%{provider: nil}), do: "Not connected. Credits pay for model use."
-
-  defp byo_subtitle(%{connected_at: connected_at}),
-    do: "Connected #{Calendar.strftime(connected_at, "%b %-d, %Y")}. Pays for model use."
-
-  defp offer_details(offer) do
-    validity =
-      if offer["mode"] == "subscription",
-        do: "each month",
-        else: "valid for #{offer["months"]} months"
-
-    "#{Catalog.quantity(offer["credits"])} · #{Catalog.quantity(offer["fit_credits"], :fit)} · #{validity}"
   end
 
   defp plan_line(%{signed_in?: true, account: %{email: email}}) when is_binary(email),

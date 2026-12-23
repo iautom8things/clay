@@ -68,7 +68,7 @@ decisions:
   priority: must
   statement: >-
     Only the Mac development service may offer Antigravity, after successful installation and sign-in.
-    Hosted and packaged Clay must never offer it. It must never become the default for a new project.
+    Packaged Clay must never offer it. It must never become the default for a new project.
     A saved Antigravity project must retain its selection after sign-out and fail with a setup link when it cannot run.
 - id: agents.antigravity.install
   priority: must

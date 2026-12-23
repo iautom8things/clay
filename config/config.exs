@@ -10,7 +10,6 @@ import Config
 # mdex fetches its precompiled NIF at compile time. The Cloudflare mirror
 # serves the same checksummed artifacts and survives GitHub release outages.
 config :mdex_native, artifact_source: :cloudflare
-import_config "billing.exs"
 
 config :clay, :scopes,
   user: [
@@ -30,7 +29,6 @@ mac? = match?({:unix, :darwin}, :os.type())
 config :clay,
   ecto_repos: [Clay.Repo],
   mail_from: "hello@localhost",
-  hosted: false,
   mcp_token: nil,
   generators: [timestamp_type: :utc_datetime],
   workspace: System.get_env("CLAY_WORKSPACE", Path.expand("~/Clay")),
@@ -109,29 +107,17 @@ config :clay,
 config :clay, Oban,
   repo: Clay.Repo,
   engine: Oban.Engines.Basic,
-  plugins: [
-    {Oban.Cron,
-     crontab: [
-       {"0 3 * * *", Clay.Storage.PruneWorker},
-       {"15 * * * *", Clay.Billing.TrialWaitlist},
-       {"*/10 * * * *", Clay.Retention.ExportJob, args: %{sweep: true}},
-       {"30 4 * * *", Clay.Billing.TrialSignals}
-     ]}
-  ],
-  # One mirror run at a time: control is one node (Clay.Storage.Mirror).
-  # Fit photos (Clay.FitClaims.PhotoJob) never take a slot a launch needs.
-  queues: [default: 10, pipeline: 4, proposal_checks: 2, exports: 1, mirror: 1, photos: 2]
+  queues: [default: 10, pipeline: 4, proposal_checks: 2, exports: 1]
 
 config :swoosh, :api_client, Swoosh.ApiClient.Req
 config :clay, Clay.Mailer, adapter: Swoosh.Adapters.Local
-config :clay, :reservation_sender, {"Clay", "founders@clay.example"}
 
 # Configure the endpoint
 config :clay, ClayWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   # A kept-alive connection renders each page in its own process; collect the
-  # garbage after every request, not every 5th (ClayWeb.PageLoads).
+  # garbage after every request, not every 5th.
   http: [http_1_options: [gc_every_n_keepalive_requests: 1]],
   render_errors: [
     formats: [html: ClayWeb.ErrorHTML, json: ClayWeb.ErrorJSON],
@@ -139,17 +125,6 @@ config :clay, ClayWeb.Endpoint,
   ],
   pubsub_server: Clay.PubSub,
   live_view: [signing_salt: "BiX/PfuP"]
-
-config :clay, ClayGateway.Endpoint,
-  adapter: Bandit.PhoenixAdapter,
-  pubsub_server: Clay.PubSub,
-  render_errors: [formats: [json: ClayWeb.ErrorJSON], layout: false]
-
-config :clay, ClayWeb.DownloadEndpoint,
-  adapter: Bandit.PhoenixAdapter,
-  server: false,
-  pubsub_server: Clay.PubSub,
-  render_errors: [formats: [html: ClayWeb.ErrorHTML], layout: false]
 
 # Configure esbuild (the version is required)
 config :esbuild,
@@ -207,7 +182,6 @@ config :phoenix, :json_library, Jason
 
 config :phoenix, :filter_parameters, [
   "password",
-  "cf-turnstile-response",
   "token",
   "capability",
   "_live_referer",

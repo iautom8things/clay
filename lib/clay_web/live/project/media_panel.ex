@@ -9,7 +9,7 @@ defmodule ClayWeb.Project.MediaPanel do
   use ClayWeb, :html
 
   alias Clay.Project
-  alias ClayWeb.{ChatOnly, TraceComponents}
+  alias ClayWeb.TraceComponents
 
   attr :project, :any, required: true
   attr :upload, :any, required: true, doc: "the :media upload"
@@ -17,7 +17,6 @@ defmodule ClayWeb.Project.MediaPanel do
   attr :media_files, :list, default: [], doc: "project-relative scan, mesh, and video paths"
   attr :media_build, :boolean, default: true
   attr :media_agent, :boolean, default: true
-  attr :allowance_estimate, :any, default: nil
   attr :ref_url, :any, default: nil
   attr :ref_bbox, :any, default: nil
   attr :trace, :map, default: nil
@@ -26,17 +25,11 @@ defmodule ClayWeb.Project.MediaPanel do
   attr :in_scene, :map, default: %{}
 
   def panel(assigns) do
-    agent_name =
-      if Clay.Hosted.enabled?() do
-        ChatOnly.agent_name()
-      else
-        String.capitalize(assigns.project.agent_backend || "claude")
-      end
+    agent_name = String.capitalize(assigns.project.agent_backend || "claude")
 
     assigns =
       assign(assigns,
-        hosted: Clay.Hosted.enabled?(),
-        mac: Clay.Hosted.mac?(),
+        mac: Clay.Local.mac?(),
         agent_start: "Let #{agent_name} start when it's ready",
         analysis: Path.wildcard(Project.path(assigns.project, "analysis/*.png"))
       )
@@ -44,10 +37,6 @@ defmodule ClayWeb.Project.MediaPanel do
     ~H"""
     <div id="media-tab" class="k-on-surface flex-1 min-h-0 overflow-y-auto overscroll-contain">
       <div class="px-4 pt-2 pb-10 space-y-6">
-        <ClayWeb.AllowanceComponents.estimate
-          :if={@allowance_estimate}
-          estimate={@allowance_estimate}
-        />
         <.form
           for={%{}}
           id="media-upload"
@@ -58,16 +47,13 @@ defmodule ClayWeb.Project.MediaPanel do
           <label class="drop-tile" phx-drop-target={@upload.ref}>
             <span class="drop-tile-glyph"><.glyph name="hero-camera" class="size-7" /></span>
             <span class="text-headline">
-              {if @hosted, do: "Photos or a scan", else: "Photos, videos, scans or files"}
+              Photos, videos, scans or files
             </span>
             <span id="media-upload-hint" class="text-footnote text-label-2 max-w-[32ch]">
-              <%= cond do %>
-                <% @hosted -> %>
-                  Photos up to 25 MB, meshes up to 50 MB, STEP files up to 100 MB.
-                <% @mac -> %>
-                  Drop as many files as you want. 8 or more photos all around give a real 3D reference.
-                <% true -> %>
-                  Drop as many files as you want. Photos or videos give a rough 3D guess; USDZ scans need Clay on a Mac.
+              <%= if @mac do %>
+                Drop as many files as you want. 8 or more photos all around give a real 3D reference.
+              <% else %>
+                Drop as many files as you want. Photos or videos give a rough 3D guess; USDZ scans need Clay on a Mac.
               <% end %>
             </span>
             <.live_file_input upload={@upload} class="sr-only" />
@@ -140,7 +126,7 @@ defmodule ClayWeb.Project.MediaPanel do
               <.list_row
                 as="label"
                 title="Build a 3D reference"
-                subtitle={if @hosted, do: "From an uploaded mesh", else: "From the photos or video"}
+                subtitle="From the photos or video"
               >
                 <:trailing>
                   <.switch name="build" checked={@media_build} label="Build a 3D reference" />
@@ -153,7 +139,6 @@ defmodule ClayWeb.Project.MediaPanel do
               </.list_row>
             </.group>
             <.button
-              :if={!@allowance_estimate}
               type="submit"
               variant="filled"
               size="lg"
@@ -178,26 +163,24 @@ defmodule ClayWeb.Project.MediaPanel do
           <.list_row :if={@ref_bbox} title="Size now">
             <:trailing>{Enum.map_join(@ref_bbox, " × ", &mm/1)} mm</:trailing>
           </.list_row>
-          <ChatOnly.fieldset>
-            <.form for={%{}} id="rescale-form" phx-submit="rescale">
-              <.list_row title="Real size along">
-                <:trailing>
-                  <.picker
-                    name="axis"
-                    value="longest"
-                    options={[{"Longest side", "longest"}, {"X", "x"}, {"Y", "y"}, {"Height", "z"}]}
-                    label="Measure along"
-                  />
-                </:trailing>
-              </.list_row>
-              <.list_row title="Is">
-                <:trailing>
-                  <.number_field name="mm" step="0.1" min="0" unit="mm" label="Real size" required />
-                  <.button type="submit" size="sm" variant="tinted">Set</.button>
-                </:trailing>
-              </.list_row>
-            </.form>
-          </ChatOnly.fieldset>
+          <.form for={%{}} id="rescale-form" phx-submit="rescale">
+            <.list_row title="Real size along">
+              <:trailing>
+                <.picker
+                  name="axis"
+                  value="longest"
+                  options={[{"Longest side", "longest"}, {"X", "x"}, {"Y", "y"}, {"Height", "z"}]}
+                  label="Measure along"
+                />
+              </:trailing>
+            </.list_row>
+            <.list_row title="Is">
+              <:trailing>
+                <.number_field name="mm" step="0.1" min="0" unit="mm" label="Real size" required />
+                <.button type="submit" size="sm" variant="tinted">Set</.button>
+              </:trailing>
+            </.list_row>
+          </.form>
         </.group>
         <div :if={@analysis != []} class="grid grid-cols-2 gap-2">
           <a :for={img <- @analysis} href={Project.url(@project, img)} target="_blank">
@@ -230,7 +213,7 @@ defmodule ClayWeb.Project.MediaPanel do
               </a>
               <span class="k-row-sub block">{file_meta(@project, f)}</span>
             </span>
-            <span :if={!@hosted} class="k-row-trail">
+            <span class="k-row-trail">
               <.button
                 id={"media-file-use-#{media_file_id(f)}"}
                 size="sm"

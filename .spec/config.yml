@@ -15,8 +15,7 @@ overrides:
       Phoenix generates ClayWeb.Endpoint.call/2 and init/1 from the
       use Phoenix.Endpoint macro, so Ancora's call graph attributes those calls
       to Phoenix rather than lib/clay_web/endpoint.ex. UploadsOverhaulTest
-      exercises ClayWeb.Endpoint.call/2 directly and UploadsTest verifies
-      ClayWeb.Plugs.Parsers under clay.uploads.local_unrestricted.
+      exercises ClayWeb.Endpoint.call/2 directly.
   - file: lib/clay_web/components/layouts/root.html.heex
     code: change/uncovered_file
     severity: info
@@ -64,19 +63,3 @@ overrides:
       this executable through Clay.Process, checks each permission reply and
       verifies usage for a silent denial and one followed by an answer.
       Ancora cannot follow an external Python process.
-  - file: test/support/kill_switch_restart.exs
-    code: change/uncovered_file
-    severity: info
-    reason: >-
-      KillSwitchRestartTest launches this real mix-run VM and requires all
-      probe markers. The merged probe stops and restarts the app, asserts an
-      unresolved attempt is requeued after Oban starts, then tests kill-switch
-      admission and dispatch races. Ancora cannot follow System.cmd into a VM.
-  - file: test/support/sandbox_restart.exs
-    code: change/uncovered_file
-    severity: info
-    reason: >-
-      This deleted standalone VM probe moved into kill_switch_restart.exs.
-      KillSwitchRestartTest requires SANDBOX RESTART VERIFIED after the same
-      real restart, recovered-job, admitted-state and cancellation assertions.
-      A deleted script cannot have a current static call-graph binding.

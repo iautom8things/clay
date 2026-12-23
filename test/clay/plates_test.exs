@@ -294,18 +294,6 @@ defmodule Clay.PlatesTest do
     refute Export.input_hash(project, nil, "x1c") == before
   end
 
-  test "run/2 refuses hosted processing before writing plates", %{project: project} do
-    original = Application.fetch_env!(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-    on_exit(fn -> Application.put_env(:clay, :hosted, original) end)
-
-    output = Project.path(project, "out/plates")
-    File.rm_rf!(output)
-    refute File.exists?(output)
-    assert {:error, "not available in hosted Clay"} = Plates.run(project)
-    refute File.exists?(output)
-  end
-
   test "run/2 refuses an unknown printer before rendering", %{project: project} do
     File.rm_rf!(Project.path(project, "out/plates"))
     assert {:error, "no printer \"k1\"" <> _} = Plates.run(project, printer: "k1")

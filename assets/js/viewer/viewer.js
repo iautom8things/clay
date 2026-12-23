@@ -636,12 +636,6 @@ export class Viewer {
     this.bedVolume.setExpanded(!!this.state.bedVolume)
   }
 
-  // Hosted, a version whose render the worker didn't finish: an empty view says so
-  // instead of "No model yet".
-  setUndrawn(on) {
-    if (on !== this.state.undrawn) this.set({undrawn: on})
-  }
-
   // The server may send t together with a manifest that is still loading.
   setT(t) {
     t = clamp(Number(t) || 0, 0, 1)
@@ -662,7 +656,7 @@ export class Viewer {
     this.guide.set(payload)
   }
 
-  // Print mode (DESIGN.md 7.13): {on, bed, spacing, plates, parts, plate, busy, read_only} lays the
+  // Print mode (DESIGN.md 7.13): {on, bed, spacing, plates, parts, plate, busy} lays the
   // printed parts out on the printer's plates; {on: false} puts them back.
   setPlates(payload) {
     if (payload?.on && !this.readOnly && this.serverConnected !== false) this.mainForMode()

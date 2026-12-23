@@ -12,7 +12,6 @@ defmodule ClayWeb.Project.Live.ToolPanels do
   alias Clay.Settings
   alias Clay.Scene.Object
   alias ClayWeb.Project.Live.Editing
-  alias ClayWeb.Project.Live.Media
   alias ClayWeb.Project.Live.Shared
 
   # ---- the Texture panel (docs/PLUGINS.md 6.5) -----------------------------------------
@@ -34,7 +33,7 @@ defmodule ClayWeb.Project.Live.ToolPanels do
   def load(socket, session) do
     # Inspection tokens stay in the session store, outside socket assigns.
     cut_session =
-      if connected?(socket) and not Clay.Hosted.enabled?(),
+      if connected?(socket),
         do: CutPlan.Inspections.browser_session(session["user_token"])
 
     assign(socket, cut_session: cut_session)
@@ -243,7 +242,7 @@ defmodule ClayWeb.Project.Live.ToolPanels do
   # ---- the Colors panel (docs/DESIGN.md 7.7) ---------------------------------------
   # The viewer paints; the panel picks the colour and applies. Apply is print_extras with
   # `repaint`, the plugin_run the agent would make (Clay.Coloring). Each head stays on one
-  # line, which is how the parity and hosted tests find the event.
+  # line, which is how the parity test finds the event.
 
   # `strokes` come back from the viewer after a reconnect: it kept them unapplied.
   def handle_project_event("color_open", params, socket),
@@ -419,7 +418,7 @@ defmodule ClayWeb.Project.Live.ToolPanels do
   # ---- the Curve split panel (docs/DESIGN.md 7.7) ---------------------------------
   # The viewer marks the piece; Continue runs Generating (CurveSplit.Preview), and
   # Start cut is the curve_split plugin_run the agent would make (Clay.CurveSplit). Each
-  # head stays on one line, which is how the parity and hosted tests find the event.
+  # head stays on one line, which is how the parity test finds the event.
 
   def handle_project_event("curve_split_open", params, socket),
     do: {:noreply, open_curve_split(socket, params["object"] || params["id"], nil)}
@@ -968,9 +967,9 @@ defmodule ClayWeb.Project.Live.ToolPanels do
       if preset, do: put_request(socket, CurveSplit.from_params(preset, s)), else: {socket, s}
 
     # The viewer continues once the marks are on its render, so Generating runs on the
-    # marking it sends back. Hosted, the agent cuts.
+    # marking it sends back.
     s =
-      if preset && CurveSplit.ready?(s) && not Clay.Hosted.enabled?(),
+      if preset && CurveSplit.ready?(s),
         do: %{s | command: %{name: "continue", n: System.unique_integer([:positive])}},
         else: s
 
@@ -1123,8 +1122,8 @@ defmodule ClayWeb.Project.Live.ToolPanels do
 
   defp update_curve_split(socket, _fun), do: socket
 
-  # Each open panel gets one inspection, OFF, bound to this browser's session. Hosted, or
-  # without a session row, there is none and Generating runs as it always has.
+  # Each open panel gets one inspection, OFF, bound to this browser's session.
+  # Without a session row there is none and Generating runs as it always has.
   defp open_cut_inspection(%{assigns: %{cut_inspection: nil, cut_session: session}} = socket, o)
        when session != nil do
     %{current_scope: scope, project: project} = socket.assigns
@@ -1360,19 +1359,6 @@ defmodule ClayWeb.Project.Live.ToolPanels do
   end
 
   def texture_uploaded(:texture_image, entry, socket) do
-    if Clay.Hosted.enabled?() do
-      socket =
-        if entry.done?,
-          do: Media.consume_staged(socket, :texture_image, %{"action" => "texture"}),
-          else: socket
-
-      {:noreply, socket}
-    else
-      texture_uploaded_local(entry, socket)
-    end
-  end
-
-  defp texture_uploaded_local(entry, socket) do
     if entry.done? do
       project = socket.assigns.project
 

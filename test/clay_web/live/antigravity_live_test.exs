@@ -1,5 +1,5 @@
 defmodule ClayWeb.AntigravityLiveTest do
-  # shared: application config antigravity, antigravity_dev, hosted, local is global
+  # shared: application config antigravity, antigravity_dev, local is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -12,12 +12,11 @@ defmodule ClayWeb.AntigravityLiveTest do
     root = Path.join(System.tmp_dir!(), "clay-acp-ui-#{System.unique_integer([:positive])}")
 
     original =
-      for key <- [:antigravity_dev, :antigravity, :local, :hosted],
+      for key <- [:antigravity_dev, :antigravity, :local],
           do: {key, Application.fetch_env(:clay, key)}
 
     Application.put_env(:clay, :antigravity_dev, true)
     Application.put_env(:clay, :local, false)
-    Application.put_env(:clay, :hosted, false)
 
     Application.put_env(:clay, :antigravity,
       platform: {{:unix, :darwin}, "aarch64"},
@@ -132,16 +131,13 @@ defmodule ClayWeb.AntigravityLiveTest do
     refute has_element?(view, "#antigravity-ready")
   end
 
-  test "hosted and packaged builds cannot open setup", %{conn: conn} do
-    for key <- [:hosted, :local] do
-      Application.put_env(:clay, key, true)
+  test "packaged builds cannot open setup", %{conn: conn} do
+    Application.put_env(:clay, :local, true)
 
-      assert {:error, {redirect, %{to: "/"}}} =
-               live(%{conn | host: "localhost"}, ~p"/settings/antigravity")
+    assert {:error, {redirect, %{to: "/"}}} =
+             live(%{conn | host: "localhost"}, ~p"/settings/antigravity")
 
-      assert redirect in [:redirect, :live_redirect]
-      Application.put_env(:clay, key, false)
-    end
+    assert redirect in [:redirect, :live_redirect]
   end
 
   test "a setup error in chat links to the settings page" do

@@ -41,7 +41,7 @@ REQUIRED_CAPTURE = ("request", "canonical_scene", "instantiated_world", "parent_
                     "profile", "exterior_patches", "code_dependencies", "runtime_dependencies", "coherent_snapshot")
 PYTHON_DEPENDENCIES = (
     "curve_split", "seams", "caps", "plug", "parts", "orient", "printability", "negative", "mesh_input",
-    "upload_validation", "look", "fonts", "events", "__init__", "cut_candidate", "cut_connectors", "plugin_check",
+    "look", "fonts", "events", "__init__", "cut_candidate", "cut_connectors", "plugin_check",
     "mechanics", "mechanics_world", "mechanics_pool", "mechanics_common", "mechanics_states", "mechanics_catch",
     "mechanics_sequence", "mechanics_joints", "mechanics_flex", "mechanics_measure",
 )
@@ -719,7 +719,6 @@ def copy(root, candidate_id, destination_root, *, expected=None, manifest_sha256
 def run_cli(args):
     """Compact Local transport. The semantic bytes leave through an owned file."""
     try:
-        _need(os.environ.get("CLAY_HOSTED") != "true", "not available in hosted Clay", "hosted")
         _need(_sha(args.manifest_sha256), "original manifest SHA256 is required")
         _need(_number(args.remaining_ms) and args.remaining_ms >= 0,
               "remaining duration must be finite nonnegative milliseconds")
@@ -786,7 +785,7 @@ def producer_dependencies(producer_file, profile_file, *, plugin_id, deadline=No
     file(profile_file, "selected-profile", "profile")
     runtime = {"executable": sys.executable, "version": sys.version, "platform": platform.platform(),
                "implementation": platform.python_implementation(), "machine": platform.machine(), "cpu_count": os.cpu_count(),
-               "environment": {name: os.environ.get(name) for name in ("OPENSCADPATH", "CLAY_FONT", "CLAY_MECHANICS_WORKERS", "CLAY_HOSTED", "CLAY_ROLE")}}
+               "environment": {name: os.environ.get(name) for name in ("OPENSCADPATH", "CLAY_FONT", "CLAY_MECHANICS_WORKERS")}}
     rows.append({"name": "python-runtime", "group": "runtime", "sha256": hashlib.sha256(_json_bytes(runtime, budget)).hexdigest(),
                  "identity": runtime})
     for name in ("numpy", "scipy", "shapely", "trimesh", "manifold3d", "networkx", "fast-simplification",

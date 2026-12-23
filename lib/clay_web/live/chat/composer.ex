@@ -16,73 +16,39 @@ defmodule ClayWeb.Chat.Composer do
   """
   use ClayWeb, :html
 
-  alias ClayWeb.{ChatComponents, ChatOnly}
+  alias ClayWeb.ChatComponents
 
   # Explicit MIME wildcards make iOS offer "Take Photo or Video" and the whole library.
   # The image extensions catch photos the browser gives no type, like HEIC from Finder.
   @accept ~w(image/* video/* .jpg .jpeg .png .webp .heic .heif .usdz .usd .obj .ply .stl .glb .gltf .3mf .off .step .stp .scad)
-  @max_file_size 2_000_000_000
-  @max_entries 8
   # Two rows of photo thumbnails hold 8. Past that, 7 show with a "+N more" chip
   # (`.kc-attachments[data-capped]` in chat.css hides the rest).
   @attachments_fit 8
   @attachments_shown 7
 
-  @doc "What `+` takes, before hosted narrows it (`Clay.Uploads.options/1`)."
+  @doc "What the file picker offers first."
   def accept, do: @accept
 
-  @doc "Accepted file types for LiveView upload config: unrestricted locally, strict hosted."
-  def upload_accept, do: if(Clay.Hosted.enabled?(), do: @accept, else: :any)
-
-  def max_file_size, do: Clay.Uploads.max_file_size(@max_file_size)
+  def max_file_size, do: Clay.Uploads.max_file_size()
 
   @doc "How many files `+` takes at once, here and in the make bar."
-  def max_entries, do: Clay.Uploads.max_entries(@max_entries)
+  def max_entries, do: Clay.Uploads.max_entries()
 
   @doc """
   Whether `+` takes a file, by its name, MIME type and size in bytes: `:ok`,
-  or `{:error, reason}` with `:kind`, `:empty` or `:size` (too big). The make
+  or `{:error, reason}` with `:kind` or `:empty`. The make
   bar checks with it before a file travels to a new project's composer.
-  Hosted takes images, meshes and STEP files, each kind up to its own limit.
-  Local mode accepts any non-empty file with no size or type restriction.
+  Any file that isn't empty is fine.
   """
   def check_attachment(name, type, size)
       when is_binary(name) and is_binary(type) and is_integer(size) do
-    if Clay.Hosted.enabled?() do
-      opts = Clay.Uploads.options(accept: @accept, max_file_size: @max_file_size)
-      ext = String.downcase(Path.extname(name))
-
-      kind? =
-        Enum.any?(opts[:accept], fn
-          "." <> _ = accepted -> accepted == ext
-          accepted -> String.starts_with?(type, String.trim_trailing(accepted, "*"))
-        end)
-
-      cond do
-        not kind? -> {:error, :kind}
-        size < 1 -> {:error, :empty}
-        size > byte_limit(name) -> {:error, :size}
-        true -> :ok
-      end
-    else
-      if size < 1, do: {:error, :empty}, else: :ok
-    end
+    if size < 1, do: {:error, :empty}, else: :ok
   end
 
   def check_attachment(_name, _type, _size), do: {:error, :kind}
 
-  # Hosted accepts only the kinds Clay.Uploads has a limit for.
-  defp byte_limit(name) do
-    {:ok, bytes} = Clay.Uploads.byte_limit(name)
-    bytes
-  end
-
   @doc "The `+` button's label: what it takes."
-  def attach_label do
-    if Clay.Hosted.enabled?(),
-      do: "Add photos or a scan",
-      else: "Add photos, videos, scans or files"
-  end
+  def attach_label, do: "Add photos, videos, scans or files"
 
   attr :id, :string, default: "composer", doc: "the field's id; the form is <id>-form"
   attr :form, :any, required: true, doc: "the composer form (text)"
@@ -96,7 +62,6 @@ defmodule ClayWeb.Chat.Composer do
     default: false,
     doc: "a running turn takes the message at its next step (`Clay.Agent.steers?/1`)"
 
-  attr :speculate, :boolean, default: false
   attr :placeholder, :string, required: true
 
   attr :compare_images, :list, default: []
@@ -192,7 +157,7 @@ defmodule ClayWeb.Chat.Composer do
       </.notice>
       <.held_notice :if={@held} held={@held} attachments={@attachments} />
       <p :if={@snapshots != []} class="kc-footnote">
-        {ChatOnly.agent_name()} gets {if length(@snapshots) == 1, do: "this view", else: "these views"} with the camera angle and what's selected.
+        Claude gets {if length(@snapshots) == 1, do: "this view", else: "these views"} with the camera angle and what's selected.
       </p>
       <div class="kc-compose-row">
         <label
@@ -211,7 +176,6 @@ defmodule ClayWeb.Chat.Composer do
             phx-hook=".Composer"
             data-project={Map.get(@project, :id)}
             data-held={@held && @held.id}
-            data-speculate={to_string(@speculate)}
             rows="1"
             enterkeyhint="send"
             aria-label="Message"
@@ -331,14 +295,7 @@ defmodule ClayWeb.Chat.Composer do
             el.style.height = Math.min(el.scrollHeight, max) + "px"
             el.form.toggleAttribute("data-typed", el.value.trim() !== "")
           }
-          this.speculate = () => {
-            if (el.dataset.speculate === "true" && el.value.trim() !== "" && !this.speculated) {
-              this.speculated = true
-              this.pushEvent("sandbox_keystroke", {})
-            }
-          }
           el.addEventListener("clay:compare", () => this.pushEvent("compare_request", {text: el.value}))
-          el.addEventListener("input", this.speculate)
           el.addEventListener("input", this.fit)
           el.addEventListener("keydown", e => {
             const touch = window.matchMedia("(pointer: coarse)").matches
@@ -356,7 +313,6 @@ defmodule ClayWeb.Chat.Composer do
             this.handoff = null
             composerDelivery.confirm(el)
             el.value = ""
-            this.speculated = false
             this.fit()
             window.dispatchEvent(new CustomEvent("clay:composer-sent"))
             if (!window.matchMedia("(min-width: 1024px)").matches) el.blur()
@@ -763,8 +719,7 @@ defmodule ClayWeb.Chat.Composer do
   where to start in an empty project, the photos or the reference when there
   are some, and next steps once there is a model. `state` has `objects`,
   `photos` (a count), `reference?`, `params?` and optionally `stopped?`, when
-  Clay stopped the last turn: Continue comes first then. Hosted, a template
-  and a texture are asked for in the chat, since edits go through it.
+  Clay stopped the last turn: Continue comes first then.
   """
   def suggestions_for(%{stopped?: true} = state) do
     continue = %{
@@ -782,7 +737,6 @@ defmodule ClayWeb.Chat.Composer do
     # Laser parts are flat sheets: no textures, and they cut rather than print.
     laser? = Enum.any?(state.objects, &(&1.role == "part" and is_map(Map.get(&1, :laser))))
     parts? = Enum.any?(state.objects, &(&1.role == "part" and is_nil(Map.get(&1, :laser))))
-    chat_only? = ChatOnly.on?()
 
     cond do
       state.objects == [] and state.reference? ->
@@ -801,24 +755,20 @@ defmodule ClayWeb.Chat.Composer do
             icon: "hero-camera-mini",
             js: JS.dispatch("click", to: "#composer-form .kc-attach input")
           },
-          if(chat_only?,
-            do: quick("Start from a template", "hero-squares-plus-mini"),
-            else: %{
-              kind: :js,
-              id: "quick-template",
-              label: "Start from a template",
-              icon: "hero-squares-plus-mini",
-              js:
-                JS.push("sheet", value: %{sheet: "add"})
-                |> JS.push("add_mode", value: %{mode: "part"})
-            }
-          )
+          %{
+            kind: :js,
+            id: "quick-template",
+            label: "Start from a template",
+            icon: "hero-squares-plus-mini",
+            js:
+              JS.push("sheet", value: %{sheet: "add"})
+              |> JS.push("add_mode", value: %{mode: "part"})
+          }
         ]
 
       true ->
         [
-          (parts? and chat_only?) && quick("Texture a part", "hero-squares-2x2-mini"),
-          (parts? and !chat_only?) &&
+          parts? &&
             %{
               kind: :js,
               id: "quick-texture",

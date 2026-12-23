@@ -1,5 +1,5 @@
 defmodule ClayWeb.MakeBarHandoffTest do
-  # The workspace and hosted mode are app config, so these can't run alongside other tests.
+  # The workspace is app config, so these can't run alongside other tests.
   # shared: application config workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
@@ -7,7 +7,6 @@ defmodule ClayWeb.MakeBarHandoffTest do
   setup :register_and_log_in_local_owner
 
   import Phoenix.LiveViewTest
-  import Clay.Test.Hosted, only: [put_env: 2]
 
   alias Clay.{Chat, Projects}
   alias ClayWeb.Chat.Composer
@@ -101,36 +100,6 @@ defmodule ClayWeb.MakeBarHandoffTest do
 
       attach(view, [held("bad\n", "rail.png", "image/png")])
       assert_reply(view, %{ids: ^ids})
-    end
-
-    @tag spec: "clay.uploads.hosted_limits"
-    test "hosted mode keeps the 8-file cap and type/size filters", %{conn: conn, scope: scope} do
-      put_env(:hosted, true)
-      now = DateTime.add(DateTime.utc_now(), -10, :second)
-
-      {:ok, _} =
-        Clay.Usage.configure_account(
-          scope.tenant_id,
-          :credits,
-          now,
-          DateTime.shift(now, month: 1)
-        )
-
-      {:ok, _} = Clay.Usage.top_up(scope.tenant_id, :starter, "make-bar-hosted-fixture")
-
-      {:ok, view, _html} = live(conn, ~p"/")
-      assert has_element?(view, "#make-files[type=file][accept*='.jpg']")
-
-      attach(view, [held("t1", "notes.txt", "text/plain")])
-      assert_reply(view, %{ids: []})
-      refute has_element?(view, "#make-tray")
-      assert has_element?(view, "#flash-group", "notes.txt isn't a photo or a scan.")
-
-      photos = for i <- 1..9, do: held("p#{i}", "p#{i}.png", "image/png")
-      attach(view, photos)
-      assert_reply(view, %{ids: ids})
-      assert ids == for(i <- 1..8, do: "p#{i}")
-      assert has_element?(view, "#flash-group", "Up to 8 files at a time.")
     end
 
     test "only shows a picture from the browser's own blob: URL", %{conn: conn} do
@@ -268,20 +237,7 @@ defmodule ClayWeb.MakeBarHandoffTest do
       assert ~w(.heic .heif) -- Composer.accept() == []
       assert :ok = Composer.check_attachment("IMG_0001.HEIC", "", 1_000)
 
-      put_env(:hosted, true)
-      assert :ok = Composer.check_attachment("IMG_0001.HEIC", "", 1_000)
       assert :ok = Composer.check_attachment("pear.heif", "image/heif", 1_000)
-    end
-
-    @tag spec: "clay.uploads.hosted_limits"
-    test "hosted takes photos and scans, each kind within its own limit" do
-      put_env(:hosted, true)
-
-      assert :ok = Composer.check_attachment("rail.png", "image/png", 25_000_000)
-      assert {:error, :size} = Composer.check_attachment("rail.png", "image/png", 25_000_001)
-      assert {:error, :kind} = Composer.check_attachment("spin.mov", "video/quicktime", 1_000)
-      assert {:error, :kind} = Composer.check_attachment("notes.txt", "text/plain", 1_000)
-      assert :ok = Composer.check_attachment("bracket.step", "", 90_000_000)
     end
   end
 end

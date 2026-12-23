@@ -4,11 +4,6 @@
   inputs: [
     "*.{heex,ex,exs}",
     "{config,lib,test}/**/*.{heex,ex,exs}",
-    "priv/repo/**/*.exs",
-    "infra/cloudflare-tunnel/acceptance/*.exs",
-    "infra/release/acceptance/*.exs",
-    "infra/runner/acceptance/*.exs",
-    "infra/codex/*.exs",
-    "infra/gateway/*.exs"
+    "priv/repo/**/*.exs"
   ]
 ]

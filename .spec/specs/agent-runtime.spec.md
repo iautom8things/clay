@@ -39,7 +39,6 @@ surface:
   - lib/clay_web/live/project_live.ex
   - assets/css/chat.css
   - lib/clay_web/live/chat/composer.ex
-  - lib/clay_web/abuse_protection.ex
   - lib/clay_web/live/project/comparison.ex
   - lib/clay_web/live/project/header.ex
   - lib/clay_web/live/project/chat_panel.ex
@@ -71,7 +70,7 @@ decisions:
   priority: must
   statement: >-
     codex_transport must default to exec and dev must select app_server.
-    Hosted and packaged builds must retain exec. Each app-server turn must run
+    Packaged builds must retain exec. Each app-server turn must run
     under the existing supervisor with stdin open, initialize as Clay without
     experimental APIs, start or resume the saved exec thread ID, and send the
     prompt, image paths, chosen model and effort through turn/start. The turn
@@ -125,7 +124,6 @@ decisions:
     window when one is available. Unknown accounts must not invent a payer.
     Settings must show the account
     type and plan or sign-in steps when the probe finishes.
-    Hosted and packaged Clay must keep their existing paths.
 - id: clay.agent_runtime.claude_init
   priority: must
   statement: >-
@@ -145,8 +143,7 @@ decisions:
     settings guess made at turn start. Init has no effort key, so the effort
     must be the one Clay passed with --effort, the guess when the guess named
     the same model, and otherwise null. Only when neither init nor the
-    settings named a model must a sole modelUsage key name it. Hosted turns
-    must keep Clay as the payer.
+    settings named a model must a sole modelUsage key name it.
 - id: clay.agent_runtime.plan_window
   priority: must
   statement: >-
@@ -194,7 +191,7 @@ decisions:
     Pending and a missing list must not stop it. Local Codex 0.166.0 turns must
     pass mcp_servers.clay.required=true, and its stderr line saying required
     MCP servers failed to initialize must stop the turn with the same message
-    in place of a bare exit status. Hosted and packaged Codex run 0.160.0 and
+    in place of a bare exit status. Packaged Codex runs 0.160.0 and
     must not gain the flag. Eval turns must stop the same way with no calls or
     replies.
 - id: clay.agent_runtime.stop
@@ -236,11 +233,9 @@ decisions:
 - id: clay.agent_runtime.web_reads
   priority: must
   statement: >-
-    Agents on Clay Local must read the web, while hosted turns must not allow
-    WebFetch or WebSearch. A Claude turn on Clay Local must allow WebFetch and
+    Agents must read the web. A Claude turn on Clay Local must allow WebFetch and
     WebSearch without asking, in --allowedTools on :cli and in owner-mode :sdk,
-    so a sub-agent it starts may use them too; hosted Claude turns must omit
-    WebFetch and WebSearch from allowed tools. Clay Local's system prompt must
+    so a sub-agent it starts may use them too. Clay Local's system prompt must
     instruct the agent to fetch a pasted URL or named product first, save its
     key image into .clay/media/, and show it with show_image. Codex turns on
     Clay Local must not disable web search, the ChatGPT plan route included.
@@ -282,7 +277,7 @@ decisions:
     project and local, permissionMode default, Clay's MCP server with the bearer token read from the environment beside
     the person's own servers, AskUserQuestion disallowed because nobody answers it mid-turn, Clay's instructions appended
     to the claude_code preset, the session to resume, and the sandbox. The token must not appear in the options. The
-    environment must be the one :cli uses, with CLAUDE_CODE_ENTRYPOINT unset and auto memory left on. Hosted and packaged Clay must stay on claude -p. Commands that bring no input lines
+    environment must be the one :cli uses, with CLAUDE_CODE_ENTRYPOINT unset and auto memory left on. Commands that bring no input lines
     must keep stdin on /dev/null. The sidecar must forward every SDK message unchanged, and its last line must arrive
     whole however large it is.
 - id: clay.agent_runtime.claude_sdk_effort
@@ -357,9 +352,8 @@ decisions:
   priority: must
   statement: >-
     A person-issued Stop must never leave the local UI blocked behind a wedged CLI: local Stop settles to idle
-    immediately with Stopped feedback across tabs and reloads while process teardown runs asynchronously. On hosted
-    turns, Stop marks the agent stopping and broadcasts that state once until the remote worker ends the turn, and
-    repeated Stop requests must not repeat the interrupt or broadcast. The composer must show Stopping in the browser
+    immediately with Stopped feedback across tabs and reloads while process teardown runs asynchronously.
+    Repeated Stop requests must not repeat the interrupt or broadcast. The composer must show Stopping in the browser
     before acknowledgement and clear it on idle. The header must also name Stopping while stopping. Moving the effective
     model entry beside the composer, adding Quick download entries or 1-click
     New conversation to the header menu, or adding multi-file drag-and-drop and

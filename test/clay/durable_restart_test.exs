@@ -36,9 +36,7 @@ defmodule Clay.DurableRestartTest do
       {"MIX_ENV", "test"},
       {"TEST_DATABASE_URL", url},
       {"CLAY_WORKSPACE", workspace},
-      {"CLAY_DURABLE_MODE", "seed"},
-      {"CLAY_HOSTED", "false"},
-      {"CLAY_ROLE", "control"}
+      {"CLAY_DURABLE_MODE", "seed"}
     ]
 
     node = start_supervised!({Clay.DurableNode, owner: self(), env: env}, restart: :temporary)

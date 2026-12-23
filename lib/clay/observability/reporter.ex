@@ -33,8 +33,6 @@ defmodule Clay.Observability.Reporter do
           [:clay, :metric],
           [:clay, :stage, :stop],
           [:clay, :provider, :usage],
-          [:clay, :usage, :breaker, :page],
-          [:clay, :fit_claims, :limit_breach],
           [:clay, :template_router, :route],
           [:clay, :template_router, :answer],
           [:phoenix, :endpoint, :stop],
@@ -58,14 +56,14 @@ defmodule Clay.Observability.Reporter do
      }}
   end
 
-  def handle_event([:clay, :metric], %{value: value}, %{metric: id} = metadata, queue) do
+  def handle_event([:clay, :metric], %{value: value}, %{metric: id}, queue) do
     definition = Metrics.fetch!(id)
 
     sample = %{
       name: definition.name,
       value: value,
       unit: definition.unit,
-      labels: Metrics.labels(definition, metadata)
+      labels: %{}
     }
 
     enqueue(queue, sample)
@@ -80,7 +78,6 @@ defmodule Clay.Observability.Reporter do
         stage: metadata.stage,
         outcome: metadata.outcome
       }
-      |> Map.merge(Map.take(metadata, [:upstream_outcome, :settlement_outcome]))
       |> Map.merge(Clay.Observability.context(metadata))
     )
   end
@@ -90,14 +87,6 @@ defmodule Clay.Observability.Reporter do
       Map.merge(measurements, Clay.Observability.context(metadata))
       |> Map.put(:event, :provider_usage)
     )
-  end
-
-  def handle_event([:clay, :usage, :breaker, :page], %{count: count}, _metadata, queue) do
-    enqueue(queue, %{name: "UsageBreakerTrips", value: count, unit: :unit, labels: %{}})
-  end
-
-  def handle_event([:clay, :fit_claims, :limit_breach], %{count: count}, _metadata, queue) do
-    enqueue(queue, %{name: "FitCreditClaimLimitBreaches", value: count, unit: :unit, labels: %{}})
   end
 
   def handle_event([:clay, :template_router, :route], _measurements, %{outcome: outcome}, queue) do

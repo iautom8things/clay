@@ -47,9 +47,6 @@ defmodule Clay.MCP.Tools.Comparisons do
 
   def run("take_proposal", args, project) do
     cond do
-      not Clay.Hosted.owner_mode?() ->
-        error(Clay.Hosted.message())
-
       not is_nil(project.parent_id) ->
         error("take_proposal only runs on the main project, not inside a proposal contender.")
 

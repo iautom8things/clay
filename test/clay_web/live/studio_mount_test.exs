@@ -260,23 +260,6 @@ defmodule ClayWeb.StudioMountTest do
   end
 
   @tag spec: "clay.studio_shell.conversation_window"
-  test "private screened requests participate in the same window without leaking projects", %{
-    project: project
-  } do
-    publish(project, turn_entries(1, 3))
-    {:ok, private} = Chat.append_private(project, text: "A screened request")
-    other_dir = Path.join(Path.dirname(project.dir), "zt_other_studio")
-    File.mkdir_p!(other_dir)
-    File.write!(Path.join(other_dir, "main.scad"), "cube(2);")
-    other = Projects.get!("zt_other_studio")
-    {:ok, _} = Chat.append_private(other, text: "Another project")
-    page = Chat.conversation_page(project, nil, 1)
-    assert page.entries == [private]
-    assert page.older?
-    assert Chat.conversation_page(project, page.before).entries == turn_entries(1, 3)
-  end
-
-  @tag spec: "clay.studio_shell.conversation_window"
   test "legacy entries without timestamps remain in their complete turn", %{project: project} do
     [user | rest] = turn_entries(1, 60)
     entries = [Map.delete(user, "at") | rest]

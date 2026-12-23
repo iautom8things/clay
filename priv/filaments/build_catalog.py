@@ -1,7 +1,7 @@
 """Writes bambu_colors.json, the filament colours the colour picker offers, from Bambu Studio.
 
 Bambu Studio ships every Bambu filament colour in profiles/BBL/filament/filaments_color_codes.json.
-Hosted Clay has no Bambu Studio, so the lines Clay prints with (export3mf.FILAMENT_LINES) are
+Clay Local in Docker has no Bambu Studio, so the lines Clay prints with (export3mf.FILAMENT_LINES) are
 copied here: single colours only, in Bambu's own order, keyed by Clay's material id so a picked
 swatch carries its line (PLA Basic Jade White and PLA Matte Ivory White are both #FFFFFF).
 

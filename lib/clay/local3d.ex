@@ -18,13 +18,13 @@ defmodule Clay.Local3D do
 
   @doc "Returns `{:ok, done_event}` or `{:error, message}`. Progress events go to `on_event`."
   def generate(image, out, on_event \\ fn _ -> :ok end) do
-    with :ok <- Clay.Hosted.mac_only() do
+    with :ok <- Clay.Local.mac_only() do
       GenServer.call(__MODULE__, {:generate, image, out, on_event}, to_timeout(minute: 20))
     end
   end
 
   def available?,
-    do: Clay.Hosted.mac?() and File.exists?(Path.join(project(), "vendor/Hunyuan3D-2"))
+    do: Clay.Local.mac?() and File.exists?(Path.join(project(), "vendor/Hunyuan3D-2"))
 
   defp project, do: Application.fetch_env!(:clay, :local3d_project)
 
@@ -34,7 +34,7 @@ defmodule Clay.Local3D do
 
   @impl GenServer
   def handle_call({:generate, image, out, on_event}, from, state) do
-    case Clay.Hosted.mac_only() do
+    case Clay.Local.mac_only() do
       :ok ->
         state = %{state | queue: :queue.in({from, image, out, on_event}, state.queue)}
         {:noreply, next(state)}

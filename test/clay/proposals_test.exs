@@ -602,26 +602,19 @@ defmodule Clay.ProposalsTest do
   end
 
   @tag spec: "agents.proposals.limits"
-  test "lineup readiness is honest and hosted and packaged deployments refuse Compare", %{
+  test "lineup readiness is honest and the packaged deployment refuses Compare", %{
     project: p,
     picks: picks
   } do
     assert Enum.all?(Proposals.lineup_options(p), & &1.ready?)
     assert Enum.map(Proposals.default_lineup(p), & &1.backend) == Clay.Agent.Backend.names()
 
-    for key <- [:hosted, :local] do
-      previous = Application.fetch_env(:clay, key)
-      Application.put_env(:clay, key, true)
+    previous = Application.fetch_env(:clay, :local)
+    on_exit(fn -> restore_env([{:local, previous}]) end)
+    Application.put_env(:clay, :local, true)
 
-      try do
-        assert {:error, "Compare needs Clay running on a Mac"} = Proposals.start(p, "Cube", picks)
-        assert Enum.all?(Proposals.lineup_options(p), &(not &1.ready? and is_binary(&1.reason)))
-      after
-        restore_env([{key, previous}])
-      end
-
-      assert Application.fetch_env(:clay, key) == previous
-    end
+    assert {:error, "Compare needs Clay running on a Mac"} = Proposals.start(p, "Cube", picks)
+    assert Enum.all?(Proposals.lineup_options(p), &(not &1.ready? and is_binary(&1.reason)))
   end
 
   @tag spec: "agents.proposals.isolation"
@@ -1955,7 +1948,7 @@ defmodule Clay.ProposalsTest do
 
         states =
           for {pid, _} <- Registry.lookup(Clay.AgentRegistry, project.id),
-              do: :sys.get_state(pid) |> Map.take([:queue, :port, :screening, :routing, :started])
+              do: :sys.get_state(pid) |> Map.take([:queue, :port, :routing, :started])
 
         flunk("#{Exception.message(error)}; #{inspect({p.state, p.failure, states})}")
     end

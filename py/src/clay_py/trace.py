@@ -108,8 +108,6 @@ class Traced:
 
 def read_photo(path) -> tuple[np.ndarray, float | None]:
     """The photo (BGR, EXIF rotation applied) and its 35 mm equivalent focal length, if recorded."""
-    from clay_py.upload_validation import validate_image
-    validate_image(path)
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise UserError(f"Can't read {Path(path).name} as an image.")

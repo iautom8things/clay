@@ -52,31 +52,14 @@ defmodule Clay.Agent.Antigravity.Setup do
        |> binary_part(0, 12))
   end
 
-  # In owner mode, omit strict review gating; outside owner mode, send every
-  # tool call to Clay's draft rule (Clay.Agent.Policy).
-  defp tool_settings do
-    if Clay.Hosted.owner_mode?() do
-      %{
-        enableTerminalSandbox: false,
-        permissions: %{deny: [], allow: [], ask: []}
-      }
-    else
-      %{
-        toolPermission: "strict",
-        permissionPreset: "request-review",
-        enableTerminalSandbox: false,
-        permissions: %{deny: [], allow: [], ask: []}
-      }
-    end
-  end
+  defp tool_settings,
+    do: %{enableTerminalSandbox: false, permissions: %{deny: [], allow: [], ask: []}}
 
   def method, do: saved()["method"]
 
   # :local means the packaged Linux release. The launchd service is the Mac dev build.
   def available?,
-    do:
-      Application.get_env(:clay, :antigravity_dev, false) and not Clay.Hosted.enabled?() and
-        not Clay.Local.enabled?()
+    do: Application.get_env(:clay, :antigravity_dev, false) and Clay.Local.mac?()
 
   def supported? do
     {os, arch} =

@@ -62,8 +62,8 @@ class RuntimeTest(unittest.TestCase):
             self.assertEqual(data.read_text(), "SCAD library")
 
     @unittest.skipUnless(
-        os.environ.get("CLAY_WORKER_LIMITS_IMAGE"),
-        "set CLAY_WORKER_LIMITS_IMAGE for runtime acceptance",
+        os.environ.get("CLAY_WORKER_IMAGE"),
+        "set CLAY_WORKER_IMAGE for runtime acceptance",
     )
     def test_packaged_runtime_excludes_build_tools_and_keeps_shared_files_immutable(
         self,
@@ -81,7 +81,7 @@ class RuntimeTest(unittest.TestCase):
                 "--read-only",
                 "--security-opt",
                 "no-new-privileges",
-                os.environ["CLAY_WORKER_LIMITS_IMAGE"],
+                os.environ["CLAY_WORKER_IMAGE"],
                 "python",
                 "-c",
                 (

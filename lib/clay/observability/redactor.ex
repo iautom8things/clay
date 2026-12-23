@@ -1,9 +1,9 @@
 defmodule Clay.Observability.Redactor do
   @moduledoc "Logger primary filter. Only approved event fields survive, including in OTP reports."
 
-  @numbers ~w(duration_ms status ordinary_input cache_write cache_read output cache_read_share cost_usd count threshold_credits admitted_credits)a
+  @numbers ~w(duration_ms status ordinary_input cache_write cache_read output cache_read_share cost_usd)a
   @ids ~w(tenant_id project_id session_id job_id)a
-  @events ~w(stage_finished provider_usage metric_sink_failed scene_invalid request_finished trial_refund_failed trial_charge_without_outcome mirror_refused mirror_retry mirror_evicted project_create_failed worker_settle_cut worker_model_cut_failed worker_settings_left_out aws_credentials_failed aws_assume_role_failed gateway_thread_full main_moved_outside_copy)a
+  @events ~w(stage_finished provider_usage metric_sink_failed scene_invalid request_finished)a
 
   def install do
     case :logger.add_primary_filter(__MODULE__, {&__MODULE__.filter/2, nil}) do
@@ -23,8 +23,6 @@ defmodule Clay.Observability.Redactor do
             :event,
             :stage,
             :outcome,
-            :upstream_outcome,
-            :settlement_outcome,
             :method,
             :mfa,
             :pid,
@@ -44,8 +42,6 @@ defmodule Clay.Observability.Redactor do
   end
 
   defp message({:report, report}), do: {:report, scrub(report)}
-  defp message({:string, "Usage breaker tripped"} = message), do: message
-  defp message({:string, "Gateway stopped without successful drain"} = message), do: message
   defp message(_), do: {:string, "[REDACTED]"}
 
   defp scrub(report) when is_map(report) do
@@ -53,7 +49,7 @@ defmodule Clay.Observability.Redactor do
       Map.take(
         report,
         @numbers ++
-          @ids ++ [:event, :stage, :outcome, :upstream_outcome, :settlement_outcome, :method]
+          @ids ++ [:event, :stage, :outcome, :method]
       )
 
     result = Map.new(allowed, fn {key, value} -> {key, field(key, value)} end)
@@ -80,7 +76,7 @@ defmodule Clay.Observability.Redactor do
   defp field(:stage, value),
     do: if(value in Clay.Observability.stages(), do: value, else: "[REDACTED]")
 
-  defp field(key, value) when key in [:outcome, :upstream_outcome, :settlement_outcome],
+  defp field(:outcome, value),
     do: if(value in Clay.Observability.outcomes(), do: value, else: "[REDACTED]")
 
   defp field(_, nil), do: nil

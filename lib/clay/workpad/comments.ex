@@ -117,8 +117,7 @@ defmodule Clay.Workpad.Comments do
   @doc "Authorizes pin identities against the current owned render, never client-supplied rows."
   def pin(actor, project, %{"project_id" => id, "anchors" => anchors} = attrs)
       when is_list(anchors) and length(anchors) in 1..8 do
-    with false <- Clay.Hosted.enabled?(),
-         :ok <- Clay.Authz.authorize(actor, :write, project),
+    with :ok <- Clay.Authz.authorize(actor, :write, project),
          true <- id == project.id,
          {:ok, client_id} <- Ecto.UUID.cast(attrs["client_id"]),
          {:ok, anchors} <- validate_anchors(project, anchors),
@@ -298,8 +297,7 @@ defmodule Clay.Workpad.Comments do
 
   @doc "Stores a LiveView-owned crop and signs its exact project and bytes."
   def store_crop(actor, project, bytes) do
-    with false <- Clay.Hosted.enabled?(),
-         :ok <- Clay.Authz.authorize(actor, :write, project),
+    with :ok <- Clay.Authz.authorize(actor, :write, project),
          :ok <- validate_crop(bytes) do
       hash = :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
       relative = ".clay/workpad/pin-#{hash}.png"

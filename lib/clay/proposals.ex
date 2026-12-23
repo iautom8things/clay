@@ -17,7 +17,7 @@ defmodule Clay.Proposals do
   # still waiting for a slot.
   @check_priority 1
 
-  def enabled?, do: not Clay.Hosted.enabled?() and not Clay.Local.enabled?()
+  def enabled?, do: Clay.Local.mac?()
 
   @spec lineup_options(Project.t()) :: [map()]
   def lineup_options(project) do
@@ -1661,7 +1661,7 @@ defmodule Clay.Proposals do
   defp maybe_land_before_pick(r, p) do
     changed? = p.metrics["changed"] == true or match?([_ | _], p.metrics["changed"])
 
-    if Clay.Hosted.owner_mode?() and p.project != nil and p.state in [:done, :stopped, :failed] and
+    if p.project != nil and p.state in [:done, :stopped, :failed] and
          not changed? do
       start = p.metrics["main_at_start"] || r.baseline["objects"] || %{}
       _ = land_for_pick(p, r, start)
@@ -2260,8 +2260,7 @@ defmodule Clay.Proposals do
         move_folder: false,
         moved_from: nil,
         agent_pick_note: nil,
-        agent_usage: [],
-        allowance_pause: nil
+        agent_usage: []
     }
 
     fork =

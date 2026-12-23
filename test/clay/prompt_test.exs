@@ -6,7 +6,7 @@ defmodule Clay.Agent.PromptTest do
   alias Clay.Workpad.Drafts
 
   @tag spec: "clay.drafting_rule.prompt_is_a_rule"
-  test "owner-mode local prompt drops forced draft/length/shell handcuffs while worker stays scoped" do
+  test "the prompt drops forced draft, length and shell handcuffs" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
     local = Prompt.system(project) |> String.replace(~r/\s+/, " ")
 
@@ -19,17 +19,10 @@ defmodule Clay.Agent.PromptTest do
     refute local =~ "never to invoke OpenSCAD directly"
     refute local =~ "never run Bambu Studio from the shell"
     refute local =~ "Never copy or inspect a mesh with your own commands"
-
-    worker = Prompt.system(project, :worker)
-
-    for text <- ~w(open_draft list_drafts copy_objects discard_draft .clay/drafts),
-        do: refute(worker =~ text)
-
-    refute worker =~ "main design is read-only"
   end
 
   @tag spec: "clay.drafting_areas.lasts_across_turns"
-  test "the local reminder names readable open drafts and skips broken metadata" do
+  test "the reminder names readable open drafts and skips broken metadata" do
     project = draft_project()
     assert Prompt.reminder(project) == Prompt.reminder(nil)
 
@@ -52,11 +45,7 @@ defmodule Clay.Agent.PromptTest do
     assert reminder =~ ~r/open drafts:/i
     refute reminder =~ "broken"
     refute reminder =~ "main design is read-only"
-
-    for text <- [Prompt.reminder(project, :worker), Prompt.reminder(nil, :worker)] do
-      refute text =~ ~r/open drafts:/i
-      for meta <- drafts, do: refute(text =~ meta["id"])
-    end
+    refute Prompt.reminder(nil) =~ ~r/open drafts:/i
   end
 
   @tag spec: "clay.drafting_areas.runaway_guard"
@@ -111,16 +100,6 @@ defmodule Clay.Agent.PromptTest do
         do: assert(reminder =~ line)
 
     refute reminder =~ "main design is read-only"
-
-    worker = Prompt.reminder(project, :worker)
-
-    for line <- [
-          "main design is read-only",
-          "laser parts draw 2D",
-          "holes and blocks",
-          "this is an assembly"
-        ],
-        do: refute(worker =~ line)
   end
 
   test "malformed drafts keep their warning without breaking local reminders" do
@@ -201,21 +180,8 @@ defmodule Clay.Agent.PromptTest do
     assert local =~ "`ask_user` only for a choice that is theirs"
   end
 
-  @tag spec: "clay.drafting_sheets.local_only"
-  test "the worker prompt and reminders never name the drawing tool" do
-    project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
-
-    for text <- [
-          Prompt.system(project, :worker),
-          Prompt.reminder(nil, :worker),
-          Prompt.reminder(project, :worker)
-        ] do
-      refute text =~ "draw_sheet"
-    end
-  end
-
   @tag spec: "clay.drafting_comments.trust_boundary"
-  test "only local prompts accept keyed comments and keep quoted text untrusted" do
+  test "the prompt accepts keyed comments and keeps quoted text untrusted" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
     local = Prompt.system(project) |> String.replace(~r/\s+/, " ")
 
@@ -233,9 +199,6 @@ defmodule Clay.Agent.PromptTest do
         ] do
       assert local =~ instruction
     end
-
-    refute Prompt.system(project, :worker) =~ "comment key"
-    refute Prompt.system(project, :worker) =~ "The person can answer while you work"
   end
 
   @tag spec: "clay.drafting_notes.reply_rule_kept"
@@ -265,49 +228,12 @@ defmodule Clay.Agent.PromptTest do
   end
 
   @tag spec: "clay.studio_shell.motion_tool"
-  test "both prompts send the person to the Motion button to play a motion" do
+  test "the prompt sends the person to the Motion button to play a motion" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
 
-    for variant <- [:local, :worker] do
-      prompt = project |> Prompt.system(variant) |> String.replace(~r/\s+/, " ")
-      assert prompt =~ "play it with the Motion button under the model"
-      assert prompt =~ "never to dragging in the 3D view"
-    end
-  end
-
-  @tag spec: "clay.drafting_notes.local_turn_only"
-  test "the worker keeps its reminder and prompt headings without working-note guidance" do
-    project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
-    worker = Prompt.system(project, :worker)
-    reminder = Prompt.reminder(project, :worker)
-
-    for text <- [worker, reminder] do
-      refute text =~ "post_note"
-      refute text =~ "drafting area"
-      assert text =~ "two sentences"
-    end
-
-    assert reminder ==
-             "[Clay: share brief natural progress notes as you work so the person watching the stage can follow along. Finish with a reply in two sentences, under 40 words: what changed, then how it prints or the one thing the user must do. One short reason when choosing seams, no tool sizes, nothing said before. No question marks: every question, choice or offer goes through ask_user.]"
-
-    headings = Regex.scan(~r/^##? .*$/m, worker) |> List.flatten()
-
-    assert headings == [
-             "# You are the modeling agent inside Clay",
-             "## Your text: brief progress notes, then one short final reply",
-             "## Think in scenes",
-             "## Start from what's real",
-             "## Build a part around what it holds",
-             "## Holes and blocks on a part",
-             "## Laser cutting",
-             "## Parts that go together",
-             "## Seam placement",
-             "## Plugins",
-             "## Undo",
-             "## OpenSCAD",
-             "## The user's printers",
-             "## The user's shop wall"
-           ]
+    prompt = project |> Prompt.system() |> String.replace(~r/\s+/, " ")
+    assert prompt =~ "play it with the Motion button under the model"
+    assert prompt =~ "never to dragging in the 3D view"
   end
 
   # docs/PLUGINS.md 7: per-plugin guidance lives in the guides, so the
@@ -340,34 +266,25 @@ defmodule Clay.Agent.PromptTest do
   end
 
   @tag spec: ["clay.print_flow.advice", "clay.print_flow.asked_export"]
-  test "assembly advice uses each variant's supported response and export path" do
+  test "assembly advice goes in a note and printing waits for the person" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
     local = Prompt.system(project) |> String.replace(~r/\s+/, " ")
-    worker = Prompt.system(project, :worker) |> String.replace(~r/\s+/, " ")
 
     assert local =~ "Report findings once as advice with `post_note`"
     assert local =~ "When they ask to print, call `export_print` in this turn even with open"
-    assert worker =~ "Report findings once as advice in your final reply"
-    assert worker =~ "When they ask to print, tell them to export from Clay on the Mac"
-    refute worker =~ "post_note"
-    refute worker =~ "export_print"
+    assert local =~ "including what gravity alone holds"
+    assert local =~ "Do not require the person to accept warnings"
 
-    for prompt <- [local, worker] do
-      assert prompt =~ "including what gravity alone holds"
-      assert prompt =~ "Do not require the person to accept warnings"
+    assert local =~
+             "Keep connector admission, qualified orientations, exterior consent and Apply refusals intact"
 
-      assert prompt =~
-               "Keep connector admission, qualified orientations, exterior consent and Apply refusals intact"
-
-      assert prompt =~
-               "Clay never starts another turn to fix findings or copy leftover draft work"
-    end
+    assert local =~ "Clay never starts another turn to fix findings or copy leftover draft work"
   end
 
   @tag spec: "agents.proposals.agent_view"
-  test "only the parent's local prompt mentions Compare and take_proposal" do
+  test "only the parent's prompt mentions Compare and take_proposal" do
     project = %Clay.Project{slug: "p", dir: ".", title: "P"}
-    prompt = Prompt.system(project, :local, proposals?: true)
+    prompt = Prompt.system(project, proposals?: true)
     assert prompt =~ "## Comparisons"
     assert prompt =~ "`list_comparisons` lists the rounds"
 
@@ -375,85 +292,39 @@ defmodule Clay.Agent.PromptTest do
              "press Take on that agent's stage tile in the Compare view, or when asked you can call `take_proposal`"
 
     child = %{project | parent_id: Ecto.UUID.generate()}
-    refute Prompt.system(child, :local, proposals?: true) =~ "list_comparisons"
-    refute Prompt.system(project, :worker, proposals?: true) =~ "list_comparisons"
+    refute Prompt.system(child, proposals?: true) =~ "list_comparisons"
   end
 
   @tag spec: "agents.proposals.agent_view"
   test "a deployment without Compare gets no Comparisons section" do
     project = %Clay.Project{slug: "p", dir: ".", title: "P"}
-    prompt = Prompt.system(project, :local, proposals?: false)
+    prompt = Prompt.system(project, proposals?: false)
 
     refute prompt =~ "## Comparisons"
     refute prompt =~ "list_comparisons"
     refute prompt =~ "Compare"
   end
 
-  # The hosted worker offers Clay.MCP.Tools.worker_profile/0 and none of the
-  # uploads in .clay/media, so its prompt sends the agent to nothing else.
-  test "the worker's prompt and reminder name only tools in the worker profile" do
+  test "the prompt promises the plugin card and the user's scan, and reads the measured fit" do
     project = %Clay.Project{slug: "p", dir: ".", title: "P"}
-    all = MapSet.new(Clay.MCP.Tools.definitions(), & &1.name)
-    profile = MapSet.new(Clay.MCP.Tools.worker_profile())
-    system = Prompt.system(project, :worker)
-
-    # Code blocks' fences aside, every backticked span.
-    spans =
-      Regex.scan(~r/`([^`\n]+)`/, String.replace(system, "```", ""), capture: :all_but_first)
-
-    named =
-      for [span] <- spans,
-          word <- Regex.scan(~r/[a-z_]+/, span) |> List.flatten(),
-          word in all,
-          uniq: true,
-          do: word
-
-    assert "check_assembly" in named
-    assert Enum.reject(named, &(&1 in profile)) == []
-
-    for reminder <- [Prompt.reminder(nil, :worker), Prompt.reminder(project, :worker)] do
-      words = Regex.scan(~r/[a-z_]+/, reminder) |> List.flatten()
-      assert "ask_user" in words
-      assert Enum.filter(words, &(&1 in all and &1 not in profile)) == []
-    end
-
-    for text <- [system, Prompt.reminder(nil, :worker)], do: refute(text =~ ".clay/media")
-    assert system =~ "shows in the chat as\n  text"
-    assert system =~ "answer arrives as the next message"
-  end
-
-  # Its chat shows no plugin card and uploads don't reach it; its session
-  # restores with the tenant's fits.
-  test "the worker's prompt promises no plugin card or scan, and both read the measured fit" do
-    project = %Clay.Project{slug: "p", dir: ".", title: "P"}
-    local = Prompt.system(project)
-    worker = Prompt.system(project, :worker)
-
-    for promise <- ["chat card", "Undo button", "the user's scan"] do
-      assert local =~ promise
-      refute worker =~ promise
-    end
-
-    for prompt <- [local, worker], do: assert(prompt =~ "Clearances come from the measured fit")
+    prompt = Prompt.system(project)
+    for promise <- ["chat card", "Undo button", "the user's scan"], do: assert(prompt =~ promise)
+    assert prompt =~ "Clearances come from the measured fit"
   end
 
   # docs/LASER.md 7
-  test "the Laser cutting section names its tools, and the worker's leaves the export to the Mac" do
+  test "the Laser cutting section names its tools" do
     project = %Clay.Project{slug: "p", dir: ".", title: "P"}
-    [local, worker] = for v <- [:local, :worker], do: Prompt.system(project, v)
+    prompt = Prompt.system(project)
+    assert prompt =~ "## Laser cutting"
+    assert prompt =~ "clay_slot("
 
-    for prompt <- [local, worker] do
-      assert prompt =~ "## Laser cutting"
-      for tool <- ~w(laser_materials laser_check new_part), do: assert(prompt =~ "`#{tool}`")
-      assert prompt =~ "clay_slot("
-    end
-
-    assert local =~ "`export_laser`"
-    refute worker =~ "export_laser"
+    for tool <- ~w(laser_materials laser_check new_part export_laser),
+        do: assert(prompt =~ "`#{tool}`")
   end
 
   # plan 6.4: volumes live in the scene, so the agent never models them twice.
-  test "both prompts teach carves and adds, and while the scene has one the reminder says it lives there" do
+  test "the prompt teaches carves and adds, and while the scene has one the reminder says it lives there" do
     dir =
       Path.join(
         System.tmp_dir!(),
@@ -464,25 +335,23 @@ defmodule Clay.Agent.PromptTest do
     File.mkdir_p!(Path.join(dir, ".clay"))
     project = %Clay.Project{slug: "p", dir: dir, title: "P"}
 
-    for variant <- [:local, :worker] do
-      [_, rest] = String.split(Prompt.system(project, variant), "## Holes and blocks on a part\n")
-      [section | _] = String.split(rest, "\n## ")
+    [_, rest] = String.split(Prompt.system(project), "## Holes and blocks on a part\n")
+    [section | _] = String.split(rest, "\n## ")
 
-      for words <- [
-            ~s({"kind": "carve"}),
-            ~s({"kind": "add"}),
-            "keeping open the pockets and holes its code cuts",
-            "it fills holes cut by hand or in a mesh or plugin-made part",
-            "`add_hardware`",
-            "`fit`",
-            "never \"volume\"",
-            "as code"
-          ],
-          do: assert(section =~ words)
+    for words <- [
+          ~s({"kind": "carve"}),
+          ~s({"kind": "add"}),
+          "keeping open the pockets and holes its code cuts",
+          "it fills holes cut by hand or in a mesh or plugin-made part",
+          "`add_hardware`",
+          "`fit`",
+          "never \"volume\"",
+          "as code"
+        ],
+        do: assert(section =~ words)
 
-      assert length(String.split(section)) < 220
-      refute Prompt.reminder(project, variant) =~ "holes and blocks"
-    end
+    assert length(String.split(section)) < 220
+    refute Prompt.reminder(project) =~ "holes and blocks"
 
     scene = %{
       "version" => 1,
@@ -504,13 +373,11 @@ defmodule Clay.Agent.PromptTest do
 
     File.write!(Path.join(dir, ".clay/scene.json"), Jason.encode!(scene))
 
-    for variant <- [:local, :worker] do
-      assert Prompt.reminder(project, variant) =~
-               "[Clay: holes and blocks on parts live in the scene, not the .scad: keep the anchors they hold, and never model what one already carves.]"
-    end
+    assert Prompt.reminder(project) =~
+             "[Clay: holes and blocks on parts live in the scene, not the .scad: keep the anchors they hold, and never model what one already carves.]"
   end
 
-  test "the local prompt keeps the tools the worker leaves out" do
+  test "the prompt names the tools for pictures, variants and exports" do
     system = Prompt.system(%Clay.Project{slug: "p", dir: "/tmp/p", title: "P"})
 
     for tool <- ~w(mat trace add_traced variants show_image show_user export_print export_guide),
@@ -520,23 +387,19 @@ defmodule Clay.Agent.PromptTest do
   end
 
   @tag spec: "clay.drafting_views.show_user"
-  test "only the local prompt explains pointing at a draft in 3D" do
+  test "the prompt explains pointing at a draft in 3D" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
     line = "To show the person a draft in 3D, `show_user` with `draft`."
-    assert Prompt.system(project, :local) =~ line
-    refute Prompt.system(project, :worker) =~ line
+    assert Prompt.system(project) =~ line
   end
 
   @tag spec: "clay.agent_runtime.web_reads"
-  test "only Clay Local instructs the agent to fetch a pasted link first and show its key image" do
+  test "the prompt tells the agent to fetch a pasted link first and show its key image" do
     project = %Clay.Project{slug: "p", dir: "/tmp/p", title: "P"}
 
-    local = Prompt.system(project, :local)
+    local = Prompt.system(project)
     assert local =~ "When the user pastes a URL or names a product, fetch it first"
     assert local =~ "show it with `show_image`"
-
-    worker = Prompt.system(project, :worker)
-    refute worker =~ "When the user pastes a URL or names a product"
   end
 
   defp draft_project do

@@ -2,14 +2,12 @@ defmodule ClayWeb.HistoryComponents do
   @moduledoc """
   The History sheet (docs/HISTORY.md): every saved version of the design,
   newest first, one tap from restore.
-  Every event goes to `ClayWeb.ProjectLive`. Hosted, the agent saves and
-  restores: there is no Save, and Restore shows disabled, with a
-  `ClayWeb.ChatOnly` notice to ask in the chat.
+  Every event goes to `ClayWeb.ProjectLive`.
   """
 
   use ClayWeb, :html
 
-  alias ClayWeb.{ChatOnly, LocalTime}
+  alias ClayWeb.LocalTime
 
   attr :entries, :list, required: true, doc: "Clay.History.list/1"
   attr :has_more, :boolean, default: false
@@ -102,14 +100,8 @@ defmodule ClayWeb.HistoryComponents do
 
   defp history_list(assigns) do
     ~H"""
-    <ChatOnly.hint_notice
-      :if={@entries != []}
-      id="history-chat-only"
-      text="To go back to a version, ask Clay in the chat."
-    />
     <%!-- Keyed by the newest revision, so the label clears once a version is saved. --%>
     <.form
-      :if={!ChatOnly.on?()}
       for={%{}}
       id={"history-save-#{List.first(@entries, %{})["n"]}"}
       phx-submit="history_save"
@@ -129,11 +121,7 @@ defmodule ClayWeb.HistoryComponents do
       <.ring size="sm" label="Restoring" /> Restoring version {@restoring}
     </div>
     <.empty_state :if={@entries == []} id="history-empty" icon="hero-clock" title="No versions yet">
-      <%= if ChatOnly.on?() do %>
-        Clay saves one after each change it makes.
-      <% else %>
-        Claude saves one after each change it makes, and Clay saves one before you edit. Save keeps what you have now.
-      <% end %>
+      Claude saves one after each change it makes, and Clay saves one before you edit. Save keeps what you have now.
     </.empty_state>
     <.group :if={@entries != []} header="Versions">
       <ul id="history-list" class="k-hist-list">
@@ -205,16 +193,11 @@ defmodule ClayWeb.HistoryComponents do
         size="lg"
         block
         icon="hero-arrow-uturn-left-mini"
-        disabled={ChatOnly.on?()}
         phx-click="history_restore"
         phx-value-n={@entry["n"]}
       >
         Restore this version
       </.button>
-      <ChatOnly.hint_notice
-        id="history-restore-chat-only"
-        text="To go back to this version, ask Clay in the chat."
-      />
       <.group :if={(@entry["files"] || []) != []}>
         <.disclosure
           id={"revision-files-#{@entry["n"]}"}
@@ -247,7 +230,7 @@ defmodule ClayWeb.HistoryComponents do
   defp source_glyph("restore"), do: "hero-arrow-uturn-left-mini"
   defp source_glyph(_), do: "hero-user-mini"
 
-  defp source_label("agent"), do: "Saved by #{ChatOnly.agent_name()}"
+  defp source_label("agent"), do: "Saved by Claude"
   defp source_label("restore"), do: "Saved before a restore"
   defp source_label(_), do: "Saved by you"
 

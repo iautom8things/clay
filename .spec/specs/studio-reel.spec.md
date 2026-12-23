@@ -33,7 +33,7 @@ decisions:
 ```yaml spec-requirements
 - id: clay.studio_reel.record
   priority: must
-  statement: "Local replay must append ordered per-turn JSONL and hard-link immutable render_part inodes after atomic publication and before another generation overwrites them. Recording runs in cue admission order in its own writer, off the cue delivery path, and replay readers wait for cues already queued. A render frame names its manifest version; one the writer reaches after a later manifest write replaced that manifest must be kept as unavailable. A stored check keeps its publication pin until the writer has recorded the cue that names it; a check a report on disk owns releases its pin without waiting for the writer. render_done finalizes matrices. Authenticated lazy index/frame routes must preserve ownership and traversal refusals. The index must list turns newest first by when recording began; reading a turn must not move or relabel it. Disk-full/link failure must degrade recording without changing the original tool result. Replay stays outside design/History and hosted."
+  statement: "Local replay must append ordered per-turn JSONL and hard-link immutable render_part inodes after atomic publication and before another generation overwrites them. Recording runs in cue admission order in its own writer, off the cue delivery path, and replay readers wait for cues already queued. A render frame names its manifest version; one the writer reaches after a later manifest write replaced that manifest must be kept as unavailable. A stored check keeps its publication pin until the writer has recorded the cue that names it; a check a report on disk owns releases its pin without waiting for the writer. render_done finalizes matrices. Authenticated lazy index/frame routes must preserve ownership and traversal refusals. The index must list turns newest first by when recording began; reading a turn must not move or relabel it. Disk-full/link failure must degrade recording without changing the original tool result. Replay stays outside design/History."
 - id: clay.studio_reel.budget
   priority: must
   statement: "Replay retention must enforce a global 5 GB LRU budget and at most twenty turns per project, count exclusively retained inodes once, preserve active references/recordings and never delete source, export, History or connector artifacts to free space. Pruned data must have an honest unavailable state. Check JSON, collision copies and facet masks share this budget, including current report references. Admission must refuse new check bytes when protected references exhaust the budget. Turn eviction must reclaim sidecars once no retained turn or current report references them. Cue recording and check admission must share one sweep interval: a workspace sweeps at most once per 30 seconds, never on every cue, turn start or check. The interval counts from the end of the last sweep, and a sweep must rest nine times as long as it ran when that is longer. A sweep's cost must follow the replay data, not the workspace: it walks a turn's files again only after that turn recorded, reads reports and journals only in folders that hold check sidecars, and may answer an under-budget sweep with a size bound that never falls below the inode measure. The exception is a check whose bytes would pass the budget the last sweep measured, which must sweep at once. Between sweeps a new turn must still keep its project's turn limit by evicting least recently used turns, whose sidecars the next sweep reclaims. Recording between sweeps may pass the budget until the next sweep, which prunes or truncates the active turn."
@@ -56,7 +56,7 @@ decisions:
     same-feed calls overlap. Settled render generations must ignore late part
     results without adding attempts, including after chapter eviction. Legacy
     cues without call identity may bind only a single pending render tool;
-    ambiguous renders must use a separate Build parts chapter. Legacy and hosted
+    ambiguous renders must use a separate Build parts chapter. Legacy
     summaries and lazy picture detail must remain available when no cue chapters exist.
 - id: clay.studio_reel.chapters
   priority: must
@@ -184,8 +184,7 @@ the original result. Admission reserves shared mesh bytes before their source
 links can disappear. Byte accounting
 includes journal/metadata and counts an inode once only when all its links belong
 to retained replay. Source, export, History and connector links do not cost replay
-space until replay alone retains the inode. Account erasure removes the containing
-project directory through the existing retention path. Installed Local evidence
+space until replay alone retains the inode. Installed Local evidence
 remains with J2.
 
 H2 checks: `test/clay_web/live/studio_replay_test.exs`, `test/clay/history_test.exs`

@@ -31,7 +31,6 @@ surface:
   - lib/clay_web/live/project/areas.ex
   - lib/clay_web/live/project/header.ex
   - lib/clay_web/live/project/tune_panel.ex
-  - lib/clay_web/live/chat_only.ex
   - lib/clay_web/live/project_live.ex
   - lib/clay_web/live/design_live.ex
   - assets/js/viewer/index.js
@@ -77,7 +76,7 @@ decisions:
   priority: must
   statement: >-
     The existing pad_comment allowlist entry also accepts authorized mesh pins without a pad item;
-    it grants no design editing authority. Every event outside the explicit non-Main allowlist must be refused before version saves or allowance checks and leave History and file hashes unchanged. New events remain refused by default. feed_pick, hold and release may change only validated page state. Main editing works after returning to Main. Refused viewer:moved must push the selected draft manifest back.
+    it grants no design editing authority. Every event outside the explicit non-Main allowlist must be refused before version saves and leave History and file hashes unchanged. New events remain refused by default. feed_pick, hold and release may change only validated page state. Main editing works after returning to Main. Refused viewer:moved must push the selected draft manifest back.
 - id: clay.drafting_views.read_only_in_the_viewer
   priority: must
   statement: >-
@@ -106,7 +105,7 @@ decisions:
 - id: clay.drafting_views.holds
   priority: must
   statement: >-
-    Active typing (keydown or input within the last three seconds, never a passively focused idle composer), Main sheets, trace, fit claims and canvas or edit modes must prevent unwanted motion, including show_user. Hovering the conversation column must pause camera motion locally without blocking server-side draft following. Temporary attention holds must not become personal holds or release one. Watching Tune without editing may follow. An open pad-sheet must not itself hold or be closed by a move.
+    Active typing (keydown or input within the last three seconds, never a passively focused idle composer), Main sheets, trace and canvas or edit modes must prevent unwanted motion, including show_user. Hovering the conversation column must pause camera motion locally without blocking server-side draft following. Temporary attention holds must not become personal holds or release one. Watching Tune without editing may follow. An open pad-sheet must not itself hold or be closed by a move.
 - id: clay.drafting_views.typing_is_left_alone
   priority: must
   statement: >-
@@ -175,10 +174,6 @@ decisions:
   priority: must
   statement: >-
     Every string on screen for this feature must say draft and never layer, and Main must stay Main.
-- id: clay.drafting_views.local_only
-  priority: must
-  statement: >-
-    A hosted page must have no switcher, and area_pick must be refused there. Drafts.list/1 must not be called.
 - id: clay.drafting_views.real_turns
   priority: must
   statement: >-
@@ -422,15 +417,6 @@ decisions:
     - It says draft and never layer, and the first chip reads Main.
   covers:
     - clay.drafting_views.person_reads_draft
-- id: clay.drafting_views.scenario.hosted
-  given:
-    - Hosted enabled, and a project with a .clay/drafts folder on disk.
-  when:
-    - The page mounts, and area_pick is sent.
-  then:
-    - There's no #area-switcher, area_pick is refused, and Drafts.list/1 isn't called.
-  covers:
-    - clay.drafting_views.local_only
 - id: clay.drafting_views.scenario.real_turn
   given:
     - A development server, one run on Claude and one on Codex, with one named playwright-cli session at 390 by 844 and at the desktop default.
@@ -469,7 +455,6 @@ decisions:
     - clay.drafting_views.discard_falls_back
     - clay.drafting_views.swept_draft_renders_again
     - clay.drafting_views.person_reads_draft
-    - clay.drafting_views.local_only
     - clay.drafting_views.real_turns
 ```
 

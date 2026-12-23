@@ -26,7 +26,7 @@ defmodule Clay.CutPlan.Inspections do
 
   import Ecto.Query
 
-  alias Clay.{Accounts, Authz, CutConnections, CutPlan, Hosted, Project, Projects, Repo, Settings}
+  alias Clay.{Accounts, Authz, CutConnections, CutPlan, Project, Projects, Repo, Settings}
   alias Clay.Accounts.{Scope, UserToken}
 
   @type mutation_scope :: {:project, Project.t()} | {:tenant, Ecto.UUID.t()} | :local_settings
@@ -160,8 +160,7 @@ defmodule Clay.CutPlan.Inspections do
   end
 
   defp browser_authority(%Scope{user: %{id: id}, tenant_id: tenant}, project, session) do
-    with :ok <- Hosted.local_only(),
-         %{id: ^id, tenant_id: ^tenant} = user <- session_user(session),
+    with %{id: ^id, tenant_id: ^tenant} = user <- session_user(session),
          scope = Scope.for_user(user),
          :ok <- Authz.authorize(scope, :write, project),
          {:ok, root} <- CutPlan.authorized_root(scope, project) do

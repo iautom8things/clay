@@ -26,8 +26,7 @@ defmodule Clay.MCP.Auth do
   def token_for_turn!(project, _turn_id), do: token!(project)
 
   def verify_project(token) do
-    with false <- Clay.Hosted.enabled?(),
-         {:ok, payload} <-
+    with {:ok, payload} <-
            Phoenix.Token.verify(signing_key(), "local-project-mcp", token, max_age: 3600) do
       case payload do
         {tenant, project, turn_id} ->

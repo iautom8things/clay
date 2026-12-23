@@ -75,7 +75,6 @@ defmodule ClayWeb.GalleryPages do
             {render_slot(@inner_block)}
             <footer class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-5 text-footnote text-label-2">
               <span>Free to explore. No account needed.</span>
-              <.button href="/founders" variant="plain" size="sm">Meet Clay</.button>
             </footer>
           </div>
         </main>

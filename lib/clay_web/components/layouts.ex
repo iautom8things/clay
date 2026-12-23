@@ -34,10 +34,7 @@ defmodule ClayWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <main
-      class={["min-h-dvh bg-canvas text-label", @class]}
-      data-longpoll-fallback={Clay.Hosted.enabled?()}
-    >
+    <main class={["min-h-dvh bg-canvas text-label", @class]}>
       {render_slot(@inner_block)}
     </main>
     <.flash_group flash={@flash} />

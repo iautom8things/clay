@@ -9,7 +9,6 @@ defmodule ClayWeb.TraceComponents do
   use ClayWeb, :html
 
   alias Clay.Project
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.SheetBar
   alias ClayWeb.SceneActions
 
@@ -139,7 +138,6 @@ defmodule ClayWeb.TraceComponents do
         <.form for={%{}} id="trace-upload" phx-change="validate_media" phx-submit="validate_media">
           <label
             class="drop-tile"
-            aria-disabled={@job && Clay.Hosted.enabled?() && "true"}
             phx-drop-target={@upload.ref}
           >
             <span class="drop-tile-glyph"><.glyph name="hero-camera" class="size-7" /></span>
@@ -147,14 +145,11 @@ defmodule ClayWeb.TraceComponents do
               {if @trace || @error, do: "Trace another photo", else: "Take a photo of the mat"}
             </span>
             <span class="text-footnote text-label-2">
-              {if Clay.Hosted.enabled?(),
-                do: "From straight above, the whole mat in view",
-                else: "From straight above. Drop one or multiple photos to queue and pick from."}
+              From straight above. Drop one or multiple photos to queue and pick from.
             </span>
             <.live_file_input
               upload={@upload}
               class="sr-only"
-              disabled={@job != nil and Clay.Hosted.enabled?()}
             />
           </label>
         </.form>
@@ -298,63 +293,60 @@ defmodule ClayWeb.TraceComponents do
       >
         Lay the tools inside the markers, on the white, not touching each other.
       </.empty_state>
-      <ChatOnly.hint_notice :if={@trace.objects != []} id="trace-chat-only" />
-      <ChatOnly.fieldset>
-        <.form
-          :if={@trace.objects != []}
-          for={%{}}
-          id="trace-picks"
-          phx-change="trace_picks"
-          phx-submit="trace_add"
+      <.form
+        :if={@trace.objects != []}
+        for={%{}}
+        id="trace-picks"
+        phx-change="trace_picks"
+        phx-submit="trace_add"
+      >
+        <.group
+          header={count(@trace.objects, "outline")}
+          footer={
+            map_size(@in_scene) < length(@trace.objects) &&
+              "Thickness is how tall the tool lies; a photo can't see it. They keep their layout from the mat."
+          }
         >
-          <.group
-            header={count(@trace.objects, "outline")}
-            footer={
-              map_size(@in_scene) < length(@trace.objects) &&
-                "Thickness is how tall the tool lies; a photo can't see it. They keep their layout from the mat."
-            }
-          >
-            <div :for={o <- @trace.objects} id={"trace-#{o["id"]}"} class="trace-pick">
-              <%!-- Already added (from here, by the agent, or before a reload): adding it again
+          <div :for={o <- @trace.objects} id={"trace-#{o["id"]}"} class="trace-pick">
+            <%!-- Already added (from here, by the agent, or before a reload): adding it again
                  would put a second copy on top of the first. --%>
-              <.list_row :if={@in_scene[o["id"]]} title={@in_scene[o["id"]]} subtitle={facts(o)}>
-                <:leading><.status tone="pass" /></:leading>
-                <:trailing>
-                  <.badge tone="pass">In the scene</.badge>
-                </:trailing>
-              </.list_row>
-              <div :if={!@in_scene[o["id"]]} class="trace-pick-edit">
-                <.switch
-                  name={"picks[#{o["id"]}][on]"}
-                  checked={@picks[o["id"]]["on"]}
-                  label={"Add #{o["id"]}"}
-                />
-                <.text_field
-                  name={"picks[#{o["id"]}][name]"}
-                  value={@picks[o["id"]]["name"]}
-                  label={"Name of #{o["id"]}"}
-                  autocomplete="off"
-                  phx-debounce="300"
-                />
-                <.number_field
-                  name={"picks[#{o["id"]}][thickness]"}
-                  value={@picks[o["id"]]["thickness"]}
-                  min="0.1"
-                  unit="mm"
-                  label={"Thickness of #{o["id"]}"}
-                  phx-debounce="300"
-                />
-                <p class="trace-pick-facts">
-                  {facts(o)}<span :if={o["touches_edge"] && !@own[o["id"]]} class="text-warn-text">
+            <.list_row :if={@in_scene[o["id"]]} title={@in_scene[o["id"]]} subtitle={facts(o)}>
+              <:leading><.status tone="pass" /></:leading>
+              <:trailing>
+                <.badge tone="pass">In the scene</.badge>
+              </:trailing>
+            </.list_row>
+            <div :if={!@in_scene[o["id"]]} class="trace-pick-edit">
+              <.switch
+                name={"picks[#{o["id"]}][on]"}
+                checked={@picks[o["id"]]["on"]}
+                label={"Add #{o["id"]}"}
+              />
+              <.text_field
+                name={"picks[#{o["id"]}][name]"}
+                value={@picks[o["id"]]["name"]}
+                label={"Name of #{o["id"]}"}
+                autocomplete="off"
+                phx-debounce="300"
+              />
+              <.number_field
+                name={"picks[#{o["id"]}][thickness]"}
+                value={@picks[o["id"]]["thickness"]}
+                min="0.1"
+                unit="mm"
+                label={"Thickness of #{o["id"]}"}
+                phx-debounce="300"
+              />
+              <p class="trace-pick-facts">
+                {facts(o)}<span :if={o["touches_edge"] && !@own[o["id"]]} class="text-warn-text">
                   · Touches the edge, may be cut off
                 </span>
-                </p>
-                <p :for={w <- @own[o["id"]] || []} class="trace-pick-facts text-warn-text">{w}</p>
-              </div>
+              </p>
+              <p :for={w <- @own[o["id"]] || []} class="trace-pick-facts text-warn-text">{w}</p>
             </div>
-          </.group>
-        </.form>
-      </ChatOnly.fieldset>
+          </div>
+        </.group>
+      </.form>
     </div>
     """
   end

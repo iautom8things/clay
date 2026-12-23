@@ -1,5 +1,5 @@
 defmodule ClayWeb.ProjectModelTest do
-  # shared: application config codex_app_server_binary, codex_app_server_probe, hosted, workspace is global
+  # shared: application config codex_app_server_binary, codex_app_server_probe, workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -14,7 +14,7 @@ defmodule ClayWeb.ProjectModelTest do
 
   setup %{tmp_dir: tmp} do
     originals =
-      for key <- [:workspace, :claude, :codex, :hosted],
+      for key <- [:workspace, :claude, :codex],
           do: {key, Application.fetch_env(:clay, key)}
 
     Application.put_env(:clay, :workspace, tmp)
@@ -361,7 +361,7 @@ defmodule ClayWeb.ProjectModelTest do
     end
   end
 
-  test "invalid settings get a plain error and hosted hides and refuses choices", %{
+  test "invalid settings get a plain error", %{
     conn: conn,
     project: project
   } do
@@ -372,24 +372,6 @@ defmodule ClayWeb.ProjectModelTest do
     assert Projects.get!(project.id).agent_settings == %{}
     # Fake a list where the effort button can only send a string.
     render_click(view, "agent_effort", %{"effort" => ["high"]})
-    assert Projects.get!(project.id).agent_settings == %{}
-
-    Application.put_env(:clay, :hosted, true)
-
-    html =
-      Phoenix.LiveViewTest.render_component(&ClayWeb.Project.Header.header/1,
-        project: project,
-        objects: [],
-        agent: :idle
-      )
-
-    doc = LazyHTML.from_fragment(html)
-
-    assert LazyHTML.filter(doc, "#agent-settings-sheet, #agent-choice, #menu-agent-settings")
-           |> LazyHTML.to_tree() == []
-
-    # A page opened before hosted mode still has its picker. The server refuses its change.
-    view |> form("#agent-model-form", model: "claude-haiku-5-5") |> render_change()
     assert Projects.get!(project.id).agent_settings == %{}
   end
 

@@ -12,7 +12,7 @@ defmodule Clay.CutPlan do
   preserved. Retained regular-file I/O still depends on the filesystem returning.
   """
 
-  alias Clay.{Authz, Cli, Hosted, Project, Projects, Repo}
+  alias Clay.{Authz, Cli, Project, Projects, Repo}
   alias Clay.Projects.Record
 
   @metadata_limit 16 * 1024 * 1024
@@ -155,8 +155,7 @@ defmodule Clay.CutPlan do
     timeout = Keyword.get(opts, :timeout, @default_timeout)
     cancelled? = Keyword.get(opts, :cancelled?, fn -> false end)
 
-    with :ok <- Hosted.local_only(),
-         true <- is_integer(timeout) and timeout >= 0 and is_function(cancelled?, 0),
+    with true <- is_integer(timeout) and timeout >= 0 and is_function(cancelled?, 0),
          budget = {started + timeout, cancelled?},
          :ok <- budget(budget),
          {:ok, root} <- authorized_root(actor, project),

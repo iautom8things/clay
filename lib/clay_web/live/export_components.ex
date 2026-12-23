@@ -24,7 +24,6 @@ defmodule ClayWeb.ExportComponents do
        assign(socket,
          client_mac: nil,
          page: nil,
-         refused: false,
          armed: false,
          delivery: "download",
          action_error: nil
@@ -117,88 +116,69 @@ defmodule ClayWeb.ExportComponents do
   end
 
   defp handle_export_event("export_again", params, socket) do
-    cond do
-      socket.assigns.laying_out or
-          Enum.any?(
-            Clay.Jobs.list(socket.assigns.project.id),
-            &(&1.kind == "plates" and &1.status == :running)
-          ) ->
-        {:noreply, socket}
+    if socket.assigns.laying_out or
+         Enum.any?(
+           Clay.Jobs.list(socket.assigns.project.id),
+           &(&1.kind == "plates" and &1.status == :running)
+         ) do
+      {:noreply, socket}
+    else
+      printer =
+        if socket.assigns.report && socket.assigns.report["scope"] in ["draft", "replacement"],
+          do: socket.assigns.report["printer_id"],
+          else: Clay.Settings.default_printer(socket.assigns.project)
 
-      Clay.Hosted.enabled?() ->
-        {:noreply, put_flash(socket, :info, ClayWeb.ChatOnly.hint())}
+      without_extras =
+        params["without_extras"] == "true" &&
+          socket.assigns.report && socket.assigns.report["extras_failed"] == true
 
-      Clay.Allowance.for_tenant(socket.assigns.project.tenant_id).read_only? ->
-        {:noreply, assign(socket, refused: true)}
+      opts = [source: socket.assigns.source, printer: printer, without_extras: !!without_extras]
 
-      true ->
-        printer =
-          if socket.assigns.report && socket.assigns.report["scope"] in ["draft", "replacement"],
-            do: socket.assigns.report["printer_id"],
-            else: Clay.Settings.default_printer(socket.assigns.project)
+      opts =
+        if id =
+             (socket.assigns.report && socket.assigns.report["export_id"]) ||
+               socket.assigns[:package_id],
+           do: Keyword.put(opts, :predecessor, id),
+           else: opts
 
-        without_extras =
-          params["without_extras"] == "true" &&
-            socket.assigns.report && socket.assigns.report["extras_failed"] == true
+      id = Export.start(socket.assigns.project, opts)
 
-        opts = [source: socket.assigns.source, printer: printer, without_extras: !!without_extras]
+      send(self(), {:print_job_started, socket.assigns.source, id})
 
-        opts =
-          if id =
-               (socket.assigns.report && socket.assigns.report["export_id"]) ||
-                 socket.assigns[:package_id],
-             do: Keyword.put(opts, :predecessor, id),
-             else: opts
+      job = Enum.find(Clay.Jobs.list(socket.assigns.project.id), &(&1.id == id))
 
-        id = Export.start(socket.assigns.project, opts)
-
-        send(self(), {:print_job_started, socket.assigns.source, id})
-
-        job = Enum.find(Clay.Jobs.list(socket.assigns.project.id), &(&1.id == id))
-
-        {:noreply,
-         assign(socket,
-           page: nil,
-           refused: false,
-           armed: !!without_extras,
-           action_error: nil,
-           job: job,
-           requested_job: id
-         )}
+      {:noreply,
+       assign(socket,
+         page: nil,
+         armed: !!without_extras,
+         action_error: nil,
+         job: job,
+         requested_job: id
+       )}
     end
   end
 
   defp handle_export_event("export_unsliced", _, socket) do
-    cond do
-      Clay.Hosted.enabled?() ->
-        {:noreply, put_flash(socket, :info, ClayWeb.ChatOnly.hint())}
+    printer =
+      if socket.assigns.report && socket.assigns.report["scope"] in ["draft", "replacement"],
+        do: socket.assigns.report["printer_id"],
+        else: Clay.Settings.default_printer(socket.assigns.project)
 
-      Clay.Allowance.for_tenant(socket.assigns.project.tenant_id).read_only? ->
-        {:noreply, assign(socket, refused: true)}
+    opts = [source: socket.assigns.source, printer: printer, slice: false]
 
-      true ->
-        printer =
-          if socket.assigns.report && socket.assigns.report["scope"] in ["draft", "replacement"],
-            do: socket.assigns.report["printer_id"],
-            else: Clay.Settings.default_printer(socket.assigns.project)
+    id = Export.start(socket.assigns.project, opts)
+    send(self(), {:print_job_started, socket.assigns.source, id})
+    job = Enum.find(Clay.Jobs.list(socket.assigns.project.id), &(&1.id == id))
 
-        opts = [source: socket.assigns.source, printer: printer, slice: false]
-
-        id = Export.start(socket.assigns.project, opts)
-        send(self(), {:print_job_started, socket.assigns.source, id})
-        job = Enum.find(Clay.Jobs.list(socket.assigns.project.id), &(&1.id == id))
-
-        {:noreply,
-         assign(socket,
-           page: nil,
-           refused: false,
-           armed: true,
-           delivery: "download",
-           action_error: nil,
-           job: job,
-           requested_job: id
-         )}
-    end
+    {:noreply,
+     assign(socket,
+       page: nil,
+       armed: true,
+       delivery: "download",
+       action_error: nil,
+       job: job,
+       requested_job: id
+     )}
   end
 
   defp handle_export_event("print_download", params, socket),
@@ -273,7 +253,7 @@ defmodule ClayWeb.ExportComponents do
               {:ok, verified}
 
             {:error, reason} ->
-              if Clay.Hosted.owner_mode?() && file_rel(report),
+              if file_rel(report),
                 do: {:ok, report},
                 else: {:error, Export.refusal(project, id, reason)}
           end
@@ -347,7 +327,7 @@ defmodule ClayWeb.ExportComponents do
       do: plain(message, names)
   end
 
-  defp open_supported?(assigns), do: assigns[:client_mac] == true && Clay.Hosted.mac?()
+  defp open_supported?(assigns), do: assigns[:client_mac] == true && Clay.Local.mac?()
 
   defp file_rel(%{"file" => file}) when is_binary(file) and file != "", do: file
   defp file_rel(_), do: nil
@@ -374,8 +354,6 @@ defmodule ClayWeb.ExportComponents do
 
   defp downloadable?(report, _controls),
     do: file_rel(report) != nil
-
-  defp read_only?(controls), do: is_map(controls) and controls[:read_only] == true
 
   @impl Phoenix.LiveComponent
   def render(assigns) do
@@ -443,21 +421,6 @@ defmodule ClayWeb.ExportComponents do
           </.button>
         </:leading>
       </.nav_bar>
-      <.notice
-        :if={@refused}
-        id="export-refused"
-        tone="fail"
-        icon="hero-lock-closed-mini"
-        title="Your projects are read-only"
-        class="mb-5"
-      >
-        Download an existing export or add an allowance.
-        <:action>
-          <.button size="sm" variant="plain" navigate={~p"/usage"}>
-            Add an allowance
-          </.button>
-        </:action>
-      </.notice>
       <div hidden={@page != nil}>
         <.overview
           laying_out={@laying_out}
@@ -561,7 +524,7 @@ defmodule ClayWeb.ExportComponents do
           title="Slicing didn't finish"
         >
           The unsliced 3MF is still ready to download or open in Bambu Studio.
-          <:action :if={!read_only?(@controls)}>
+          <:action>
             <.button size="sm" variant="plain" phx-click="export_again" phx-target={@myself}>
               Try again
             </.button>
@@ -574,7 +537,7 @@ defmodule ClayWeb.ExportComponents do
           title="Exported without some saved extras"
         >
           {failure_message(@report, nil, @names)} The 3MF is still ready to download.
-          <:action :if={!read_only?(@controls)}>
+          <:action>
             <.button size="sm" variant="plain" phx-click="export_again" phx-target={@myself}>
               Try again
             </.button>
@@ -587,7 +550,7 @@ defmodule ClayWeb.ExportComponents do
           title="Design changed since this export"
         >
           You can still download the existing 3MF now, or slice the latest changes.
-          <:action :if={!read_only?(@controls)}>
+          <:action>
             <.button
               id="print-reslice"
               size="sm"
@@ -700,14 +663,13 @@ defmodule ClayWeb.ExportComponents do
       </section>
 
       <section
-        :if={!Clay.Hosted.enabled?() && (@rendered_stls != [] || @can_download)}
+        :if={@rendered_stls != [] || @can_download}
         id="print-quick-download"
         aria-label="Quick download"
         class="space-y-2"
       >
         <.group header="Quick download">
           <.list_row
-            :if={!read_only?(@controls) || @can_download}
             id="print-quick-3mf"
             title="Download unsliced 3MF now"
             subtitle={
@@ -1220,50 +1182,46 @@ defmodule ClayWeb.ExportComponents do
     do: "/files/#{Clay.Project.key(project)}/stls.zip?" <> URI.encode_query(%{"source" => source})
 
   defp rendered_stls(project, source, names) do
-    if Clay.Hosted.enabled?() do
-      []
-    else
-      case Export.source(project, source) do
-        {:ok, target, _name} ->
-          dir = Path.join(target.dir, ".clay/out/objects")
+    case Export.source(project, source) do
+      {:ok, target, _name} ->
+        dir = Path.join(target.dir, ".clay/out/objects")
 
-          from_objects =
-            if File.dir?(dir) do
-              dir
-              |> Path.join("*.stl")
-              |> Path.wildcard()
-              |> Enum.sort()
-              |> Enum.reject(&Regex.match?(~r/\.[0-9a-f]{64}\.stl$/i, &1))
-              |> Enum.map(fn path ->
-                id = Path.basename(path, ".stl")
-                rel = Path.relative_to(path, project.dir)
-                %{id: id, name: Map.get(names, id, id), rel: rel}
-              end)
-            else
-              []
-            end
-
-          if from_objects != [] do
-            from_objects
+        from_objects =
+          if File.dir?(dir) do
+            dir
+            |> Path.join("*.stl")
+            |> Path.wildcard()
+            |> Enum.sort()
+            |> Enum.reject(&Regex.match?(~r/\.[0-9a-f]{64}\.stl$/i, &1))
+            |> Enum.map(fn path ->
+              id = Path.basename(path, ".stl")
+              rel = Path.relative_to(path, project.dir)
+              %{id: id, name: Map.get(names, id, id), rel: rel}
+            end)
           else
-            model = Path.join(target.dir, ".clay/out/model.stl")
-
-            if File.regular?(model) do
-              [
-                %{
-                  id: "model",
-                  name: project.title || "Model",
-                  rel: Path.relative_to(model, project.dir)
-                }
-              ]
-            else
-              []
-            end
+            []
           end
 
-        _ ->
-          []
-      end
+        if from_objects != [] do
+          from_objects
+        else
+          model = Path.join(target.dir, ".clay/out/model.stl")
+
+          if File.regular?(model) do
+            [
+              %{
+                id: "model",
+                name: project.title || "Model",
+                rel: Path.relative_to(model, project.dir)
+              }
+            ]
+          else
+            []
+          end
+        end
+
+      _ ->
+        []
     end
   end
 

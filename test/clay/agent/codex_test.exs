@@ -1,5 +1,5 @@
 defmodule Clay.Agent.CodexTest do
-  # shared: application config hosted, local, claude_transport, codex_transport is global
+  # shared: application config local, claude_transport, codex_transport is global
   use Clay.TestCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -9,15 +9,14 @@ defmodule Clay.Agent.CodexTest do
 
   setup do
     originals =
-      for key <- [:hosted, :local, :claude_transport, :codex_transport],
+      for key <- [:local, :claude_transport, :codex_transport],
           do: {key, Application.fetch_env(:clay, key)}
 
     on_exit(fn -> Clay.FakeAgentCLI.restore_env(originals) end)
     :ok
   end
 
-  test "Mac owner mode omits the openscad stub and Main read-only rules while hosted keeps them" do
-    Application.put_env(:clay, :hosted, false)
+  test "Mac owner mode omits the openscad stub and Main read-only rules, and a proposal fork keeps its own" do
     Application.put_env(:clay, :local, false)
 
     {:ok, {_exe, args, env}} =
@@ -44,47 +43,21 @@ defmodule Clay.Agent.CodexTest do
              fork_args,
              &String.contains?(&1, ~s(":workspace_roots"={"."="write"}))
            )
-
-    # Hosted/containerized mode still prepends the openscad stub and keeps workspace-write.
-    Application.put_env(:clay, :hosted, true)
-
-    {:ok, {_exe, hosted_args, hosted_env}} =
-      Codex.command(%Project{slug: "probe", dir: System.tmp_dir!()}, "hi", nil, [])
-
-    assert "allow_login_shell=false" in hosted_args
-    assert ~s(sandbox_mode="workspace-write") in hosted_args
-    {"PATH", hosted_path} = List.keyfind(hosted_env, "PATH", 0)
-    stub = Path.join(hosted_path |> String.split(":") |> hd(), "openscad")
-    assert {message, 1} = System.cmd(stub, ["--version"], stderr_to_stdout: true)
-    assert message =~ "Use Clay's MCP tools"
   end
 
-  test "owner mode allows :app_server and :sdk transports even in packaged local mode, while hosted stays on :exec/:cli" do
+  test "owner mode allows :app_server and :sdk transports even in packaged local mode" do
     Application.put_env(:clay, :claude_transport, :sdk)
     Application.put_env(:clay, :codex_transport, :app_server)
 
     for local <- [false, true] do
-      Application.put_env(:clay, :hosted, false)
       Application.put_env(:clay, :local, local)
-      assert Clay.Hosted.owner_mode?()
       assert Claude.transport() == :sdk
       assert Codex.transport() == :app_server
     end
-
-    Application.put_env(:clay, :hosted, true)
-    Application.put_env(:clay, :local, false)
-    refute Clay.Hosted.owner_mode?()
-    assert Claude.transport() == :cli
-    assert Codex.transport() == :exec
   end
 
-  test "owner mode raises agent output and line caps while hosted keeps lower bounds" do
-    Application.put_env(:clay, :hosted, false)
+  test "an agent may print 512 MiB in lines of up to 64 MiB" do
     assert Clay.Process.agent_output() == 512 * 1024 * 1024
     assert Clay.Process.agent_line() == 64 * 1024 * 1024
-
-    Application.put_env(:clay, :hosted, true)
-    assert Clay.Process.agent_output() == 64 * 1024 * 1024
-    assert Clay.Process.agent_line() == 16 * 1024 * 1024
   end
 end

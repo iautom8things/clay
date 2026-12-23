@@ -4,7 +4,7 @@ defmodule ClayWeb.Plugs.Activity do
   wait: one sentence per reason, or an empty body when nobody is using Clay.
   A browser counts for five minutes after its last page load, navigation or
   event (`ClayWeb.BrowserActivity`). A proposal round counts while a
-  contender is queued or running. Hosted Clay doesn't answer it.
+  contender is queued or running.
   """
   @behaviour Plug
 
@@ -18,7 +18,7 @@ defmodule ClayWeb.Plugs.Activity do
   @impl Plug
   def call(%{method: method, path_info: ["health", "activity"]} = conn, _opts)
       when method in ["GET", "HEAD"] do
-    if Clay.Hosted.enabled?(), do: conn, else: answer(conn)
+    answer(conn)
   end
 
   def call(conn, _opts), do: conn

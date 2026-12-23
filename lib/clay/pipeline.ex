@@ -9,8 +9,7 @@ defmodule Clay.Pipeline do
 
   Every path ends in `Clay.Studio.normalize_reference/3`, which writes
   `reference.stl`, `reference.glb` and `analysis.json`.
-  Hosted Clay accepts mesh references that do not need Apple capture. Clay
-  Local also takes photos and video, but USD scans need Clay on a Mac.
+  In Clay Local's container a USD scan is refused: it needs Clay on a Mac.
   """
 
   alias Clay.{Agent, Chat, Cli, Jobs, Project, Studio}
@@ -42,16 +41,10 @@ defmodule Clay.Pipeline do
   @doc """
   Moves an uploaded temp file into `.clay/media`, converting HEIC to JPEG so
   both the browser and the agent can read it; the HEIC itself stays in
-  `.clay/media/originals`. Returns the stored path, or an error: a hosted
-  validation error before storing, or a HEIC that couldn't be converted.
+  `.clay/media/originals`. Returns the stored path, or an error for a HEIC that
+  couldn't be converted.
   """
   def store_upload(%Project{} = project, tmp_path, client_name) do
-    with :ok <- Clay.Uploads.Validation.validate(tmp_path, client_name) do
-      store_validated_upload(project, tmp_path, client_name)
-    end
-  end
-
-  defp store_validated_upload(project, tmp_path, client_name) do
     dir = Project.media_dir(project)
     File.mkdir_p!(dir)
     base = client_name |> Path.basename() |> String.replace(~r/[^\w.\-]+/, "_")
@@ -101,24 +94,13 @@ defmodule Clay.Pipeline do
   end
 
   defp reference_available(groups) do
-    meshes = groups[:mesh] || []
-
-    cond do
-      meshes != [] ->
-        if Enum.any?(meshes, &(String.downcase(Path.extname(&1)) in ~w(.usd .usdz))),
-          do: Clay.Hosted.mac_only(),
-          else: :ok
-
-      is_map_key(groups, :video) or is_map_key(groups, :image) ->
-        Clay.Hosted.local_only()
-
-      true ->
-        :ok
-    end
+    if Enum.any?(groups[:mesh] || [], &(String.downcase(Path.extname(&1)) in ~w(.usd .usdz))),
+      do: Clay.Local.mac_only(),
+      else: :ok
   end
 
   # Apple's Object Capture runs only on the owner's Mac.
-  defp capture?(photos), do: length(photos) >= @min_capture_photos and Clay.Hosted.mac?()
+  defp capture?(photos), do: length(photos) >= @min_capture_photos and Clay.Local.mac?()
 
   defp start_reference(project, paths, groups, opts) do
     meshes = groups[:mesh] || []

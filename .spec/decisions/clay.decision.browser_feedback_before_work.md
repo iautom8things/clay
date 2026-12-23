@@ -5,7 +5,7 @@ date: "2026-11-06"
 affects:
   - clay.ui_feedback
   - clay.agent_runtime.stopping_feedback
-  - clay.drafting_comments.idle_and_screening
+  - clay.drafting_comments.idle
   - clay.history.async_sheet
   - clay.plugins.async_sheet
   - clay.plugins.chat_handoff

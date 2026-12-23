@@ -48,7 +48,7 @@ decisions:
     When hashes match, it must continue with the next uncancelled queued mesh
     without restarting. Stop the worker when the queue drains, its last lease
     is cancelled or preparation fails. Per-object data stays separate.
-    Legacy hosted manifests without h must use authenticated URL/version
+    Legacy manifests without h must use authenticated URL/version
     identity until a parsed hash exists.
 - id: clay.stage.resident_views
   priority: must

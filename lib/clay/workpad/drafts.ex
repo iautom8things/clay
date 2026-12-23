@@ -296,7 +296,7 @@ defmodule Clay.Workpad.Drafts do
   defp map_urls(value, _project, _id), do: value
 
   defp area_url(project, id, url) do
-    case Regex.run(~r{\A/(?:files|project-assets)/([^/]+)/([^?]+)\?v=(.*)\z}, url) do
+    case Regex.run(~r{\A/files/([^/]+)/([^?]+)\?v=(.*)\z}, url) do
       [_, owner, rel, version] ->
         relative = URI.decode(rel)
         prefix = ".clay/drafts/#{id}/"
@@ -535,8 +535,7 @@ defmodule Clay.Workpad.Drafts do
 
   @doc "Saves the turn baseline, or advances only the supplied files after a copy."
   def save_main(project, files \\ :all, reused \\ %{}) do
-    with false <- Clay.Hosted.enabled?(),
-         {:ok, file} <- safe(project, "#{@root}/main.json") do
+    with {:ok, file} <- safe(project, "#{@root}/main.json") do
       hashes =
         if files == :all do
           main_hashes(project)
@@ -602,22 +601,20 @@ defmodule Clay.Workpad.Drafts do
 
   @doc "Keeps draft object hashes from the beginning of a local user turn, across follow-ups."
   def save_turn(project, %DateTime{} = since) do
-    unless Clay.Hosted.enabled?() do
-      key = DateTime.to_iso8601(since)
+    key = DateTime.to_iso8601(since)
 
-      with {:ok, file} <- safe(project, "#{@root}/turn.json") do
-        unless turn_snapshot(project)["since"] == key do
-          drafts = Map.new(list(project), &{&1["id"], work_hashes(project(project, &1))})
-          tmp = file <> ".#{System.unique_integer([:positive])}.tmp"
+    with {:ok, file} <- safe(project, "#{@root}/turn.json") do
+      unless turn_snapshot(project)["since"] == key do
+        drafts = Map.new(list(project), &{&1["id"], work_hashes(project(project, &1))})
+        tmp = file <> ".#{System.unique_integer([:positive])}.tmp"
 
-          try do
-            with :ok <- File.mkdir_p(Path.dirname(file)),
-                 :ok <-
-                   File.write(tmp, Jason.encode!(%{"since" => key, "drafts" => drafts}), [:raw]),
-                 do: File.rename(tmp, file)
-          after
-            File.rm(tmp)
-          end
+        try do
+          with :ok <- File.mkdir_p(Path.dirname(file)),
+               :ok <-
+                 File.write(tmp, Jason.encode!(%{"since" => key, "drafts" => drafts}), [:raw]),
+               do: File.rename(tmp, file)
+        after
+          File.rm(tmp)
         end
       end
     end

@@ -10,7 +10,6 @@ defmodule ClayWeb.Project.Shortcuts do
     %{
       id: "cad",
       title: "CAD & Editing",
-      local_only: true,
       items: [
         {["⌘", "Z"], "Undo last gesture"},
         {["⇧", "⌘", "Z"], "Redo"},
@@ -60,7 +59,6 @@ defmodule ClayWeb.Project.Shortcuts do
     %{
       id: "multicam",
       title: "Live Agent & Multicam",
-      local_only: true,
       items: [
         {["⇧", "L"], "Resume following agent camera"},
         {["1", "–", "4"], "Focus contender tile (Compare)"},
@@ -72,15 +70,11 @@ defmodule ClayWeb.Project.Shortcuts do
     }
   ]
 
-  @doc "Shortcut groups for the cheatsheet modal (omits local-only groups on hosted)."
-  def groups(hosted \\ false) do
-    if hosted, do: Enum.reject(@groups, &Map.get(&1, :local_only, false)), else: @groups
-  end
-
-  attr :hosted, :boolean, default: false
+  @doc "Shortcut groups for the cheatsheet modal."
+  def groups, do: @groups
 
   def modal(assigns) do
-    assigns = assign(assigns, :groups, groups(assigns.hosted))
+    assigns = assign(assigns, :groups, @groups)
 
     ~H"""
     <div

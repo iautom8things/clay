@@ -80,8 +80,7 @@ defmodule Clay.MCP.Tools.Workpad do
   end
 
   def run("draw_sheet", args, project) do
-    with :ok <- Clay.Hosted.local_only(),
-         :ok <- sheet_keys(args),
+    with :ok <- sheet_keys(args),
          {:ok, directory} <- sheet_path(project, ".clay/out/sheets") do
       File.mkdir_p!(directory)
       stem = "#{System.os_time(:millisecond)}_#{System.unique_integer([:positive])}"

@@ -44,7 +44,6 @@ npm-debug.log
 /priv/static/mat/
 /native/capture/.build/
 /native/capture/bin/
-/priv/native/download-reader
 /py/.venv/
 __pycache__/
 /.playwright-cli/

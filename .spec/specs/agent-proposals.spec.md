@@ -28,7 +28,7 @@ decisions:
   priority: must
   statement: >-
     Invalid requests, lineups and identifiers must return plain errors or no result without raising.
-    Compare must refuse hosted and packaged deployments. At most eight proposal turns may run
+    Compare must refuse the packaged deployment. At most eight proposal turns may run
     across rounds, including follow-ups. Further requests must wait. Stopping a contender must
     release its place without stopping its siblings or the parent's agent. Starting must survive
     the page closing. Waiting for Main's render lock must have a finite deadline,
@@ -158,7 +158,7 @@ decisions:
     that the tool lists it. A project without an open round must get no such line. Where Compare
     runs, the parent's standing instructions must say the person picks with the Take button on the
     stage tile. Where Compare is refused, they must not mention comparisons. Every
-    compare_* UI event must stay user-only and the hosted worker must not offer the tool.
+    compare_* UI event must stay user-only.
 - id: agents.proposals.screens.start
   statement: An original project must offer a Compare sheet carrying the composer's request, photos and attached project files (accepting multi-file drops and non-image project files without rejecting them) with two to four editable agent, model and effort choices. Unavailable providers must show a reason and setup link opening a separate tab. Model and effort Default options must name the effective CLI choice, preserve a blank effort and submit it for engine resolution. Fewer than two ready providers must disable starting. A running turn on the project must disable starting and show why. A successful start must open Multicam beside Talk, while a failed start must keep an open sheet's request, photos and attached files and show its error. Closing while starting must hide the sheet on the server too, keep the start running and show a later failure outside the sheet so Compare can reopen.
 - id: agents.proposals.screens.pick
@@ -215,7 +215,7 @@ semantics keep their existing contracts.
 - id: agents.proposals.scenario.d1_cue_supervision
   given: [The control supervisor includes bounded studio delivery with legacy and tool-call-tagged cues.]
   when: [The shared validator accepts bounded optional call IDs and rejects malformed IDs and the production startup recovery list runs.]
-  then: [Delivery remains control-only; proposal cleanup and pick recovery still precede resumption and existing retention remains unchanged.]
+  then: [Proposal cleanup and pick recovery still precede resumption and existing retention remains unchanged.]
   covers: [agents.proposals.metrics, agents.proposals.retention]
 - id: agents.proposals.scenario.shared_print_jobs
   given: ["A proposal retains measured print metrics and this boot has live durable jobs."]
@@ -257,8 +257,8 @@ recovery_service_test, recovery_order_test and the studio cue protocol tests.
 The D4 follow-up adds an optional bounded tool_call_id to the shared cue
 validator. It identifies an initiating tool within the existing project, feed
 and turn envelope. It grants no contender access and stores no proposal state.
-The tagged cue validation and supervision test checks that the control-only
-delivery service still precedes recovery and stays absent from workers.
+The tagged cue validation and supervision test checks that the delivery
+service still precedes recovery.
 Proposal metrics and retention retain their existing contracts.
 
 ## I1 shared input planning

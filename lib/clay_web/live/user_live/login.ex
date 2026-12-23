@@ -38,7 +38,6 @@ defmodule ClayWeb.UserLive.Login do
                 required
               />
             </.field>
-            <ClayWeb.HumanCheck.field id="login-turnstile" action="login" />
             <.button
               id="login-submit"
               type="submit"
@@ -51,12 +50,6 @@ defmodule ClayWeb.UserLive.Login do
             </.button>
           </.form>
         <% end %>
-        <:footer>
-          New to Clay?
-          <.button id="login-register" navigate={~p"/users/register"} variant="plain" size="sm">
-            Create account
-          </.button>
-        </:footer>
       </AccountComponents.frame>
     </Layouts.app>
     """
@@ -71,33 +64,19 @@ defmodule ClayWeb.UserLive.Login do
   end
 
   @impl Phoenix.LiveView
-  def handle_event("account_login", %{"user" => params} = payload, socket) do
+  def handle_event("account_login", %{"user" => params}, socket) do
     changeset = Accounts.change_user_email(%User{}, params, validate_unique: false)
 
     if changeset.valid? do
       result =
         with %User{} = user <-
-               Accounts.get_user_by_email(Ecto.Changeset.get_field(changeset, :email)),
-             :ok <-
-               Clay.Admission.check_login_email(
-                 user,
-                 socket.assigns.client_ip,
-                 payload["cf-turnstile-response"]
-               ) do
+               Accounts.get_user_by_email(Ecto.Changeset.get_field(changeset, :email)) do
           Accounts.deliver_login_instructions(user, &url(~p"/users/log-in/#{&1}"))
         end
 
       case result do
-        # Over quota reads like an unknown address, so the form does not reveal
-        # which addresses are registered.
-        {:error, {:rate_limited, _}} ->
-          {:noreply, socket |> clear_flash(:error) |> assign(:sent?, true)}
-
         {:error, _} ->
-          {:noreply,
-           socket
-           |> put_flash(:error, "Email failed. Try again.")
-           |> push_event("reset-turnstile", %{})}
+          {:noreply, put_flash(socket, :error, "Email failed. Try again.")}
 
         _ ->
           {:noreply, socket |> clear_flash(:error) |> assign(:sent?, true)}

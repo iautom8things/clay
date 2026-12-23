@@ -3,58 +3,24 @@ defmodule ClayWeb.FileController do
 
   alias Clay.Projects
 
-  def fetch(conn, params), do: prepare(conn, params, :fetch)
-
-  def prepare(conn, %{"path" => parts}) do
-    prepare(conn, %{"path" => parts}, :download)
-  end
-
-  defp prepare(conn, %{"path" => parts}, mode) do
-    if Clay.Hosted.enabled?() do
-      with {:ok, key} <-
-             Clay.Downloads.prepare(
-               conn.assigns.current_scope,
-               conn.assigns.authorized_project,
-               Enum.join(parts, "/"),
-               mode
-             ) do
-        download(conn, String.split(key, "/"), List.last(parts), mode)
-      else
-        _ -> send_resp(conn, 404, "not found")
-      end
-    else
-      local_file(conn, parts)
-    end
-  end
-
-  def show(conn, %{"path" => parts}) do
-    if Clay.Hosted.enabled?() do
-      download(conn, parts)
-    else
-      local_file(conn, parts)
-    end
-  end
+  def show(conn, %{"path" => parts}), do: local_file(conn, parts)
 
   def stls_zip(conn, params) do
-    if Clay.Hosted.enabled?() do
-      send_resp(conn, 404, "not found")
+    project = conn.assigns.authorized_project
+    source = params["source"]
+
+    with {:ok, target, _name} <- Clay.Export.source(project, source),
+         entries when entries != [] <- collect_stls(project, target, source),
+         {:ok, {_name, zip_bytes}} <- :zip.create(~c"stls.zip", entries, [:memory]) do
+      filename = "#{Clay.Project.stem(project)}-stls.zip"
+
+      conn
+      |> put_resp_content_type("application/zip", nil)
+      |> put_resp_header("cache-control", "private, no-store")
+      |> put_resp_header("content-disposition", ~s(attachment; filename="#{filename}"))
+      |> send_resp(200, zip_bytes)
     else
-      project = conn.assigns.authorized_project
-      source = params["source"]
-
-      with {:ok, target, _name} <- Clay.Export.source(project, source),
-           entries when entries != [] <- collect_stls(project, target, source),
-           {:ok, {_name, zip_bytes}} <- :zip.create(~c"stls.zip", entries, [:memory]) do
-        filename = "#{Clay.Project.stem(project)}-stls.zip"
-
-        conn
-        |> put_resp_content_type("application/zip", nil)
-        |> put_resp_header("cache-control", "private, no-store")
-        |> put_resp_header("content-disposition", ~s(attachment; filename="#{filename}"))
-        |> send_resp(200, zip_bytes)
-      else
-        _ -> send_resp(conn, 404, "not found")
-      end
+      _ -> send_resp(conn, 404, "not found")
     end
   end
 
@@ -138,31 +104,6 @@ defmodule ClayWeb.FileController do
     end
   end
 
-  defp download(conn, parts, default_name \\ nil, mode \\ :download) do
-    key = Enum.join(parts, "/")
-    name = conn.params["download"]
-
-    name =
-      if name in [nil, "", "1"], do: default_name || List.last(parts) || "download", else: name
-
-    with {:ok, url} <-
-           Clay.Downloads.handoff(
-             conn.assigns.current_scope,
-             get_session(conn, :user_token),
-             conn.assigns.authorized_project,
-             key,
-             name,
-             mode
-           ) do
-      conn
-      |> put_resp_header("cache-control", "private, no-store")
-      |> put_resp_header("referrer-policy", "no-referrer")
-      |> redirect(external: url)
-    else
-      _ -> send_resp(conn, 404, "not found")
-    end
-  end
-
   # Routed on the path as resolved inside the project, so no spelling of a package
   # file (a "..", an encoded "/" or another case on a case-blind disk) skips its check.
   # An export in progress is no package yet.
@@ -207,8 +148,8 @@ defmodule ClayWeb.FileController do
 
   defp export?(top), do: String.downcase(top) == "export"
 
-  # A package file goes out as the bytes just checked against its manifest. One that
-  # is gone or changed refuses in its own scope, and nothing stands in for it.
+  # A package file goes out as the bytes just checked against its manifest, or as it is
+  # on disk when it changed since.
   defp package_file(conn, id, rel) do
     project = conn.assigns.authorized_project
 
@@ -223,15 +164,8 @@ defmodule ClayWeb.FileController do
       {:error, :unknown} ->
         send_resp(conn, 404, "not found")
 
-      {:error, reason} ->
-        if Clay.Hosted.owner_mode?() do
-          serve_package_file_on_disk(conn, project, id, rel)
-        else
-          conn
-          |> put_resp_content_type("text/plain")
-          |> put_resp_header("cache-control", "private, no-store")
-          |> send_resp(409, Clay.Export.refusal(project, id, reason))
-        end
+      {:error, _reason} ->
+        serve_package_file_on_disk(conn, project, id, rel)
     end
   end
 
@@ -374,8 +308,7 @@ defmodule ClayWeb.FileController do
   @plugin_exts ~w(.png .jpg .jpeg .webp .svg .json)
 
   def plugin(conn, %{"plugin" => id, "path" => parts}) do
-    with false <- Clay.Hosted.enabled?(),
-         %{"dir" => dir} <- Clay.Plugins.get(id),
+    with %{"dir" => dir} <- Clay.Plugins.get(id),
          {:ok, path} <- Projects.safe_path(dir, Path.join(parts)),
          true <- String.downcase(Path.extname(path)) in @plugin_exts,
          true <- File.regular?(path) do

@@ -1,5 +1,5 @@
 defmodule Clay.CutPlanTest do
-  # shared: application config hosted, plugins_dir, role is global
+  # shared: application config plugins_dir is global
   use Clay.DataCase, async: false
   alias Clay.Projects.Record
 
@@ -158,11 +158,6 @@ defmodule Clay.CutPlanTest do
 
     actors = [
       scope,
-      %Clay.Sessions.Session{
-        tenant_id: project.tenant_id,
-        project_id: project.id,
-        state: :active
-      },
       %Clay.MCP.LocalActor{tenant_id: project.tenant_id, project_id: project.id}
     ]
 
@@ -175,17 +170,6 @@ defmodule Clay.CutPlanTest do
                &Map.has_key?(found, &1)
              )
     end
-
-    assert {:error, :forbidden} =
-             CutPlan.lookup(
-               %Clay.Sessions.Session{
-                 tenant_id: project.tenant_id,
-                 project_id: project.id,
-                 state: :stopped
-               },
-               project,
-               descriptor
-             )
   end
 
   test "unauthorized or forged project roots fail before stages or CLI", %{
@@ -328,26 +312,6 @@ defmodule Clay.CutPlanTest do
            )
 
     assert stages(project) == []
-  end
-
-  test "hosted control and worker refuse before filesystem work", %{
-    scope: scope,
-    project: project
-  } do
-    hosted = Application.fetch_env(:clay, :hosted)
-    role = Application.fetch_env(:clay, :role)
-
-    on_exit(fn ->
-      restore(:hosted, hosted)
-      restore(:role, role)
-    end)
-
-    for current_role <- [:control, :worker] do
-      Application.put_env(:clay, :hosted, true)
-      Application.put_env(:clay, :role, current_role)
-      assert {:error, "not available in hosted Clay"} = CutPlan.copy(scope, project, %{})
-      refute File.exists?(Project.path(project, "cut_candidates"))
-    end
   end
 
   test "returned cancellation and an exhausted original deadline clean owned stages", %{
@@ -786,9 +750,6 @@ defmodule Clay.CutPlanTest do
 
   defp copies(project),
     do: Path.wildcard(Project.path(project, "cut_candidates/.copy-*"), match_dot: true)
-
-  defp restore(key, {:ok, value}), do: Application.put_env(:clay, key, value)
-  defp restore(key, :error), do: Application.delete_env(:clay, key)
 
   defp evidence(label, submitted, descriptor, raw, request, original) do
     if root = System.get_env("CLAY_CUT_TRANSPORT_EVIDENCE") do

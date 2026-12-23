@@ -24,20 +24,7 @@ defmodule ClayWeb.Project.Live.Shared do
       tab: "chat",
       sheet: nil,
       url_state: %{},
-      toast: nil,
-      allowance_estimate: nil,
-      allowance_pending: nil,
-      allowance_confirmed: false
-    )
-  end
-
-  def load(socket) do
-    allowance = Clay.Allowance.snapshot(socket.assigns.current_scope)
-
-    assign(socket,
-      allowance: allowance,
-      allowance_managed: allowance.managed?,
-      allowance_pause: socket.assigns.project.allowance_pause
+      toast: nil
     )
   end
 
@@ -48,18 +35,10 @@ defmodule ClayWeb.Project.Live.Shared do
   def refresh(socket) do
     case Clay.Projects.get(socket.assigns.project.id) do
       {:ok, project} ->
-        socket
-        |> put_project(project)
-        |> assign(
-          allowance: Clay.Allowance.snapshot(socket.assigns.current_scope),
-          allowance_pause: project.allowance_pause
-        )
+        put_project(socket, project)
 
       _ ->
-        assign(socket,
-          allowance: Clay.Allowance.snapshot(socket.assigns.current_scope),
-          allowance_pause: socket.assigns.project.allowance_pause
-        )
+        socket
     end
   end
 
@@ -115,8 +94,7 @@ defmodule ClayWeb.Project.Live.Shared do
          |> Editing.load_history(limit: limit, reset: reset?)}
 
       _ ->
-        {:noreply,
-         assign(socket, sheet: nil, library_pick: nil, trace_open: false, fit_claim: nil)}
+        {:noreply, assign(socket, sheet: nil, library_pick: nil, trace_open: false)}
     end
   end
 
@@ -192,17 +170,13 @@ defmodule ClayWeb.Project.Live.Shared do
   # ---- the shell: tabs and the URL --------------------------------------------
 
   # The Assemble tab turns the viewer's guide mode on, Print its plates; leaving
-  # either turns it off. Every way into Print comes through here: hosted, print
-  # files are made on Clay Local, so there is no Print mode. A change that can
+  # either turns it off. Every way into Print comes through here. A change that can
   # leave Print or Assemble belongs here, not in a bare tab write. leave/2 also
   # ends a print source still on under another tab.
   def set_tab(socket, tab, opts \\ [])
 
-  def set_tab(%{assigns: %{tab: was}} = socket, "print", _opts) when was != "print" do
-    if Clay.Hosted.enabled?(),
-      do: ProjectLive.refuse_hosted(socket, "export_open"),
-      else: socket |> leave("print") |> Printing.load()
-  end
+  def set_tab(%{assigns: %{tab: was}} = socket, "print", _opts) when was != "print",
+    do: socket |> leave("print") |> Printing.load()
 
   def set_tab(socket, tab, opts), do: socket |> leave(tab) |> assign(tab: tab) |> enter(tab, opts)
 

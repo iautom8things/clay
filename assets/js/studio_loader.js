@@ -194,15 +194,13 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as generatedHooks} from "phoenix-colocated/clay"
 import topbar from "../vendor/topbar"
 import {initReplays} from "./replay"
-import {Turnstile} from "./turnstile"
 import {AreaSwitcher, areaHold} from "./area_switcher"
-import {uploaders} from "./uploads"
 import {guardSubmits} from "./composer_delivery"
 import {selectBeforePush} from "./press_feedback"
 export {StudioShell} from "./studio/shell.js"
 export {StudioCommands} from "./studio/commands.js"
 
-export {Socket, LiveSocket, AreaSwitcher, Turnstile, uploaders, areaHold}
+export {Socket, LiveSocket, AreaSwitcher, areaHold}
 export const colocatedHooks = {...generatedHooks, Sketch}
 
 export function boot(liveSocket, initial, prepareInitial) {

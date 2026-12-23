@@ -44,7 +44,7 @@ defmodule Clay.HistoryTest do
   # Saves revision 1 with the thumbnail supervisor suspended, runs `meanwhile` once the
   # revision's folder is in place and before its picture draws, then waits for the picture.
   defp checkpoint_before_thumbnail(p, meanwhile) do
-    Clay.Test.Hosted.put_env(:history_thumbnails, true)
+    Clay.Test.Env.put_env(:history_thumbnails, true)
     History.settle()
     thumb_sup = Process.whereis(Clay.ThumbSup)
     :ok = :sys.suspend(thumb_sup)
@@ -125,7 +125,7 @@ defmodule Clay.HistoryTest do
   # Pause the detached restore after validation and Before publication, before
   # replacement. Losing its caller must not release either writer lock.
   defp checkpoint_barrier(p) do
-    Clay.Test.Hosted.put_env(:history_thumbnails, true)
+    Clay.Test.Env.put_env(:history_thumbnails, true)
     History.settle()
     thumb_sup = Process.whereis(Clay.ThumbSup)
     :ok = :sys.suspend(thumb_sup)
@@ -593,7 +593,7 @@ defmodule Clay.HistoryTest do
                 "edit_guide",
                 %{"step" => "intro", "notes" => "Later successful edit"},
                 Project.key(p),
-                %Clay.MCP.WorkerActor{project: p}
+                %Clay.MCP.ScratchActor{project: p}
               )
 
             :generate ->
@@ -848,7 +848,7 @@ defmodule Clay.HistoryTest do
       assert {:ok, _} = History.checkpoint(p, "Ten", "user")
       put(dir, "holder.scad", source.(29))
       assert {:ok, _} = Clay.Assembly.render(p, views: false)
-      Clay.Test.Hosted.put_env(:history_thumbnails, true)
+      Clay.Test.Env.put_env(:history_thumbnails, true)
       History.settle()
 
       thumb_sup = Process.whereis(Clay.ThumbSup)
@@ -880,7 +880,7 @@ defmodule Clay.HistoryTest do
                      "set_params",
                      %{"object" => "main", "values" => values, "render" => false},
                      Project.key(p),
-                     %Clay.MCP.WorkerActor{project: p}
+                     %Clay.MCP.ScratchActor{project: p}
                    )
 
                  send(parent, {:edit_result, result})
@@ -925,7 +925,7 @@ defmodule Clay.HistoryTest do
       assert {:ok, _} = History.checkpoint(p, "Ten", "user")
       put(dir, "holder.scad", source.(29))
       assert {:ok, _} = Clay.Assembly.render(p, views: false)
-      Clay.Test.Hosted.put_env(:history_thumbnails, true)
+      Clay.Test.Env.put_env(:history_thumbnails, true)
       History.settle()
 
       thumb_sup = Process.whereis(Clay.ThumbSup)
@@ -1320,7 +1320,7 @@ defmodule Clay.HistoryTest do
     @describetag :openscad
 
     setup do
-      Clay.Test.Hosted.put_env(:history_thumbnails, true)
+      Clay.Test.Env.put_env(:history_thumbnails, true)
       :ok
     end
 
@@ -1349,7 +1349,7 @@ defmodule Clay.HistoryTest do
     @tag :tmp_dir
     @tag spec: "clay.drafting_areas.render_stays_inside"
     test "writes nothing through a linked .clay/out/thumbs", %{project: p, dir: dir, tmp_dir: tmp} do
-      Clay.Test.Hosted.put_env(:history_thumbnails, true)
+      Clay.Test.Env.put_env(:history_thumbnails, true)
       outside = Path.join(tmp, "outside")
       File.mkdir_p!(outside)
       File.mkdir_p!(Path.join(dir, ".clay/out"))
@@ -1496,8 +1496,7 @@ defmodule Clay.HistoryTest do
   end
 
   describe "settle/1" do
-    # On control, Clay.Thumbnails draws other projects' cards under
-    # Clay.ThumbSup too; only the hosted worker stops what is still drawing.
+    # Clay.Thumbnails draws other projects' cards under Clay.ThumbSup too.
     @tag spec: "clay.history.settle"
     test "waits for the thumbnails still drawing and stops none" do
       {:ok, drawing} =

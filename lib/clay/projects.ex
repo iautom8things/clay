@@ -6,11 +6,10 @@ defmodule Clay.Projects do
 
   import Ecto.Query
   require Logger
-  alias Clay.{Authz, Project, Repo, Usage}
+  alias Clay.{Authz, Project, Repo}
   alias Clay.Agent.Backend
   alias Clay.Accounts.{Scope, User}
   alias Clay.Projects.{Card, Record}
-  alias Clay.Usage.Account
 
   @template """
   // <%= title %>
@@ -97,9 +96,8 @@ defmodule Clay.Projects do
     |> Stream.run()
   end
 
-  # A hosted worker has no rows to write; control refreshes from the mirror.
   defp guarded_refresh(id, project) do
-    if Clay.Hosted.role() == :worker, do: :ok, else: store_card(project.())
+    store_card(project.())
   rescue
     error ->
       Logger.warning(%{
@@ -195,9 +193,6 @@ defmodule Clay.Projects do
     end
   end
 
-  def get(%Clay.Sessions.Session{} = session, identifier),
-    do: scoped_get(session, identifier, session.tenant_id)
-
   def get(%Clay.MCP.LocalActor{} = actor, identifier),
     do: scoped_get(actor, identifier, actor.tenant_id)
 
@@ -210,8 +205,7 @@ defmodule Clay.Projects do
           Repo.get_by(Record, id: id, tenant_id: tenant)
 
         :error ->
-          if not Clay.Hosted.enabled?() and is_binary(identifier) and
-               Path.basename(identifier) == identifier do
+          if is_binary(identifier) and Path.basename(identifier) == identifier do
             Repo.get_by(Record,
               tenant_id: tenant,
               dir: Path.expand(Path.join(workspace(), identifier))
@@ -251,7 +245,7 @@ defmodule Clay.Projects do
     :ok = Authz.authorize(scope, :create, {:tenant, scope.tenant_id})
     slug = slugify(title)
     id = Ecto.UUID.generate()
-    owner? = not Clay.Hosted.enabled?() and scope.user.email == "owner@clay.local"
+    owner? = scope.user.email == "owner@clay.local"
 
     dir =
       Path.expand(
@@ -267,83 +261,45 @@ defmodule Clay.Projects do
 
       true ->
         Repo.transact(fn ->
-          with :ok <- claim_slot(scope.tenant_id, id) do
-            Repo.insert!(%Record{
-              id: id,
-              tenant_id: scope.tenant_id,
-              slug: slug,
-              dir: dir,
-              agent_backend: Backend.default(),
-              agent_sessions: %{}
-            })
+          Repo.insert!(%Record{
+            id: id,
+            tenant_id: scope.tenant_id,
+            slug: slug,
+            dir: dir,
+            agent_backend: Backend.default(),
+            agent_sessions: %{}
+          })
 
-            File.mkdir_p!(Path.join(dir, ".clay/media"))
-            main = "#{slug}.scad"
-            File.write!(Path.join(dir, main), starter_scad(title))
+          File.mkdir_p!(Path.join(dir, ".clay/media"))
+          main = "#{slug}.scad"
+          File.write!(Path.join(dir, main), starter_scad(title))
 
-            project = %Project{
-              id: id,
-              tenant_id: scope.tenant_id,
-              slug: slug,
-              dir: dir,
-              title: title,
-              main: main,
-              agent_backend: Backend.default(),
-              created_at: DateTime.to_iso8601(DateTime.utc_now()),
-              auto_title: Keyword.get(opts, :auto_title, false)
-            }
+          project = %Project{
+            id: id,
+            tenant_id: scope.tenant_id,
+            slug: slug,
+            dir: dir,
+            title: title,
+            main: main,
+            agent_backend: Backend.default(),
+            created_at: DateTime.to_iso8601(DateTime.utc_now()),
+            auto_title: Keyword.get(opts, :auto_title, false)
+          }
 
-            save(project)
-            {:ok, project}
-          end
+          save(project)
+          {:ok, project}
         end)
     end
   end
 
-  # Hosted, every project holds one of its account's `project_limit` slots
-  # (`Usage.put_resource/4`, as a trial's design session does), claimed
-  # before anything is written, so a refused one leaves no row and no
-  # folder: each project's folder stays on control's disk. Clay Local has no
-  # limit.
-  defp claim_slot(tenant_id, id) do
-    if Clay.Hosted.enabled?() do
-      case Usage.put_resource(tenant_id, :project, id, 1) do
-        {:ok, _amount} ->
-          :ok
-
-        {:error, :project_cap} ->
-          {:error, project_cap(Repo.get!(Account, tenant_id))}
-
-        {:error, reason} ->
-          Logger.warning(%{
-            event: :project_create_failed,
-            tenant_id: tenant_id,
-            reason: inspect(reason)
-          })
-
-          {:error, "Clay couldn't make a project just now"}
-      end
-    else
-      :ok
-    end
-  end
-
-  # A toast: one line at phone width, no full stop (DESIGN.md).
-  defp project_cap(%Account{plan: :trial, project_limit: 1}),
-    do: "Trial covers one project: buy credits"
-
-  defp project_cap(%Account{project_limit: n}), do: "#{n}-project limit: open one of yours"
-
   @doc "Imports existing local directories atomically, without changing a file or owner."
   def import_workspace!(%User{email: "owner@clay.local"} = owner) do
-    if Clay.Hosted.enabled?(), do: raise("Workspace import is local only")
-
     import_dirs!(owner, workspace_dirs())
   end
 
   # Only folders no row names yet go through the import checks.
   defp import_new(%Scope{user: %User{email: "owner@clay.local"} = owner}, names) do
-    if Application.get_env(:clay, :local_owner, false) and not Clay.Hosted.enabled?() do
+    if Application.get_env(:clay, :local_owner, false) do
       dirs =
         for name <- names,
             not String.starts_with?(name, "."),
@@ -406,7 +362,7 @@ defmodule Clay.Projects do
   end
 
   defp maybe_import_local(%Scope{user: %User{email: "owner@clay.local"} = user}) do
-    if Application.get_env(:clay, :local_owner, false) and not Clay.Hosted.enabled?(),
+    if Application.get_env(:clay, :local_owner, false),
       do: import_workspace!(user)
   end
 
@@ -556,10 +512,6 @@ defmodule Clay.Projects do
         end
       end)
 
-    if Clay.Hosted.enabled?() do
-      Usage.put_resource(scope.tenant_id, :project, current.id, 0)
-    end
-
     removal
   end
 
@@ -588,7 +540,6 @@ defmodule Clay.Projects do
     meta = %{
       title: p.title,
       main: p.main,
-      allowance_pause: p.allowance_pause,
       agent_usage: p.agent_usage,
       auto_title: p.auto_title,
       move_folder: p.move_folder,
@@ -632,7 +583,6 @@ defmodule Clay.Projects do
       agent_backend: backend,
       agent_sessions: sessions,
       agent_settings: Clay.Agent.Catalog.normalize(record.agent_settings),
-      allowance_pause: meta["allowance_pause"],
       auto_title: meta["auto_title"],
       move_folder: meta["move_folder"] == true,
       moved_from: meta["moved_from"],
@@ -791,8 +741,8 @@ defmodule Clay.Projects do
   so a workspace import running meanwhile can't add the folder twice. Only
   call it when nothing works in the folder: `Clay.Agent` does, once its
   turns are over. Returns the moved project, the project unchanged when its
-  folder has the name already or isn't the owner's named folder (hosted,
-  or a UUID folder), or `{:error, reason}`.
+  folder has the name already or isn't the owner's named folder (a UUID
+  folder), or `{:error, reason}`.
   """
   @spec move_to_title(Project.t()) :: {:ok, Project.t()} | {:error, term()}
   def move_to_title(%Project{} = project) do
@@ -806,7 +756,7 @@ defmodule Clay.Projects do
     name = Project.stem(project)
 
     cond do
-      Clay.Hosted.enabled?() or root != Path.expand(workspace()) or
+      root != Path.expand(workspace()) or
         Path.basename(project.dir) != project.slug or
           Repo.exists?(from p in Record, where: p.parent_id == ^project.id) ->
         {:ok, project}

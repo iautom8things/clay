@@ -70,8 +70,7 @@ defmodule Clay.CurveSplit.Preview do
   def run(%Project{} = project, id, params, opts \\ []) do
     req = request(project, id, params, opts)
 
-    with :ok <- Clay.Hosted.local_only(),
-         true <-
+    with true <-
            File.regular?(req["stl"]) ||
              {:error, "#{req["name"]} hasn't rendered yet: split it once it has."},
          :ok <- inside(project, id) do

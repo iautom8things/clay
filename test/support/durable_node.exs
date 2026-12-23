@@ -1,7 +1,6 @@
 # This fixture runs in a separate VM so SIGKILL cannot affect the test runner.
 mode = System.fetch_env!("CLAY_DURABLE_MODE")
 workspace = System.fetch_env!("CLAY_WORKSPACE")
-Application.put_env(:clay, :screen_chat, false)
 Application.put_env(:clay, :local_owner, true)
 Application.put_env(:clay, :claude, Path.join(workspace, "fake-agent"))
 Application.put_env(:clay, :openscad, Path.join(workspace, "fake-openscad"))
@@ -101,7 +100,7 @@ else
       Jason.encode!(%{
         pid: System.pid(),
         jobs: Jobs.list(project.id),
-        chat: Chat.conversation(project),
+        chat: Chat.history(project),
         draft: Chat.draft(project),
         status: Agent.status(project.id)
       })

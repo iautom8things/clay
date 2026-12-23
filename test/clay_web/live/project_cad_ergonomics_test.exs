@@ -161,11 +161,8 @@ defmodule ClayWeb.ProjectCadErgonomicsTest do
   test "Keyboard shortcuts modal (?) renders all grouped sections and header trigger", %{
     conn: conn
   } do
-    assert Enum.map(ClayWeb.Project.Shortcuts.groups(false), & &1.id) ==
+    assert Enum.map(ClayWeb.Project.Shortcuts.groups(), & &1.id) ==
              ~w(cad transform camera selection multicam)
-
-    assert Enum.map(ClayWeb.Project.Shortcuts.groups(true), & &1.id) ==
-             ~w(transform camera selection)
 
     {:ok, view, _html} = live(conn, ~p"/p/cad_ergo")
 

@@ -7,11 +7,9 @@ defmodule ClayWeb.Plugs.RuntimeReady do
   def init(opts), do: opts
 
   @impl Plug
-  def call(conn, opts) do
+  def call(conn, _opts) do
     public? =
-      conn.path_info == ["health"] or
-        (Keyword.get(opts, :public_static, true) and
-           List.first(conn.path_info) in ClayWeb.static_paths())
+      conn.path_info == ["health"] or List.first(conn.path_info) in ClayWeb.static_paths()
 
     if Clay.RuntimeRecovery.pending?() and not public? do
       conn =
@@ -19,7 +17,7 @@ defmodule ClayWeb.Plugs.RuntimeReady do
         |> put_resp_header("cache-control", "no-store")
         |> put_resp_header("retry-after", "5")
 
-      if Keyword.get(opts, :page, true) and conn.method in ["GET", "HEAD"] do
+      if conn.method in ["GET", "HEAD"] do
         document =
           ClayWeb.Layouts.root(%{
             __changed__: nil,

@@ -29,7 +29,6 @@ Model and effort choices also live on the Postgres row, in `agent_settings`,
 keyed by backend. The Agent menu opens Model and effort. Default clears the
 choice and lets the CLI choose. Each backend keeps its own settings when a
 person switches apps. A change during a turn applies to the next turn.
-Hosted offers no picker and ignores these settings.
 
 The model form ignores automatic recovery after a rejoin. Repeating the
 current model preserves effort and writes no setting or status. Repeating the
@@ -42,8 +41,7 @@ minutes and refreshes them in the background after each Codex turn. Page loads
 and turns use the last cached result, or the fixed model fallback while the first
 probe runs. A failed rate-limit read leaves the account and model list available.
 Settings shows the account type and plan, or how to sign in.
-Clay never reads Codex credentials. Packaged and hosted deployments keep their
-existing paths.
+Clay never reads Codex credentials.
 
 New and resumed turns pass model and effort to each CLI. Eval overrides still
 win: `:claude_model` replaces the project's model and leaves effort to Claude;
@@ -51,8 +49,7 @@ win: `:claude_model` replaces the project's model and leaves effort to Claude;
 keep their small models.
 
 A resumed local Claude turn with no chosen model sends `--model default`.
-This clears the model remembered by the conversation. Hosted commands keep
-their existing flags.
+This clears the model remembered by the conversation.
 
 Every Claude turn, proposal and eval loads the person's settings files, as
 their own runs do (settingSources user, project and local on `:sdk`; no
@@ -92,8 +89,7 @@ Agent SDK (pinned at 0.3.318 by its lockfile; `make agent-sdk` installs it,
 and `mix setup` and `bin/clay update` run that). The SDK drives the
 person's own `claude`, found the same way as before (config `:claude`), and
 none of the SDK's bundled binaries are installed. `:cli` runs `claude -p` as
-before and stays as the fallback for one release. Hosted and packaged Clay
-always use `:cli`.
+before and stays as the fallback for one release.
 
 The sidecar holds no turn logic. Clay writes JSON lines to its stdin: the SDK
 options and the one user message, then `go` once the settings check passes,
@@ -136,7 +132,7 @@ with the fix in words. `Clay.Eval.Turn` uses the same launcher
 ## Codex app-server turns
 
 `config :clay, :codex_transport` selects `:app_server` or `:exec`. Dev uses
-app-server. Hosted, packaged and test deployments retain exec. Set it to
+app-server. Packaged and test deployments retain exec. Set it to
 `:exec` to roll back. App-server needs codex-cli 0.166.0 or later. A missing
 or older CLI fails with repair steps instead of silently changing transports.
 Naming and narration still use ephemeral exec calls.
@@ -195,7 +191,7 @@ sessions will be cleared. An interrupted turn reports that Antigravity was signe
 
 The separate-profile route installs Google's official ACP Registry runtime, pinned to 1.4.5 and its sha256.
 Clay checks the archive before unpacking and proves initialize works without sign-in. That binary advertises HTTP MCP
-without a process-per-session flag. Updates are manual. Hosted Clay and the packaged release never offer either route.
+without a process-per-session flag. Updates are manual. The packaged release never offers either route.
 
 The separate profile offers personal Google sign-in or a Gemini API key. The page links Google's FAQ and states the
 account suspension risk of third-party tools with personal sign-in. A key uses pay-per-token billing. The native process
@@ -248,7 +244,7 @@ takes no arguments and changes nothing. It lists the open rounds and the three
 latest finished ones: each contender's fork folder, changed parts, open
 question and the Take state its stage tile shows. A contender sees no rounds.
 Only the person takes a proposal. The system prompt describes Compare only where
-it runs: hosted and packaged deployments leave that section out.
+it runs: the packaged release leaves that section out.
 
 ## Local turn usage
 
@@ -292,7 +288,7 @@ turn as soon as init reports Clay's server didn't connect, with "Clay's tools
 didn't load", and keeps no new session. Local Codex turns pass
 `mcp_servers.clay.required=true`, so Codex 0.166.0 exits before its thread
 starts when Clay's MCP server doesn't, and Clay reads that stderr line to show
-the same message. Hosted and packaged Clay run Codex 0.160.0 and don't pass the
+the same message. The packaged release runs Codex 0.160.0 and doesn't pass the
 flag. On app-server, a failed required-MCP thread request or a failed startup
 notification gives the same tools-load message before the prompt is sent.
 For a Claude SDK turn, Stop sends `interrupt` to the sidecar, which calls the SDK's `interrupt()`. Claude Code ends the turn with a result that carries its usage, and Clay keeps reading until the process exits. If it hasn't exited 10 seconds later, Clay sends SIGINT as below. Codex app-server receives `turn/interrupt` with the active thread and turn IDs. Clay keeps the usage that follows and the interrupted completion before closing stdin. For Claude on `:cli` and Codex exec, Stop sends SIGINT to the CLI process group and reads its final output before recording usage. If the process stays alive, Clay follows with TERM and KILL. A CLI may still exit without terminal usage. Antigravity keeps its TERM shutdown so its adapter can clean up native descendants.
@@ -365,7 +361,7 @@ marked. Before that turn, Default names the CLI's `default` alias, which
 resolves to Opus 5.5. `ANTHROPIC_MODEL` on a new conversation still names the
 model. Init reports no effort, so Default's effort is
 `CLAUDE_CODE_EFFORT_LEVEL` or the model's built-in effort. Explicit choices and
-eval overrides retain their precedence. Hosted does not read these defaults.
+eval overrides retain their precedence.
 Existing usage entries keep their original recorded estimates.
 
 ## Design choices as pictures
@@ -551,7 +547,7 @@ Post the note when the information becomes useful. Skip routine steps, passing c
 
 `post_note` takes `kind`, one line of nonempty `text` with at most 200 characters, and an optional project-relative `image`. It accepts PNG, JPG, JPEG and WebP files and keeps a copy apart from pruned look pictures. A bad note or image returns an error without posting. After 30 notes between user messages it returns a non-error limit message. Success returns exactly `Posted.`.
 
-Notes change no scene, revision or seen baseline. They add no tool step, live phase or narrator input. The tool and this guidance are local only. Hosted discovery and worker prompts stay unchanged.
+Notes change no scene, revision or seen baseline. They add no tool step, live phase or narrator input.
 
 ### Draw a new design first
 
@@ -572,7 +568,7 @@ Roles distinguish `body` (default), `pocket` (hatched cut), `held` (dashed held 
 
 Each dimension takes `from`, `to`, a perpendicular `offset` in mm and an optional `label`. Without a label it reads the distance actually drawn. Keep labels short and dimension offsets apart. A dim label names the feature, such as pocket or rim, and carries no number. The renderer removes a matching measured number from a dim label. A different number stays visible. All views share one mm scale in one column, in a PNG 1200 px wide and at most 2400 px tall. Rendering uses no OpenSCAD or mesh. Labels that cannot fit along their own arrows clear every dimension arrow in their view, with leaders to their own arrows. If a label cannot fit clearly, the error names its text and view. Move or drop that one. Crowded legends that leave too little drawing space also return a plain error; shorten them or split the sheet. Small detail views keep the same scale as the long parts beside them.
 
-The tool chooses `.clay/out/sheets/` inside the project and keeps its newest 40 sheets there. Do not pass an output path. Invalid fields, numbers, shapes or text return a plain error without drawing a sheet. Success returns text with the saved path and measured dimensions, followed by the original image block. Clay also publishes structured plane, origin and measured layout data to the stage. Plan and side use the same mm scale as the model. Only a real mesh published after the sheet can register it. Registration takes 400 ms. An error over 3 mm or 5% leaves the drawing beside the stage at 30%, without scaling the model or asking approval. Drawing · Zoom opens the original image for close inspection. Sweeps and dimensions remain evidence of the drawing, not a collision check. A local in-app turn records that picture through the usual workpad path, captioned "Drew it up". It changes no design fingerprint, revision or scene-seen baseline. The tool is local only. Hosted calls refuse it, hosted discovery omits it, and worker tools and prompts do not name it.
+The tool chooses `.clay/out/sheets/` inside the project and keeps its newest 40 sheets there. Do not pass an output path. Invalid fields, numbers, shapes or text return a plain error without drawing a sheet. Success returns text with the saved path and measured dimensions, followed by the original image block. Clay also publishes structured plane, origin and measured layout data to the stage. Plan and side use the same mm scale as the model. Only a real mesh published after the sheet can register it. Registration takes 400 ms. An error over 3 mm or 5% leaves the drawing beside the stage at 30%, without scaling the model or asking approval. Drawing · Zoom opens the original image for close inspection. Sweeps and dimensions remain evidence of the drawing, not a collision check. A local in-app turn records that picture through the usual workpad path, captioned "Drew it up". It changes no design fingerprint, revision or scene-seen baseline. The tool is local only.
 
 ### Drafts where you build
 
@@ -602,7 +598,7 @@ A Clay Local turn has every tool a normal Claude Code, Codex or Antigravity run 
 - **Codex runs with `allow_login_shell=false` and approval policy `never`.** A login shell rebuilds PATH and drops Clay's `openscad` stub, and nobody approves mid-turn.
 - **Antigravity keeps its private Gemini folder.** It holds the strict-review settings that send every call to Clay.
 
-The packaged ChatGPT plan route (the container, never the Mac) keeps multi-agent off, because plan usage refuses multi-agent requests, and keeps `--ignore-user-config --ignore-rules`, because its `CODEX_HOME` is a folder the agent writes and holds no person's config. Hosted code paths are unchanged until they are removed.
+The packaged ChatGPT plan route (the container, never the Mac) keeps multi-agent off, because plan usage refuses multi-agent requests, and keeps `--ignore-user-config --ignore-rules`, because its `CODEX_HOME` is a folder the agent writes and holds no person's config.
 
 Claude Code drops a whole settings object over one invalid value without a word (measured on 2.1.319). So before the prompt goes, the sidecar reports what loaded (`getSettings()`), and Clay stops the turn unless the sandbox is on with every Main path and the root `*.scad` denied and shell auto-approval off. A guard also stops a turn when a file tool wrote a Main file without asking first. A write elsewhere, such as Claude's scratchpad, skips the question and is fine. Eval turns keep the same check and guard. The `:cli` transport keeps the launch-time deny rules and the sandbox, with no per-call question.
 
@@ -634,7 +630,7 @@ Move or share work between drafts with `copy_objects`, never with the shell, so 
 
 Before copying mounted parts, inspect their placement and the destination scene. Every incoming part's parent must be present there. Copy the needed parents too, or bring a support first with `as: "context"` into a draft when it is only needed for fitting.
 
-Drafts survive turns and copies. Each local turn's reminder names at most twelve open drafts by id and name and counts the rest. It skips unreadable metadata. The local prompt tells the agent to leave drafts alone when the message is unrelated. Worker prompts and hosted reminders do not mention drafts. Hosted discovery offers neither these four tools nor the `draft` argument.
+Drafts survive turns and copies. Each local turn's reminder names at most twelve open drafts by id and name and counts the rest. It skips unreadable metadata. The local prompt tells the agent to leave drafts alone when the message is unrelated.
 
 #### What a draft holds
 
@@ -652,7 +648,7 @@ There are no symlinks. Clay's safe path checks refuse them, account exports cann
 
 Plugins and exports run on main. Copy the object there first. A question or a picture to show again also targets the real project, using the draft's `Kept:` path. History holds main only. Reference and account material changes omit `draft` because those inputs are shared.
 
-By design, seven tools still change main directly: `plugin_run`, `restore`, `guide`, `edit_guide`, `build_reference`, `rescale_reference` and `laser_materials`. Visibility-only edits also change main directly when `draft` is omitted. Object and joint removals go through `copy_objects` with `remove`. The rule applies only to local turns. Desktop MCP clients and hosted workers retain their existing behavior.
+By design, seven tools still change main directly: `plugin_run`, `restore`, `guide`, `edit_guide`, `build_reference`, `rescale_reference` and `laser_materials`. Visibility-only edits also change main directly when `draft` is omitted. Object and joint removals go through `copy_objects` with `remove`. The rule applies only to local turns. Desktop MCP clients retain their existing behavior.
 
 #### Copying objects
 
@@ -719,14 +715,12 @@ Handing a comment to a tool call does not mark it received. The CLI must print a
 | Advisory check ends | Carry at idle. |
 | Stop | Carry through the existing queue. |
 | New conversation | Mark dropped and clear the queue. |
-| Managed allowance pause | Park as next until Continue. |
 | Agent crash or Clay restart | Recover durable open comments as next. Start no turn until the person sends a message. |
-| Idle or chat screening | Send an ordinary about-text message through the existing acceptance and allowance checks. |
-| Hosted | Return unavailable without writing a comment. |
+| Idle | Send an ordinary about-text message through the existing acceptance checks. |
 
 Carried messages go ahead of composer messages already queued. The about-text includes the note label or the surviving picture. Clay marks them carried only after the next CLI port opens. A failure before that keeps them recoverable; a duplicate user bubble is possible. A CLI that opens and then exits with an error behaves like a composer message: the user bubble remains and the failed turn is visible. Recovery reads project-scoped durable comment records without the normal history window. Live updates and reloads show the same state. A comment row leaves the activity line open.
 
-Idle comments pass the composer's ChatGPT sign-in and turn-rate checks. A comment accepted as an ordinary message closes the drafting sheet and brings the chat into view. The chat shows its user bubble, screening card or error. Comments accepted for delivery in a tool result keep the sheet open with their status. Hosted Clay refuses comments. Other comment submission failures ask the person to try again and keep the words in the form.
+Idle comments pass the composer's ChatGPT sign-in check. A comment accepted as an ordinary message closes the drafting sheet and brings the chat into view. The chat shows its user bubble or error. Comments accepted for delivery in a tool result keep the sheet open with their status. Comment submission failures ask the person to try again and keep the words in the form.
 
 ## Parts that go together
 
@@ -1042,8 +1036,8 @@ own changes can be told from the user's:
   one holding `CLAY_MCP_TOKEN`, are the user's.
 - Slider values, the root `.scad` files, `.clay/plates.json` and the latest
   History revision, whenever the turn's CLI exits: at its end, on Stop or a
-  reset, at the quiet limit, the turn deadline or a stdout limit, on an
-  allowance pause, and when the agent's process stops mid-turn
+  reset, at the quiet limit, the turn deadline or a stdout limit, and when
+  the agent's process stops mid-turn
   (`terminate/2`, a crash included). The agent also writes `.scad` files with
   its own Write and Edit tools, outside any MCP call, so this half waits for
   the turn to end.
@@ -1053,8 +1047,7 @@ CLI has started, what it compared becomes the new baseline. A turn whose
 command fails keeps the line, and the folder line, for the next one. A fresh thread (a
 reset, a switch to a backend with no conversation of its own yet, the
 stale-session retry) gets neither and rewrites the baseline, as the first
-turn writes one. Hosted Clay writes and reads nothing here: it has no app
-edits.
+turn writes one.
 
 | What changed | The line says |
 |---|---|
@@ -1215,8 +1208,7 @@ The object must exist in the selected Main or draft feed. The optional point use
 that object's local millimetres. The tool validates the anchor before posting,
 keeps it on the saved note and emits a callout. It still returns `Posted.` inside
 the existing draft frame and creates no tool step or narrator input. Existing
-text, image and thirty-note limits remain unchanged. Hosted worker profiles
-continue to omit this Local-only tool.
+text, image and thirty-note limits remain unchanged.
 
 The page receives phase, tool start/end/error, sheet, render start/part/done,
 check, note, question, copy, reply and stop cues from real local operations.

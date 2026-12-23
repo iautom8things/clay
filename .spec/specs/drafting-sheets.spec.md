@@ -67,11 +67,6 @@ decisions:
     The local prompt must tell the agent to draw once before modelling a new design and to skip it for a
     tweak. On vial_case_drafted, on both backends, a successful draw_sheet must be the first drafting item and come before the first add_object,
     new_part or in-project .scad file write, including shell writes, of the first scripted message. A new-project starter box is a placeholder, not an existing design. The first rough sheet must come early from the person's dimensions, before library reads or probes. Later scripted messages must draw no sheets; refused calls draw none.
-- id: clay.drafting_sheets.local_only
-  priority: must
-  statement: >-
-    With hosted enabled, the tool must refuse and not be listed, and it must be in @not_on_worker. The
-    worker's prompt must not name it.
 - id: clay.drafting_sheets.readable_on_a_phone
   priority: must
   statement: >-
@@ -114,16 +109,14 @@ decisions:
     - clay.drafting_sheets.fast
 - id: clay.drafting_sheets.scenario.through_the_tool
   given:
-    - A %LocalActor{} on a project, then the local Scope, then hosted enabled.
+    - A %LocalActor{} on a project, then the local Scope.
   when:
     - draw_sheet is called through Tools.call/4.
   then:
     - The local actor gets text and an image block and one pad_item, and the fingerprint is unchanged.
     - Scope gets the picture and records nothing.
-    - Hosted refuses, and the tool isn't listed.
   covers:
     - clay.drafting_sheets.agent_sees_it
-    - clay.drafting_sheets.local_only
 - id: clay.drafting_sheets.scenario.real_new_design
   given:
     - The vial_case_drafted scenario on Clay Local, on each backend.
@@ -153,6 +146,5 @@ decisions:
     - clay.drafting_sheets.fast
     - clay.drafting_sheets.agent_sees_it
     - clay.drafting_sheets.new_designs_only
-    - clay.drafting_sheets.local_only
     - clay.drafting_sheets.readable_on_a_phone
 ```

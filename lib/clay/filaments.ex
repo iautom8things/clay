@@ -3,7 +3,7 @@ defmodule Clay.Filaments do
   The Bambu filament colours a colour picker offers, by line: PLA Basic, PLA
   Matte, PETG HF and ABS, the lines Clay prints with. The catalog is
   `priv/filaments/bambu_colors.json`, written from Bambu Studio's own colour
-  table by `priv/filaments/build_catalog.py`, so hosted Clay has it too.
+  table by `priv/filaments/build_catalog.py`.
 
   A colour is `%{"material", "line", "name", "color"}`. The material travels
   with the hex because lines share hexes: PLA Basic Jade White and PLA Matte

@@ -1,10 +1,10 @@
 defmodule Clay.TemplateRouterTest do
-  # shared: application config hosted, template_router, workspace is global
+  # shared: application config template_router, workspace is global
   use Clay.DataCase, async: false
   @moduletag area: :agent
 
   alias Clay.{Chat, History, Projects, Templates, TemplateRouter}
-  alias Clay.ScreeningFakes, as: Fake
+  alias Clay.JevFakes, as: Fake
 
   setup do
     workspace = Application.fetch_env!(:clay, :workspace)
@@ -37,7 +37,7 @@ defmodule Clay.TemplateRouterTest do
 
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.send_resp(200, Jason.encode!(Fake.jev_templates()))
+      |> Plug.Conn.send_resp(200, Jason.encode!(Fake.templates()))
     end
 
     text = "A 2x1 gridfinity bin for my calipers"
@@ -51,7 +51,7 @@ defmodule Clay.TemplateRouterTest do
   end
 
   test "offers the best template at or above the threshold, else the agent" do
-    jev = Fake.endpoint(Fake.jev_templates(%{"gridfinity_bin" => 0.93, "drawer_insert" => 0.85}))
+    jev = Fake.endpoint(Fake.templates(%{"gridfinity_bin" => 0.93, "drawer_insert" => 0.85}))
 
     assert {:template, %{"name" => "gridfinity_bin", "title" => "Gridfinity bin"}, 0.93} =
              TemplateRouter.route("a gridfinity bin", jev: jev)
@@ -59,7 +59,7 @@ defmodule Clay.TemplateRouterTest do
     assert :agent = TemplateRouter.route("a gridfinity bin", jev: jev, threshold: 0.95)
 
     assert :agent =
-             TemplateRouter.route("a lamp shade", jev: Fake.endpoint(Fake.jev_templates()))
+             TemplateRouter.route("a lamp shade", jev: Fake.endpoint(Fake.templates()))
   end
 
   test "any failure goes to the agent and is measured as an error" do
@@ -68,7 +68,7 @@ defmodule Clay.TemplateRouterTest do
 
     for jev <- [
           Fake.endpoint(%{}, 500),
-          Fake.endpoint(Fake.jev()),
+          Fake.endpoint(%{"model" => "typesafe/jev-1.13", "answers" => %{"other" => 1}}),
           [api_key: nil]
         ] do
       assert :agent = TemplateRouter.route("a gridfinity bin", jev: jev)
@@ -77,7 +77,7 @@ defmodule Clay.TemplateRouterTest do
                        %{outcome: :error, template: nil}}
     end
 
-    jev = Fake.endpoint(Fake.jev_templates(%{"hook" => 0.9}))
+    jev = Fake.endpoint(Fake.templates(%{"hook" => 0.9}))
     TemplateRouter.route("a hook for my cleat wall", jev: jev)
 
     assert_received {[:clay, :template_router, :route], ^ref, %{score: 0.9},
@@ -97,17 +97,6 @@ defmodule Clay.TemplateRouterTest do
     Application.put_env(:clay, :template_router, enabled: true)
     Chat.notify(project, text: "Started a new claude conversation.", level: "info")
     assert TemplateRouter.route?(project, [])
-
-    # Hosted control can't make the template it would offer; the agent can.
-    hosted = Application.fetch_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-
-    try do
-      refute TemplateRouter.route?(project, [])
-    after
-      with {:ok, value} <- hosted, do: Application.put_env(:clay, :hosted, value)
-      if hosted == :error, do: Application.delete_env(:clay, :hosted)
-    end
 
     {:ok, made} = Projects.create("Router made")
     Chat.append(made, :user, text: "a bin next to it")

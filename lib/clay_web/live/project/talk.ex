@@ -45,10 +45,6 @@ defmodule ClayWeb.Project.Talk do
   attr :media, :list, required: true
   attr :ref_url, :any, required: true
   attr :params, :list, required: true
-  attr :allowance, :map, required: true
-  attr :allowance_managed, :boolean, required: true
-  attr :allowance_pause, :map, required: true
-  attr :allowance_estimate, :any, required: true
   attr :pending_queue, :list, default: []
   attr :editing_queued_id, :string, default: nil
   attr :edit_queued_form, :any, default: nil
@@ -143,7 +139,7 @@ defmodule ClayWeb.Project.Talk do
       >
         History and restore
       </.button>
-      <details :if={!Clay.Hosted.enabled?()} id="talk-replays">
+      <details id="talk-replays">
         <summary>Recorded turns</summary>
         <div data-replay-index class="studio-recorded-turns"></div>
       </details>
@@ -178,10 +174,6 @@ defmodule ClayWeb.Project.Talk do
       photos={length(@media)}
       reference={is_binary(@ref_url)}
       params={@params != []}
-      allowance={@allowance}
-      hide_usage={@allowance_managed}
-      allowance_pause={@allowance_pause}
-      allowance_estimate={if @tab == "chat", do: @allowance_estimate}
       pending_queue={@pending_queue}
       editing_queued_id={@editing_queued_id}
       edit_queued_form={@edit_queued_form}
@@ -216,7 +208,7 @@ defmodule ClayWeb.Project.Talk do
       )
 
     ~H"""
-    <div :if={!ClayWeb.ChatOnly.on?()} class="shell-composer-meta">
+    <div class="shell-composer-meta">
       <div class="shell-composer-agent-row">
         <.button
           id="agent-choice"

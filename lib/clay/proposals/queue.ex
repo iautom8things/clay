@@ -27,20 +27,16 @@ defmodule Clay.Proposals.Queue do
   def render_state, do: GenServer.call(__MODULE__, :render_state)
   def copied(project, generation), do: GenServer.cast(__MODULE__, {:copied, project, generation})
 
-  @doc "Total concurrent draft/proposal render slots (scaled to cores in owner mode, 3 in hosted)."
+  @doc "Total concurrent draft/proposal render slots (scaled to cores)."
   def render_slots do
     Application.get_env(:clay, :render_slots) ||
-      if Clay.Hosted.owner_mode?(),
-        do: max(System.schedulers_online() - 2, 4),
-        else: 3
+      max(System.schedulers_online() - 2, 4)
   end
 
   @doc "Max render slots held by proposal contenders at once (leaves 1 for ordinary projects)."
   def contender_render_slots do
     Application.get_env(:clay, :contender_render_slots) ||
-      if Clay.Hosted.owner_mode?(),
-        do: max(render_slots() - 1, 2),
-        else: 2
+      max(render_slots() - 1, 2)
   end
 
   @impl GenServer

@@ -74,16 +74,12 @@ defmodule Clay.Plugins.Run do
         {:ok, m}
 
       nil ->
-        if Clay.Hosted.enabled?() do
-          {:error, Clay.Hosted.message()}
-        else
-          case Enum.find(catalog.broken, fn {dir, _} -> Path.basename(dir) == id end) do
-            {_dir, errors} ->
-              {:error, "#{id} is broken, so it can't run: #{Enum.join(errors, "; ")}"}
+        case Enum.find(catalog.broken, fn {dir, _} -> Path.basename(dir) == id end) do
+          {_dir, errors} ->
+            {:error, "#{id} is broken, so it can't run: #{Enum.join(errors, "; ")}"}
 
-            nil ->
-              {:error, "There is no plugin #{id}. plugins_search finds one for a job."}
-          end
+          nil ->
+            {:error, "There is no plugin #{id}. plugins_search finds one for a job."}
         end
     end
   end
@@ -140,8 +136,7 @@ defmodule Clay.Plugins.Run do
   # The owner's Apply of a retained cut candidate. `actor` is an in-process scope, which
   # no JSON argument can be, so neither an agent nor a plan id can apply one.
   defp apply_plan(project, args) do
-    with :ok <- Clay.Hosted.local_only(),
-         {:ok, m} <- plugin(args["plugin"]),
+    with {:ok, m} <- plugin(args["plugin"]),
          :ok <- applicable(project, m, args) do
       candidate = Map.take(args["candidate"], ~w(id manifest_sha256))
 

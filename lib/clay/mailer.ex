@@ -1,8 +1,5 @@
 defmodule Clay.Mailer do
-  @moduledoc """
-  Clay's mail. On AWS it goes through `Clay.Mailer.SES`, signed with the
-  instance role's keys.
-  """
+  @moduledoc "Clay's mail: the sign-in links."
   use Swoosh.Mailer, otp_app: :clay
   import Swoosh.Email
 

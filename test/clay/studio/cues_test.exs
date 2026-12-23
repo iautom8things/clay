@@ -446,7 +446,7 @@ defmodule Clay.Studio.CuesTest do
          "agents.proposals.metrics",
          "agents.proposals.retention"
        ]
-  test "cue validation and supervision preserve worker and recovery boundaries" do
+  test "cues are validated and start before recovery" do
     assert {:error, :invalid_cue} = Clay.Studio.Cue.validate(Map.delete(attrs(), :result))
     assert {:error, :invalid_cue} = Clay.Studio.Cue.validate(attrs(%{turn_id: ""}))
     assert {:error, :invalid_cue} = Clay.Studio.Cue.validate(attrs(%{generation: -1}))
@@ -461,15 +461,13 @@ defmodule Clay.Studio.CuesTest do
 
     assert {:ok, valid} = Clay.Studio.Cue.validate(attrs(%{project_id: "forged"}))
     refute Map.has_key?(valid, :project_id)
-    children = Clay.Application.children(:control)
+    children = Clay.Application.children()
     cue_index = Enum.find_index(children, &(&1 == Cues))
     recovery_index = Enum.find_index(children, &match?({Clay.RuntimeRecovery, _}, &1))
     assert is_integer(cue_index) and cue_index < recovery_index
-    refute Cues in Clay.Application.children(:worker)
     # Cues casts to the writer by name, so the writer starts first.
     writer_index = Enum.find_index(children, &(&1 == Clay.Studio.ReelWriter))
     assert is_integer(writer_index) and writer_index < cue_index
-    refute Clay.Studio.ReelWriter in Clay.Application.children(:worker)
   end
 
   @tag spec: "clay.studio_cues.recovery"

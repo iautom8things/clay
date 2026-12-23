@@ -5,9 +5,7 @@ defmodule ClayWeb.Project.TunePanel do
   value you can type, a slider and the help from the model's comment. 0/1 and
   booleans are switches, options are pickers, strings are text fields. A
   change goes out as the `param` event and re-renders at once; Render, the
-  slicer and the STL live in the header menu and the Print sheet. Hosted,
-  the fields show disabled with `ClayWeb.ChatOnly`'s hint: edits go through
-  the chat.
+  slicer and the STL live in the header menu and the Print sheet.
 
   A fixture or context object with a size of its own (library, shape, traced
   outline) shows that size instead, through `ClayWeb.SceneComponents.size_form/1`.
@@ -16,7 +14,7 @@ defmodule ClayWeb.Project.TunePanel do
 
   alias Clay.{Scene, Studio}
   alias Clay.Scene.{Object, Volume}
-  alias ClayWeb.{ChatOnly, SceneComponents}
+  alias ClayWeb.SceneComponents
 
   attr :read_only, :boolean, default: false
 
@@ -61,16 +59,15 @@ defmodule ClayWeb.Project.TunePanel do
       </div>
 
       <.notice :if={@read_only} id="tune-read-only" tone="note">This view is read-only</.notice>
-      <ChatOnly.hint_notice :if={!@read_only && (@tune_size || @params != [])} id="tune-chat-only" />
 
-      <ChatOnly.fieldset :if={@tune_size} disabled={@read_only}>
+      <.fields :if={@tune_size} read_only={@read_only}>
         <SceneComponents.size_form
           object={@tune_size}
           read_only={@read_only}
           library={@library}
           bbox={@bboxes[@tune_size.id]}
         />
-      </ChatOnly.fieldset>
+      </.fields>
 
       <div :if={!@tune_size} class="space-y-6">
         <ClayWeb.PluginComponents.tune_note
@@ -86,7 +83,7 @@ defmodule ClayWeb.Project.TunePanel do
           icon="hero-adjustments-horizontal"
           title="Nothing to tune yet"
         >
-          A part's sizes show here once it has a model. Ask {ChatOnly.agent_name()} for one, or add a New part in Objects.
+          A part's sizes show here once it has a model. Ask Claude for one, or add a New part in Objects.
         </.empty_state>
 
         <.empty_state
@@ -95,7 +92,7 @@ defmodule ClayWeb.Project.TunePanel do
           icon="hero-adjustments-horizontal"
           title="No parameters yet"
         >
-          Ask {ChatOnly.agent_name()} to expose the sizes you want to change here.
+          Ask Claude to expose the sizes you want to change here.
           <:actions>
             <.disclosure id="tune-hint" title="How a model gets parameters" class="text-left w-full">
               <p class="text-footnote text-label-2">
@@ -106,7 +103,7 @@ defmodule ClayWeb.Project.TunePanel do
           </:actions>
         </.empty_state>
 
-        <ChatOnly.fieldset class="space-y-6" disabled={@read_only}>
+        <.fields class="space-y-6" read_only={@read_only}>
           <.form
             :for={{group, i} <- Enum.with_index(groups(@params))}
             for={%{}}
@@ -118,9 +115,25 @@ defmodule ClayWeb.Project.TunePanel do
               <.param_input :for={p <- group} param={p} />
             </.group>
           </.form>
-        </ChatOnly.fieldset>
+        </.fields>
       </div>
     </div>
+    """
+  end
+
+  attr :class, :any, default: nil
+  attr :read_only, :boolean, required: true
+  slot :inner_block, required: true
+
+  # A disabled fieldset disables every input and button in it.
+  defp fields(assigns) do
+    ~H"""
+    <fieldset :if={@read_only} disabled class={["read-only-fields", @class]}>
+      {render_slot(@inner_block)}
+    </fieldset>
+    <%= if !@read_only do %>
+      {render_slot(@inner_block)}
+    <% end %>
     """
   end
 

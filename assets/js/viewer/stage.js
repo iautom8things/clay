@@ -399,7 +399,7 @@ export class Stage {
       const measured = new URL(url, base)
       // The existing authenticated download path bypasses STL gzip. Its HEAD
       // reports raw length without downloading or retaining the mesh bytes.
-      if (/^\/(files|project-assets)\//.test(measured.pathname)) measured.searchParams.set("download", "1")
+      if (/^\/files\//.test(measured.pathname)) measured.searchParams.set("download", "1")
       const cached = this.measuredLengths.get(measured.href)
       if (Number.isFinite(cached)) raw += cached
       else pending.push(measured.href)

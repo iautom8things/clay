@@ -5,14 +5,12 @@ defmodule ClayWeb.GuideComponents do
   says when the guide can't be trusted yet (not checked, problems, made before
   the last change); the step comes next, with its hardware and tools; a step
   player stays pinned at the bottom like a media player. The parts to buy and
-  the downloads fold away below the steps. Hosted, checking and making the
-  guide show disabled with `ClayWeb.ChatOnly`'s hint: the agent does both.
+  the downloads fold away below the steps.
   """
 
   use ClayWeb, :html
 
   alias Clay.{Guide, Project}
-  alias ClayWeb.ChatOnly
 
   attr :status, :map, required: true
   attr :step, :integer, default: 1
@@ -30,8 +28,7 @@ defmodule ClayWeb.GuideComponents do
         n: n,
         current: Enum.at(steps, n - 1),
         checking: progress(assigns.jobs, "assembly check"),
-        making: progress(assigns.jobs, "guide"),
-        chat_only: ChatOnly.on?()
+        making: progress(assigns.jobs, "guide")
       )
 
     ~H"""
@@ -49,9 +46,7 @@ defmodule ClayWeb.GuideComponents do
             checking={@checking}
             making={@making}
             project={@project}
-            chat_only={@chat_only}
           />
-          <ChatOnly.hint_notice id="guide-chat-only" />
 
           <section :if={@current} id="guide-player" aria-live="polite" class="space-y-2">
             <p class="text-footnote text-label-2 font-medium">
@@ -87,7 +82,7 @@ defmodule ClayWeb.GuideComponents do
                 icon="hero-book-open"
                 loading={not is_nil(@making)}
                 data-job-progress={@making}
-                disabled={not is_nil(@making) or @chat_only}
+                disabled={not is_nil(@making)}
                 phx-click="guide_make"
               >
                 Make the guide
@@ -159,7 +154,7 @@ defmodule ClayWeb.GuideComponents do
                   size="sm"
                   loading={not is_nil(@checking)}
                   data-job-progress={@checking}
-                  disabled={not is_nil(@checking) or @chat_only}
+                  disabled={not is_nil(@checking)}
                   phx-click="guide_check"
                 >
                   {if @status.report, do: "Check again", else: "Check"}
@@ -191,7 +186,6 @@ defmodule ClayWeb.GuideComponents do
               icon="hero-printer"
               title="Print files"
               subtitle="Plates, time and filament"
-              disabled={@chat_only}
               phx-click="export_open"
               chevron
             />
@@ -200,7 +194,7 @@ defmodule ClayWeb.GuideComponents do
               title={make_label(not is_nil(@making), @status)}
               loading={not is_nil(@making)}
               data-job-progress={@making}
-              disabled={not is_nil(@making) or @chat_only}
+              disabled={not is_nil(@making)}
               phx-click="guide_make"
             >
               <:trailing :if={@making}><.ring size="sm" label="Making the guide" /></:trailing>
@@ -284,7 +278,6 @@ defmodule ClayWeb.GuideComponents do
   attr :checking, :any, default: nil
   attr :making, :any, default: nil
   attr :project, Project, required: true
-  attr :chat_only, :boolean, default: false
 
   # One notice, the most important: problems, then not checked, then a stale guide.
   defp guide_notice(%{status: %{state: :problems}} = assigns) do
@@ -307,13 +300,13 @@ defmodule ClayWeb.GuideComponents do
       </ul>
       <div class="flex flex-wrap gap-2 mt-3">
         <.button size="sm" variant="filled" icon="hero-sparkles-mini" phx-click="guide_ask">
-          Ask {ChatOnly.agent_name()} to fix these
+          Ask Claude to fix these
         </.button>
         <.button
           size="sm"
           loading={not is_nil(@checking)}
           data-job-progress={@checking}
-          disabled={not is_nil(@checking) or @chat_only}
+          disabled={not is_nil(@checking)}
           phx-click="guide_check"
         >
           Check again
@@ -337,7 +330,7 @@ defmodule ClayWeb.GuideComponents do
           variant="tinted"
           loading={not is_nil(@checking)}
           data-job-progress={@checking}
-          disabled={not is_nil(@checking) or @chat_only}
+          disabled={not is_nil(@checking)}
           phx-click="guide_check"
         >
           Check now
@@ -361,7 +354,7 @@ defmodule ClayWeb.GuideComponents do
           variant="tinted"
           loading={not is_nil(@making)}
           data-job-progress={@making}
-          disabled={not is_nil(@making) or @chat_only}
+          disabled={not is_nil(@making)}
           phx-click="guide_make"
         >
           Make it again

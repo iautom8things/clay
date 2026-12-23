@@ -1,6 +1,5 @@
 defmodule Clay.Proposals.OutcomeTest do
-  # shared: application config hosted is global
-  use Clay.TestCase, async: false
+  use Clay.TestCase, async: true
   use ExUnitProperties
   @moduletag area: :history
   @moduletag spec: "agents.proposals_multicam.tile_outcome"
@@ -122,15 +121,6 @@ defmodule Clay.Proposals.OutcomeTest do
 
     assert %{label: "Stopped", take?: true, reason: "Draft ready to take: Latch study"} =
              Outcome.of(proposal(:stopped, %{"changed" => [], "uncopied" => ["Latch study"]}))
-
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
-
-    assert %{label: "Only in a draft", take?: false, reason: "Only in a draft: Latch study"} =
-             Outcome.of(proposal(:stopped, %{"changed" => [], "uncopied" => ["Latch study"]}))
-
-    Clay.FakeAgentCLI.restore_env([{:hosted, previous}])
 
     assert %{label: "Nothing to take", reason: "Changes in Main not confirmed yet"} =
              Outcome.of(proposal(:done, %{"changed" => nil}))
@@ -335,7 +325,7 @@ defmodule Clay.Proposals.OutcomeTest do
       "tool_calls" => integer(0..40),
       "tokens" => one_of([constant(nil), integer(0..100_000)]),
       "cost_usd" => one_of([constant(nil), float(min: 0.0, max: 5.0)]),
-      "payer" => member_of([nil, "api_key", "plan", "clay"]),
+      "payer" => member_of([nil, "api_key", "plan"]),
       "plan" => member_of([nil, "max"]),
       "pricing_basis" => member_of([nil, "Reference rates"]),
       "render_ok" => member_of([nil, true, false]),

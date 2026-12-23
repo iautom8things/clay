@@ -63,7 +63,7 @@ defmodule Clay.TestAreasTest do
   end
 
   test "legacy tool tags imply integration after ExUnit resolves inherited tags" do
-    for tag <- [:openscad, :clay_py, :minio, :codex] do
+    for tag <- [:openscad, :clay_py, :codex] do
       test = %ExUnit.Test{tags: %{tag => true}}
       classified = Clay.TestTiers.classify(%ExUnit.TestModule{tests: [test]})
       assert [%{tags: %{integration: true}}] = classified.tests

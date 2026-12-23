@@ -1,8 +1,8 @@
 defmodule ClayWeb.Design.ChatExamples do
   @moduledoc """
   The chat's section of the `/design` catalog (owner: the chat builder):
-  messages, the activity line per turn, question cards, result cards, screening
-  cards and the composer (DESIGN.md 5.7), drawn by the real components from
+  messages, the activity line per turn, question cards, result cards
+  and the composer (DESIGN.md 5.7), drawn by the real components from
   sample entries. Pictures come from `priv/static/images/kiln/`.
   """
   use ClayWeb, :html
@@ -225,23 +225,6 @@ defmodule ClayWeb.Design.ChatExamples do
             "A standard gridfinity bin, solid with a snug pocket for each tool it holds.",
           "image" => "gridfinity_bin.png"
         },
-        screenings: [
-          {"block", ["prohibited_weapons"], "open"},
-          {"block", ["injection_attempt"], "open"},
-          {"hold", [], "open"},
-          {"block", ["sexual_content_involving_minors"], "open"},
-          {"block", ["prohibited_weapons"], "requested"},
-          {"block", ["injection_attempt"], "released"},
-          {"block", ["prohibited_weapons"], "reviewed"}
-        ],
-        gateway_screenings: [
-          {"block", ["injection_attempt"], "open"},
-          {"hold", [], "open"},
-          {"block", ["sexual_content_involving_minors"], "open"},
-          {"block", ["prohibited_weapons"], "requested"},
-          {"hold", [], "released"},
-          {"block", ["non_cad_use"], "reviewed"}
-        ],
         form: to_form(%{"text" => ""})
       )
 
@@ -366,45 +349,6 @@ defmodule ClayWeb.Design.ChatExamples do
           names={@names}
         />
         <Cards.render_log_sheet error="plaque: ERROR: Parser error in file trophy.scad, line 42: syntax error" />
-      </.example>
-
-      <.example
-        title="Screening"
-        note="A stopped request: why, and Ask for a review (none for a minors flag). Then requested, cleared, or reviewed and not sent on."
-      >
-        <ChatComponents.entry
-          :for={{{action, flagged, review}, n} <- Enum.with_index(@screenings, 9001)}
-          entry={
-            %{
-              "kind" => "screening",
-              "decision" => n,
-              "action" => action,
-              "flagged" => flagged,
-              "review" => review
-            }
-          }
-          project={@catalog}
-        />
-      </.example>
-
-      <.example
-        title="Gateway screening"
-        note="Clay's own work stopped partway through and its session paused. The same review states; a release reopens the session."
-      >
-        <ChatComponents.entry
-          :for={{{action, flagged, review}, n} <- Enum.with_index(@gateway_screenings, 9101)}
-          entry={
-            %{
-              "kind" => "screening",
-              "source" => "gateway",
-              "decision" => n,
-              "action" => action,
-              "flagged" => flagged,
-              "review" => review
-            }
-          }
-          project={@catalog}
-        />
       </.example>
 
       <.example

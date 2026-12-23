@@ -3,9 +3,7 @@ defmodule ClayWeb.ProjectLive do
   alias Clay.History
   alias Clay.Projects
   alias Clay.Proposals
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.Comparison
-  alias Clay.Storage.Mirror
   alias ClayWeb.Project.Shell, as: ProjectShell
   alias ClayWeb.Project.Live.Cues
   alias ClayWeb.Project.Live.Conversation
@@ -33,43 +31,27 @@ defmodule ClayWeb.ProjectLive do
                      ~w(rescale history_restore undo redo scene_reset plugin_rerun plugin_revert
                         texture_apply texture_erase color_apply curve_split_apply
                         plates_place plates_arrange plates_printer stage_printer plates_undo)
-  @hosted_refused @edits ++
-                    ~w(render check_fit printability rescale history_save history_restore undo redo
-                       plugin_confirm plugin_rerun plugin_revert scene_reset guide_make
-                       guide_check export_open export_unsliced print_source laser_open slicer texture_apply texture_erase color_apply
-                       curve_split_continue curve_split_apply
-                       viewer:texture_paint viewer:selection viewer:snapshot viewer:alerts
-                       remove_snapshot media_file_use media_file_remove backend agent_model agent_effort agent_switch_next agent_switch_interrupt plates_pick plates_place plates_arrange plates_printer stage_printer
-                       plates_retry plates_undo plates_dismiss area_pick feed_pick hold release take_parts draft_discard pad_open pad_pick pad_close pad_comment pad_view
-                       trace_pick_photo trace_remove_photo fit_claim_pick_photo fit_claim_remove_photo)
   @area_allowed ~w(studio_ack studio_resume export_open export_unsliced print_source plates_retry send send_when_attached held_retry held_send held_missing answer quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now reset_chat backend agent_model agent_effort agent_switch_next agent_switch_interrupt upload_media
-                   validate_media cancel_upload sandbox_keystroke remove_snapshot pad_open pad_pick
-                   pad_close pad_comment pad_view allowance_cancel allowance_confirm allowance_continue
-                   dismiss_job dismiss_render_error toast_close lv:clear-flash screening_review area_pick feed_pick hold release take_parts draft_discard tune_pick
+                   validate_media cancel_upload remove_snapshot pad_open pad_pick
+                   pad_close pad_comment pad_view
+                   dismiss_job dismiss_render_error toast_close lv:clear-flash area_pick feed_pick hold release take_parts draft_discard tune_pick
                    compare_request compare_close compare_change compare_add compare_remove compare_start
                    compare_open compare_board_close compare_end compare_stop compare_pick compare_pick_close compare_confirm
                    compare_replace compare_origin_pick compare_image_remove compare_file_remove compare_repick
                    compare_eval_open compare_eval_close compare_eval_save)
-  @allowance_read_events ~w(studio_ack studio_resume area_pick feed_pick hold release tune_pick pad_open pad_pick pad_close pad_view tab sheet history_pick history_close export_open laser_open plates_pick plates_dismiss guide_step guide_replay viewer:guide_tap fit_close fit_pair plugin_open plugin_details add_mode select viewer:selected toast_close cancel_upload allowance_cancel allowance_confirm allowance_continue stop queue_edit queue_cancel_edit queue_save queue_cancel)
-  @allowance_agent_events ~w(send quick answer fit_ask scene_fix render_fix guide_ask template_decline queue_steer queue_send_now)
+  @read_events ~w(studio_ack studio_resume area_pick feed_pick hold release tune_pick pad_open pad_pick pad_close pad_view tab sheet history_pick history_close export_open laser_open plates_pick plates_dismiss guide_step guide_replay viewer:guide_tap fit_close fit_pair plugin_open plugin_details add_mode select viewer:selected toast_close cancel_upload stop queue_edit queue_cancel_edit queue_save queue_cancel)
+  @turn_events ~w(send quick answer fit_ask scene_fix render_fix guide_ask template_decline queue_steer queue_send_now)
 
-  # Hosted, an account loads only so many pages at once (ClayWeb.PageLoads).
   @impl Phoenix.LiveView
   def mount(%{"slug" => slug}, session, socket) do
     socket = socket |> ToolPanels.init() |> ToolPanels.load(session)
 
-    ClayWeb.PageLoads.mount(socket, ~p"/p/#{slug}", fn -> load(slug, socket) end)
-  end
-
-  defp load(slug, socket) do
     case mounted_project(socket, slug) do
       {:ok, project} ->
         project =
           if connected?(socket) or not File.dir?(Clay.Project.clay_dir(project)),
             do: Projects.ensure_clay_dir!(project),
             else: project
-
-        if connected?(socket) and Clay.Hosted.enabled?(), do: Mirror.ensure(project)
 
         socket =
           socket
@@ -83,15 +65,13 @@ defmodule ClayWeb.ProjectLive do
           |> Checks.init()
           |> Media.init()
           |> Plugins.init()
-          |> Shared.load()
           |> Conversation.load()
           |> Editing.load()
           |> Checks.load()
           |> Media.load()
           |> Feeds.load()
-          |> attach_hook(:hosted, :handle_event, &hosted_event/3)
           |> attach_hook(:area, :handle_event, &area_event/3)
-          |> attach_hook(:allowance, :handle_event, &allowance_event/3)
+          |> attach_hook(:turns, :handle_event, &turn_event/3)
           |> attach_hook(:paused_edits, :handle_event, &pause_edits/3)
           |> attach_hook(:url_state, :after_render, &Shared.sync_url/1)
           |> Editing.render_missing()
@@ -180,19 +160,11 @@ defmodule ClayWeb.ProjectLive do
   def handle_event(event, params, socket) do
     {event_authorized?, socket} = pop_event_authorized(socket)
 
-    cond do
-      not event_authorized? and
-          Clay.Authz.authorize(socket.assigns.current_scope, :write, socket.assigns.project) !=
-            :ok ->
-        {:noreply, redirect(socket, to: ~p"/")}
-
-      # An event the page sends itself (the URL's Print sheet, the collision warning).
-      hosted_refused?(event) ->
-        {:noreply, refuse_hosted(socket, event, params)}
-
-      true ->
-        handle_project_event(event, params, socket)
-    end
+    if not event_authorized? and
+         Clay.Authz.authorize(socket.assigns.current_scope, :write, socket.assigns.project) !=
+           :ok,
+       do: {:noreply, redirect(socket, to: ~p"/")},
+       else: handle_project_event(event, params, socket)
   end
 
   defp pop_event_authorized(%{private: %{clay_event_authorized: true} = private} = socket),
@@ -206,17 +178,17 @@ defmodule ClayWeb.ProjectLive do
       do: Comparison
 
   def event_owner(event)
-      when event in ~w(area_pick feed_pick hold release take_parts draft_discard sandbox_keystroke),
+      when event in ~w(area_pick feed_pick hold release take_parts draft_discard),
       do: Feeds
 
   def event_owner(event)
-      when event in ~w(allowance_cancel allowance_confirm allowance_continue pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline screening_review),
+      when event in ~w(pad_open pad_view pad_pick pad_close pad_comment send send_when_attached held_retry held_send held_missing answer dismiss_question quick stop queue_edit queue_cancel_edit queue_save queue_cancel queue_steer queue_send_now backend agent_model agent_effort agent_switch_next agent_switch_interrupt reset_chat template_use template_decline),
       do: Conversation
 
   def event_owner(event) when event in ~w(tab sheet toast_close), do: Shared
 
   def event_owner(event)
-      when event in ~w(guide_step guide_replay viewer:guide_tap guide_check guide_make guide_ask printability fit_claim_open fit_claim_pick_photo fit_claim_remove_photo fit_claim_describe check_fit fit_close viewer:alerts fit_pair fit_ask),
+      when event in ~w(guide_step guide_replay viewer:guide_tap guide_check guide_make guide_ask printability check_fit fit_close viewer:alerts fit_pair fit_ask),
       do: Checks
 
   def event_owner(event)
@@ -316,18 +288,6 @@ defmodule ClayWeb.ProjectLive do
   defp handle_project_event("area_pick", params, socket),
     do: Feeds.handle_project_event("area_pick", params, socket)
 
-  defp handle_project_event("sandbox_keystroke", params, socket),
-    do: Feeds.handle_project_event("sandbox_keystroke", params, socket)
-
-  defp handle_project_event("allowance_cancel", params, socket),
-    do: Conversation.handle_project_event("allowance_cancel", params, socket)
-
-  defp handle_project_event("allowance_confirm", params, socket),
-    do: Conversation.handle_project_event("allowance_confirm", params, socket)
-
-  defp handle_project_event("allowance_continue", params, socket),
-    do: Conversation.handle_project_event("allowance_continue", params, socket)
-
   defp handle_project_event("pad_open", params, socket),
     do: Conversation.handle_project_event("pad_open", params, socket)
 
@@ -412,9 +372,6 @@ defmodule ClayWeb.ProjectLive do
   defp handle_project_event("template_decline", params, socket),
     do: Conversation.handle_project_event("template_decline", params, socket)
 
-  defp handle_project_event("screening_review", params, socket),
-    do: Conversation.handle_project_event("screening_review", params, socket)
-
   defp handle_project_event("tab", params, socket),
     do: Shared.handle_project_event("tab", params, socket)
 
@@ -444,18 +401,6 @@ defmodule ClayWeb.ProjectLive do
 
   defp handle_project_event("printability", params, socket),
     do: Checks.handle_project_event("printability", params, socket)
-
-  defp handle_project_event("fit_claim_open", params, socket),
-    do: Checks.handle_project_event("fit_claim_open", params, socket)
-
-  defp handle_project_event("fit_claim_pick_photo", params, socket),
-    do: Checks.handle_project_event("fit_claim_pick_photo", params, socket)
-
-  defp handle_project_event("fit_claim_remove_photo", params, socket),
-    do: Checks.handle_project_event("fit_claim_remove_photo", params, socket)
-
-  defp handle_project_event("fit_claim_describe", params, socket),
-    do: Checks.handle_project_event("fit_claim_describe", params, socket)
 
   defp handle_project_event("check_fit", params, socket),
     do: Checks.handle_project_event("check_fit", params, socket)
@@ -851,15 +796,6 @@ defmodule ClayWeb.ProjectLive do
     do: ToolPanels.handle_project_event("viewer:curve_split_flip", params, socket)
 
   @impl Phoenix.LiveView
-  def handle_info({:chat, %{"kind" => "screening_released", "decision" => _}} = message, socket),
-    do: Conversation.info(message, socket)
-
-  def handle_info({:chat, %{"kind" => "screening"}} = message, socket),
-    do: Conversation.info(message, socket)
-
-  def handle_info({:runner_wakeup, "gateway_screening"} = message, socket),
-    do: Conversation.info(message, socket)
-
   def handle_info({:chat, %{"kind" => "pad_comment"}} = message, socket),
     do: Conversation.info(message, socket)
 
@@ -1060,9 +996,6 @@ defmodule ClayWeb.ProjectLive do
   def handle_async(:curve_split = message, result, socket),
     do: ToolPanels.async(message, result, socket)
 
-  def handle_async(:fit_claim = message, result, %{assigns: %{fit_claim: _}} = socket),
-    do: Checks.async(message, result, socket)
-
   def handle_async(:mats = message, {:ok, _} = result, socket),
     do: Media.async(message, result, socket)
 
@@ -1072,12 +1005,6 @@ defmodule ClayWeb.ProjectLive do
   def handle_async({:printability, _} = message, result, socket),
     do: Checks.async(message, result, socket)
 
-  @doc false
-  def hosted_refused, do: @hosted_refused
-
-  defp hosted_refused?(event), do: event in @hosted_refused and Clay.Hosted.enabled?()
-
-  # First of the hooks, so nothing saves a version or checks the allowance first.
   # Opening a project reads its card again, off the mount, so an edit made
   # outside Clay since its last render or turn shows on the projects page.
   defp refresh_card(socket, project) do
@@ -1086,42 +1013,12 @@ defmodule ClayWeb.ProjectLive do
       else: socket
   end
 
-  defp hosted_event(event, params, socket) do
-    if hosted_refused?(event),
-      do: {:halt, refuse_hosted(socket, event, params)},
-      else: {:cont, socket}
-  end
-
-  def refuse_hosted(socket, "pad_comment", params) do
-    error = Conversation.pad_comment_error(:unavailable)
-
-    socket
-    |> assign(
-      pad_comment_form:
-        to_form(%{"text" => Conversation.pad_comment_text(params, socket)}, as: :comment),
-      pad_comment_error: error
-    )
-    |> refuse_hosted("pad_comment")
-    |> put_flash(:error, error)
-  end
-
-  def refuse_hosted(socket, event, _params), do: refuse_hosted(socket, event)
-
-  # The viewer already shows a drag; the mirrored manifest puts the object back.
-  def refuse_hosted(socket, event) do
-    socket = put_flash(socket, :info, ChatOnly.hint())
-
-    if event in ~w(viewer:moved viewer:resized viewer:snap_face) and socket.assigns.manifest,
-      do: push_event(socket, "viewer:scene", socket.assigns.manifest),
-      else: socket
-  end
-
   @doc false
   def area_allowed, do: @area_allowed
 
   def area_event(event, _params, %{assigns: %{proposal_origin: origin}} = socket)
       when not is_nil(origin) do
-    if event in @area_allowed or event in @allowance_read_events or event == "select" do
+    if event in @area_allowed or event in @read_events or event == "select" do
       {:cont, socket}
     else
       socket = put_flash(socket, :info, "This proposal is read-only")
@@ -1181,92 +1078,38 @@ defmodule ClayWeb.ProjectLive do
     end
   end
 
-  # Comments check allowance in Agent.comment/3 and keep their own form on errors.
-  defp allowance_event("pad_comment", _params, socket), do: {:cont, socket}
+  # Other tabs and the agent write the project too, so an event that changes it works on a
+  # fresh row. A comment keeps its own form on errors.
+  defp turn_event(event, _params, socket) when event == "pad_comment" or event in @read_events,
+    do: {:cont, socket}
 
-  defp allowance_event(event, _params, %{assigns: %{allowance_stale: true}} = socket)
-       when event in @allowance_read_events do
-    state = Clay.Allowance.snapshot(socket.assigns.current_scope)
-    {:cont, assign(socket, allowance: state, allowance_stale: false, allowance_confirmed: false)}
-  end
-
-  # Read-only UI navigation and viewer events never spend credits or mutate the project.
-  defp allowance_event(event, _params, socket) when event in @allowance_read_events,
-    do: {:cont, assign(socket, allowance_confirmed: false)}
-
-  defp allowance_event(event, params, socket) do
-    case check_allowance(event, params, socket) do
-      {:halt, socket} when event == "send" ->
-        {:halt, push_event(socket, "composer:not_sent", %{})}
-
-      result ->
-        result
-    end
-  end
-
-  defp check_allowance(event, params, socket) do
-    state = Clay.Allowance.snapshot(socket.assigns.current_scope)
-
+  defp turn_event(event, params, socket) do
     socket =
       case Projects.get(socket.assigns.project.id) do
-        {:ok, fresh} ->
-          socket
-          |> Shared.put_project(fresh)
-          |> assign(allowance: state, allowance_pause: fresh.allowance_pause)
-
-        _ ->
-          assign(socket,
-            allowance: state,
-            allowance_pause: socket.assigns.project.allowance_pause
-          )
+        {:ok, fresh} -> Shared.put_project(socket, fresh)
+        _ -> socket
       end
 
-    project = socket.assigns.project
-    estimate = Clay.Allowance.estimate(project)
-    agent_request? = allowance_agent_request?(event, params)
+    # Clay Local: without a ChatGPT sign-in the turn can't start, so the message stays here.
+    if starts_turn?(event, params) and chatgpt_sign_in_required?() do
+      socket =
+        if event == "send",
+          do:
+            socket
+            |> assign(composer: to_form(%{"text" => params["text"] || ""}))
+            |> push_event("composer:not_sent", %{}),
+          else: socket
 
-    cond do
-      # A refused drag on the plates puts the part back where it was.
-      state.read_only? and event not in @allowance_read_events ->
-        socket = put_flash(socket, :error, Conversation.decline_error(:read_only))
-
-        {:halt,
-         if(String.starts_with?(event, "plates_"), do: Printing.push_plates(socket), else: socket)}
-
-      agent_request? and project.allowance_pause ->
-        {:halt, socket}
-
-      # Clay Local: without a ChatGPT sign-in the turn can't start, so the message stays here.
-      agent_request? and chatgpt_sign_in_required?() ->
-        socket =
-          if event == "send",
-            do: assign(socket, composer: to_form(%{"text" => params["text"] || ""})),
-            else: socket
-
-        {:halt, put_flash(socket, :error, chatgpt_sign_in_error())}
-
-      agent_request? and state.managed? and
-          Decimal.compare(state.balance, 0) != :gt ->
-        {:halt, put_flash(socket, :error, Conversation.decline_error(:insufficient_credits))}
-
-      agent_request? and state.managed? and !socket.assigns.allowance_confirmed and
-          Clay.Allowance.confirmation?(estimate) ->
-        socket =
-          if event == "send",
-            do: assign(socket, composer: to_form(%{"text" => params["text"] || ""})),
-            else: socket
-
-        {:halt, assign(socket, allowance_estimate: estimate, allowance_pending: {event, params})}
-
-      true ->
-        {:cont, assign(socket, allowance_confirmed: false)}
+      {:halt, put_flash(socket, :error, chatgpt_sign_in_error())}
+    else
+      {:cont, socket}
     end
   end
 
-  defp allowance_agent_request?("upload_media", params),
+  defp starts_turn?("upload_media", params),
     do: params["build"] == "true" and params["agent"] == "true"
 
-  defp allowance_agent_request?(event, _params), do: event in @allowance_agent_events
+  defp starts_turn?(event, _params), do: event in @turn_events
 
   def chatgpt_sign_in_required?,
     do: match?(%{available?: true, signed_in?: false}, Clay.ChatGPT.status())
@@ -1331,13 +1174,6 @@ defmodule ClayWeb.ProjectLive do
       else: socket
   end
 
-  def confirm_area_allowance(event, params, socket) do
-    case allowance_event(event, params, socket) do
-      {:cont, socket} -> handle_project_event(event, params, socket)
-      {:halt, socket} -> {:noreply, socket}
-    end
-  end
-
   # ---- render --------------------------------------------------------------
 
   @impl Phoenix.LiveView
@@ -1354,7 +1190,6 @@ defmodule ClayWeb.ProjectLive do
           area={@area}
           print_view={@print_view}
           rendering={@rendering}
-          undrawn={@undrawn}
           objects={@objects}
           codex_catalog_revision={@codex_catalog_revision}
           agent_choice_data={@agent_choice_data}
@@ -1370,7 +1205,6 @@ defmodule ClayWeb.ProjectLive do
           part_files={@part_files}
           laser?={@laser?}
           scene={@scene}
-          allowance_managed={@allowance_managed}
           areas={@areas}
           area_agent={@area_agent}
           area_turn={@area_turn}
@@ -1507,10 +1341,6 @@ defmodule ClayWeb.ProjectLive do
               media={@media}
               ref_url={@ref_url}
               params={@params}
-              allowance={@allowance}
-              allowance_managed={@allowance_managed}
-              allowance_pause={@allowance_pause}
-              allowance_estimate={@allowance_estimate}
               pending_queue={@pending_queue}
               editing_queued_id={@editing_queued_id}
               edit_queued_form={@edit_queued_form}
@@ -1536,7 +1366,6 @@ defmodule ClayWeb.ProjectLive do
               project={@project}
               scene={@scene}
               anchor_frames={@anchor_frames}
-              fit_claims={@fit_claims}
               issues={@issues}
               gaps={@gaps}
               area={@area}
@@ -1550,7 +1379,6 @@ defmodule ClayWeb.ProjectLive do
               media_files={@media_files}
               media_build={@media_build}
               media_agent={@media_agent}
-              allowance_estimate={@allowance_estimate}
               ref_url={@ref_url}
               ref_bbox={@ref_bbox}
               trace={@trace}
@@ -1587,7 +1415,6 @@ defmodule ClayWeb.ProjectLive do
               print_arm_job={@print_arm_job}
               print_package={@print_package}
               print_back={@print_back}
-              print_read_only={@print_read_only}
               plates_undo={@plates_undo}
               plates_dismissed={@plates_dismissed}
               objects={@objects}
@@ -1606,7 +1433,6 @@ defmodule ClayWeb.ProjectLive do
           pad_comment_form={@pad_comment_form}
           pad_comment_status={@pad_comment_status}
           pad_comment_error={@pad_comment_error}
-          allowance={@allowance}
           project={@project}
           objects={@objects}
           sheet={@sheet}
@@ -1629,8 +1455,6 @@ defmodule ClayWeb.ProjectLive do
           trace_picks={@trace_picks}
           trace_queue={@trace_queue}
           trace_active={@trace_active}
-          fit_claim={@fit_claim}
-          fit_photo_upload={@uploads.fit_photo}
           current_scope={@current_scope}
           laser={@laser}
           history={@history}

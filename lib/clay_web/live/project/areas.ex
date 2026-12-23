@@ -2,7 +2,6 @@ defmodule ClayWeb.Project.Areas do
   @moduledoc "The draft switcher and its read-only parts and options."
   use ClayWeb, :html
 
-  attr :hosted, :boolean, default: false
   attr :areas, :list, required: true
   attr :proposals, :list, default: []
   attr :area, :any, default: nil
@@ -14,7 +13,6 @@ defmodule ClayWeb.Project.Areas do
   def switcher(assigns) do
     ~H"""
     <nav
-      :if={!@hosted}
       id={@id}
       class="shell-places glass-strong"
       popover="auto"

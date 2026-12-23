@@ -1,54 +1,12 @@
 defmodule ClayWeb.StoppingStateTest do
-  # shared: application config hosted, workspace is global
+  # shared: application config workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
 
   import Phoenix.Component, only: [assign: 2]
-  alias Phoenix.LiveView.{Lifecycle, Socket}
+  alias Phoenix.LiveView.Socket
 
   setup :register_and_log_in_local_owner
-
-  @tag spec: ["clay.agent_runtime.stopping_feedback", "clay.drafting_comments.idle_and_screening"]
-  test "Stopping retains comment admission when a new turn would be rate limited", %{
-    conn: conn,
-    scope: scope
-  } do
-    previous_hosted = Application.fetch_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous_hosted}]) end)
-
-    for _ <- 1..6, do: assert(:ok = Clay.Admission.check(:turns, scope, conn.remote_ip))
-
-    assert {:error, {:rate_limited, seconds}} =
-             Clay.Admission.check(:turns, scope, conn.remote_ip)
-
-    assert seconds in 1..10
-
-    socket = %Socket{
-      private: %{lifecycle: %Lifecycle{}, live_temp: %{}},
-      assigns: %{__changed__: %{}, flash: %{}}
-    }
-
-    socket = assign(socket, agent: :stopping, current_scope: scope)
-
-    assert {:cont, socket} =
-             ClayWeb.AbuseProtection.on_mount(
-               :default,
-               %{},
-               %{"client_ip" => conn.remote_ip},
-               socket
-             )
-
-    params = %{"comment" => %{"text" => "Keep these walls"}}
-
-    assert {:cont, ^socket} = Lifecycle.handle_event("pad_comment", params, socket)
-
-    assert {:halt, refused} =
-             Lifecycle.handle_event("pad_comment", params, assign(socket, agent: :idle))
-
-    assert refused.assigns.pad_comment_form[:text].value == "Keep these walls"
-    assert refused.assigns.pad_comment_error
-  end
 
   @tag :tmp_dir
   @tag spec: ["clay.agent_runtime.stopping_feedback", "agents.proposals_multicam.copy_checks"]

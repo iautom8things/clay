@@ -1,10 +1,10 @@
 defmodule ClayWeb.UploadsOverhaulTest do
-  # shared: application config workspace, hosted, role, plugins_dir, fit_coupon_cli is global
+  # shared: application config workspace, plugins_dir, fit_coupon_cli is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
 
   import Phoenix.LiveViewTest
-  import Clay.Test.Hosted, only: [put_env: 2]
+  import Clay.Test.Env, only: [put_env: 2]
 
   alias Clay.{Chat, Pipeline, Project, Projects}
   alias ClayWeb.SceneActions
@@ -24,7 +24,6 @@ defmodule ClayWeb.UploadsOverhaulTest do
 
     previous_plugins = Application.fetch_env!(:clay, :plugins_dir)
     put_env(:workspace, tmp)
-    put_env(:hosted, false)
     Application.put_env(:clay, :plugins_dir, Path.expand("plugins"))
     Clay.Plugins.reload()
     File.mkdir_p!(tmp)
@@ -70,15 +69,12 @@ defmodule ClayWeb.UploadsOverhaulTest do
 
   describe "chat composer uploads" do
     @tag spec: ["clay.uploads.local_unrestricted", "clay.uploads.batch_and_queues"]
-    test "exposes phx-drop-target, accepts >8 files with duplicate names past rate limit, and keeps .scad inert",
-         %{conn: conn, project: project, scope: scope} do
-      # Pre-exhaust the 20/min upload admission bucket to prove owner-local bypasses rate limits.
-      for _ <- 1..20, do: assert(:ok = Clay.Admission.check(:uploads, scope, conn.remote_ip))
-
+    test "exposes phx-drop-target, accepts >8 files with duplicate names, and keeps .scad inert",
+         %{conn: conn, project: project} do
       {:ok, view, _html} = live(conn, ~p"/p/#{project.id}")
 
       assert has_element?(view, "#composer-form[phx-drop-target]")
-      assert ClayWeb.Chat.Composer.max_entries() == Clay.Uploads.local_max_entries()
+      assert ClayWeb.Chat.Composer.max_entries() == Clay.Uploads.max_entries()
 
       entries = [
         %{name: "dup.png", content: @png, type: "image/png"},
@@ -94,7 +90,7 @@ defmodule ClayWeb.UploadsOverhaulTest do
 
       upload_all(view, "#composer-form", :attach, entries)
 
-      # Submit with text so all 5 attachments (including duplicates, .scad, .txt, past the 20/min rate limit)
+      # Submit with text so all 5 attachments (including duplicates, .scad, .txt)
       # are consumed together into .clay/media.
       view |> form("#composer-form", %{"text" => "Review all 5 files"}) |> render_submit()
 
@@ -106,51 +102,6 @@ defmodule ClayWeb.UploadsOverhaulTest do
       # .scad stays strictly inert: never copied into project root.
       refute File.exists?(Path.join(project.dir, "helper.scad"))
       assert length(media_files) >= 5
-    end
-
-    @tag spec: "clay.uploads.batch_and_queues"
-    test "rejected entry in a handed-off batch cancels cleanly and never stalls remaining valid files",
-         %{conn: conn, project: project, scope: scope} do
-      # Use hosted mode's type filter so bad.txt is rejected alongside a valid PNG.
-      put_env(:hosted, true)
-      put_env(:role, :control)
-
-      put_env(:upload_s3, %{
-        bucket: "clay-upload-test",
-        region: "us-east-1",
-        access_key_id: "test-access",
-        secret_access_key: "test-secret",
-        session_token: "test-session-token"
-      })
-
-      now = DateTime.add(DateTime.utc_now(), -10, :second)
-
-      {:ok, _} =
-        Clay.Usage.configure_account(
-          scope.tenant_id,
-          :credits,
-          now,
-          DateTime.shift(now, month: 1)
-        )
-
-      {:ok, _} = Clay.Usage.top_up(scope.tenant_id, :starter, "uploads-overhaul-handoff-fixture")
-
-      {:ok, view, _html} = live(conn, ~p"/p/#{project.id}")
-
-      upload =
-        file_input(view, "#composer-form", :attach, [
-          png_entry("good.png"),
-          %{name: "bad.txt", content: "nope", type: "text/plain"}
-        ])
-
-      view
-      |> element("#composer")
-      |> render_hook("send_when_attached", %{"text" => "From make bar", "count" => 2})
-
-      # Completing the valid entry while the invalid one sits rejected still triggers composer:send.
-      render_upload(upload, "good.png")
-      assert_push_event(view, "composer:send", %{})
-      assert has_element?(view, "#flash-error", "bad.txt")
     end
   end
 
@@ -186,13 +137,10 @@ defmodule ClayWeb.UploadsOverhaulTest do
     end
 
     @tag spec: ["clay.uploads.local_unrestricted", "clay.uploads.batch_and_queues"]
-    test "Media tab uploads multi-file batches locally past the 20/min admission limit", %{
+    test "Media tab uploads multi-file batches", %{
       conn: conn,
-      project: project,
-      scope: scope
+      project: project
     } do
-      for _ <- 1..20, do: assert(:ok = Clay.Admission.check(:uploads, scope, conn.remote_ip))
-
       {:ok, view, _html} = live(conn, ~p"/p/#{project.id}?tab=media")
       entries = for i <- 1..5, do: png_entry("media_#{i}.png")
       upload_all(view, "#media-upload", :media, entries)
@@ -408,9 +356,9 @@ defmodule ClayWeb.UploadsOverhaulTest do
 
   describe "direct upload component and endpoint contracts" do
     @tag spec: ["clay.uploads.local_unrestricted", "clay.uploads.batch_and_queues"]
-    test "endpoint parser pipeline, Make bar, FitLive, MediaPanel, Trace and FitClaim components expose multi-file queues and drop targets",
+    test "endpoint parser pipeline, Make bar, FitLive, MediaPanel and Trace components expose multi-file queues and drop targets",
          %{project: project} do
-      # Exercise ClayWeb.Endpoint directly so ClayWeb.Plugs.Parsers runs through the endpoint pipeline.
+      # Exercise ClayWeb.Endpoint directly so Plug.Parsers runs through the endpoint pipeline.
       health_conn =
         Plug.Test.conn(:get, "/health")
         |> ClayWeb.Endpoint.call(ClayWeb.Endpoint.init([]))
@@ -459,15 +407,15 @@ defmodule ClayWeb.UploadsOverhaulTest do
       assert updated_fit.assigns.active_photo_id == "2"
       assert length(updated_fit.assigns.photo_queue) == 1
 
-      # Render MediaPanel, TraceComponents and FitClaimComponents directly with queue assigns.
+      # Render MediaPanel and TraceComponents directly with queue assigns.
       empty_upload = %Phoenix.LiveView.UploadConfig{
         name: :media,
         ref: "phx-test-upload",
         entries: [],
         errors: [],
         accept: :any,
-        max_entries: Clay.Uploads.local_max_entries(),
-        max_file_size: Clay.Uploads.local_max_file_size()
+        max_entries: Clay.Uploads.max_entries(),
+        max_file_size: Clay.Uploads.max_file_size()
       }
 
       media_html =
@@ -491,24 +439,6 @@ defmodule ClayWeb.UploadsOverhaulTest do
 
       assert trace_html =~ "trace-photo-queue"
       assert trace_html =~ "Active working photo"
-
-      claim_html =
-        render_component(&ClayWeb.FitClaimComponents.claim_sheet/1,
-          claim: %{
-            part: "box",
-            name: "Box",
-            checking: false,
-            error: nil,
-            photos: [".clay/media/c1.png", ".clay/media/c2.png"],
-            active_photo: ".clay/media/c1.png"
-          },
-          project: project,
-          upload: %{empty_upload | name: :fit_photo},
-          mats: %{}
-        )
-
-      assert claim_html =~ "fit-claim-photo-queue"
-      assert claim_html =~ "Active working photo"
     end
   end
 end

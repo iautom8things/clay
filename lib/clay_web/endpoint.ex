@@ -4,11 +4,9 @@ defmodule ClayWeb.Endpoint do
   @before_compile ClayWeb.EndpointIsolation
 
   plug ClayWeb.Plugs.LocalHost
-  plug ClayWeb.Plugs.DownloadOrigin
   plug ClayWeb.Plugs.Health
   plug ClayWeb.Plugs.Activity
   plug ClayWeb.Plugs.OAuthDiscovery
-  plug ClayWeb.Plugs.HostedRoutes
 
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
@@ -21,8 +19,7 @@ defmodule ClayWeb.Endpoint do
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [compress: true, connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options], code_reloader: false]
+    websocket: [compress: true, connect_info: [session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.
   #
@@ -52,11 +49,11 @@ defmodule ClayWeb.Endpoint do
 
   plug ClayWeb.Plugs.MCPSecurity
 
-  plug ClayWeb.Plugs.Parsers,
+  plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
     json_decoder: Phoenix.json_library(),
-    body_reader: {ClayWeb.StripeBodyReader, :read_body, []}
+    length: 1_000_000_000
 
   plug Plug.MethodOverride
   plug Plug.Head

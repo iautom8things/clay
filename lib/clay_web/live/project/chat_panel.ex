@@ -53,10 +53,6 @@ defmodule ClayWeb.Project.ChatPanel do
   attr :photos, :integer, default: 0
   attr :reference, :boolean, default: false
   attr :params, :boolean, default: false, doc: "the model has parameters to tune"
-  attr :allowance, :map, default: nil
-  attr :hide_usage, :boolean, default: false
-  attr :allowance_pause, :map, default: nil
-  attr :allowance_estimate, :any, default: nil
   attr :pending_queue, :list, default: []
   attr :editing_queued_id, :string, default: nil
   attr :edit_queued_form, :any, default: nil
@@ -102,7 +98,7 @@ defmodule ClayWeb.Project.ChatPanel do
               id={dom_id}
               class="kc-item"
               data-kind={e["kind"]}
-              hidden={ChatComponents.hidden?(e) || (@hide_usage && !is_nil(e["usage"]))}
+              hidden={ChatComponents.hidden?(e)}
             >
               <ChatComponents.entry entry={e} project={@project} names={@names} />
             </div>
@@ -167,31 +163,14 @@ defmodule ClayWeb.Project.ChatPanel do
       </button>
 
       <div class="kc-dock">
-        <ClayWeb.AllowanceComponents.gauge :if={@allowance && @allowance.managed?} state={@allowance} />
-        <ClayWeb.AllowanceComponents.read_only
-          :if={@allowance && @allowance.read_only?}
-          state={@allowance}
-        />
-        <ClayWeb.AllowanceComponents.pause
-          :if={@allowance_pause && !(@allowance && @allowance.read_only?)}
-          pause={@allowance_pause}
-        />
-        <ClayWeb.AllowanceComponents.estimate
-          :if={@allowance_estimate}
-          estimate={@allowance_estimate}
-        />
         <Question.open_question
           :if={@open_question}
           question={@open_question}
           project={@project}
           dismissable
         />
-        <Composer.suggestions
-          :if={!(@allowance && @allowance.read_only?) && !@allowance_pause && !@allowance_estimate}
-          suggestions={@suggestions}
-        />
+        <Composer.suggestions suggestions={@suggestions} />
         <Composer.pending_queue
-          :if={!(@allowance && @allowance.read_only?) && !@allowance_pause && !@allowance_estimate}
           items={@pending_queue}
           running={@running}
           stopping={@agent == :stopping}
@@ -200,7 +179,6 @@ defmodule ClayWeb.Project.ChatPanel do
           edit_form={@edit_queued_form}
         />
         <Composer.composer
-          :if={!(@allowance && @allowance.read_only?) && !@allowance_pause && !@allowance_estimate}
           compare_images={@compare_images}
           compare_files={@compare_files}
           form={@form}
@@ -211,7 +189,6 @@ defmodule ClayWeb.Project.ChatPanel do
           running={@running}
           stopping={@agent == :stopping}
           steers={Clay.Agent.steers?(@project)}
-          speculate={Clay.Hosted.enabled?()}
           placeholder={@placeholder}
         />
         <ClayWeb.Project.Talk.agent_choice

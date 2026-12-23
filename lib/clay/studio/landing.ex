@@ -1,7 +1,7 @@
 defmodule Clay.Studio.Landing do
   @moduledoc "Person-initiated draft landing and discard, without starting an agent turn."
 
-  alias Clay.{Assembly, Authz, Hosted, Project, Projects}
+  alias Clay.{Assembly, Authz, Project, Projects}
   alias Clay.Workpad.Drafts
   alias Clay.Workpad.Drafts.Copy
 
@@ -53,11 +53,9 @@ defmodule Clay.Studio.Landing do
   end
 
   defp authorize(actor, project) do
-    cond do
-      Hosted.enabled?() -> {:error, "Draft actions are available in Clay Local."}
-      Authz.authorize(actor, :write, project) != :ok -> {:error, "This project is not yours."}
-      true -> :ok
-    end
+    if Authz.authorize(actor, :write, project) == :ok,
+      do: :ok,
+      else: {:error, "This project is not yours."}
   end
 
   defp draft_id("draft:" <> id), do: {:ok, id}

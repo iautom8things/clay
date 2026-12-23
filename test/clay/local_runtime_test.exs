@@ -5,7 +5,7 @@ defmodule Clay.LocalRuntimeTest do
 
   @runtime Path.expand("../../config/runtime.exs", __DIR__)
   @prod Path.expand("../../config/prod.exs", __DIR__)
-  @env_vars ~w(CLAY_LOCAL CLAY_LOCAL_URL CLAY_HOSTED CLAY_ROLE DATABASE_URL SECRET_KEY_BASE
+  @env_vars ~w(CLAY_LOCAL CLAY_LOCAL_URL DATABASE_URL SECRET_KEY_BASE
                CLAY_MAIL_FROM CLAY_CHATGPT_FILE CLAY_LOCAL_ACCEPTANCE CLAY_CHATGPT_ISSUER
                CLAY_CHATGPT_API_URL CLAY_CHATGPT_MODEL CLAY_BUNDLED_PLUGINS_DIR
                CLAY_BYO_KMS_KEY_ID AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
@@ -16,7 +16,6 @@ defmodule Clay.LocalRuntimeTest do
 
     for name <- @env_vars, do: System.delete_env(name)
     System.put_env("CLAY_LOCAL", "true")
-    System.put_env("CLAY_HOSTED", "false")
     System.put_env("CLAY_LOCAL_URL", "http://127.0.0.1:4848")
     System.put_env("DATABASE_URL", "ecto://postgres:postgres@postgres/clay")
     System.put_env("SECRET_KEY_BASE", String.duplicate("local", 16))
@@ -29,19 +28,18 @@ defmodule Clay.LocalRuntimeTest do
     end)
   end
 
-  test "Clay Local is an unhosted control plane on loopback HTTP with a plain local database" do
+  test "Clay Local serves loopback HTTP with a plain local database" do
     clay = read()
 
     assert clay[:local]
-    refute clay[:hosted]
     assert clay[:local_owner]
-    refute clay[:screen_chat]
     assert clay[:agent_backends] == ["codex"]
     assert clay[Clay.Mailer][:adapter] == Swoosh.Adapters.Local
     assert clay[Clay.Repo][:url] == "ecto://postgres:postgres@postgres/clay"
     refute Keyword.has_key?(clay[Clay.Repo], :ssl)
+    assert clay[Clay.Repo][:parameters][:log_error_verbosity] == "terse"
     assert clay[:chatgpt][:file] == "/work/local/chatgpt.json"
-    # Not hosted, so the registry reads plugins_dir: the image's plugins, not the build tree's.
+    # The image's plugins, not the build tree's.
     assert clay[:plugins_dir] == "/opt/clay/plugins"
     assert clay[:bundled_plugins_dir] == "/opt/clay/plugins"
 
@@ -50,44 +48,16 @@ defmodule Clay.LocalRuntimeTest do
     assert endpoint[:check_origin] == ["http://127.0.0.1:4848", "http://localhost:4848"]
   end
 
-  test "production without CLAY_LOCAL stays hosted and keeps database TLS" do
+  test "a release without CLAY_LOCAL doesn't start" do
     System.delete_env("CLAY_LOCAL")
-    System.put_env("CLAY_MAIL_FROM", "hello@example.com")
-    clay = read()
-
-    refute clay[:local]
-    assert clay[:hosted]
-    assert clay[:screen_chat]
-    assert clay[Clay.Repo][:ssl][:verify] == :verify_peer
+    assert_raise RuntimeError, "The release needs CLAY_LOCAL=true", fn -> read() end
   end
 
-  test "Clay Local signs BYO KMS with the environment's keys and never polls IMDS" do
-    System.put_env(%{
-      "CLAY_BYO_KMS_KEY_ID" => "alias/clay-byo",
-      "AWS_REGION" => "us-east-1",
-      "AWS_ACCESS_KEY_ID" => "AKIDLOCAL",
-      "AWS_SECRET_ACCESS_KEY" => "local-secret"
-    })
-
-    clay = read()
-
-    assert clay[:byo_kms][:credentials] == [
-             access_key_id: "AKIDLOCAL",
-             secret_access_key: "local-secret",
-             token: nil
-           ]
-
-    refute Keyword.has_key?(clay, Clay.AWS.InstanceRole)
-  end
-
-  test "Clay Local refuses hosted mode, other roles and a URL not on 127.0.0.1" do
-    only_control = "CLAY_LOCAL runs only the control role, with CLAY_HOSTED unset or false"
+  test "Clay Local refuses a URL not on 127.0.0.1" do
     loopback = "CLAY_LOCAL_URL must be http://127.0.0.1:<port>, like http://127.0.0.1:4747"
 
     # It is also Sign in with ChatGPT's redirect URI, which must not say localhost.
     for {name, value, message} <- [
-          {"CLAY_HOSTED", "true", only_control},
-          {"CLAY_ROLE", "worker", only_control},
           {"CLAY_LOCAL_URL", "http://clay.example.com:4747", loopback},
           {"CLAY_LOCAL_URL", "https://127.0.0.1:4747", loopback},
           {"CLAY_LOCAL_URL", "http://localhost:4747", loopback}

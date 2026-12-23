@@ -8,8 +8,6 @@ defmodule ClayWeb.DesignLive do
   """
   use ClayWeb, :live_view
 
-  on_mount({ClayWeb.Plugs.HostedRoutes, :default})
-
   alias ClayWeb.Design.{ChatExamples, PanelExamples, ShellExamples}
   alias ClayWeb.Project.{Areas, TunePanel}
 

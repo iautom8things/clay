@@ -9,8 +9,6 @@ defmodule ClayWeb.ProjectAuthenticationTest do
           "/p/missing",
           "/p/missing?tab=objects",
           "/files/missing/model.stl",
-          "/downloads/missing/model.stl",
-          "/project-assets/missing/model.stl",
           "/files/missing/.clay/scene.json",
           "/plugin-files/texture/preview.png"
         ] do

@@ -69,7 +69,7 @@ defmodule ClayWeb.Project.Checks do
               :if={!@area}
               id="checks-run-fit"
               size="sm"
-              disabled={ClayWeb.ChatOnly.on?() || @fit == :running}
+              disabled={@fit == :running}
               loading={@fit == :running}
               phx-click="check_fit"
             >

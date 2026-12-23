@@ -1057,7 +1057,7 @@ export function createColorsMode({THREE, trackModeCache, LineMaterial, LineSegme
       return this.on && !!this.prep && !!this.mesh && !this.p?.busy
     }
 
-    // Hosted, nothing goes back to the server: the part shows its hover, and the agent paints.
+    // Without onStrokes nothing goes back to the server: the part only shows its hover.
     editable() {
       return this.usable() && !!this.onStrokes
     }
@@ -1384,7 +1384,7 @@ export function createColorsMode({THREE, trackModeCache, LineMaterial, LineSegme
     key(e) {
       if (!this.on) return false
       if (e.target.closest?.("input:not([type=range]), textarea, select, [contenteditable]")) return false
-      // Hosted or applying, the keys that change the strokes are the page's.
+      // While applying, the keys that change the strokes are the page's.
       const edit = this.editable()
       const mod = e.metaKey || e.ctrlKey
       if (edit && mod && !e.altKey && e.key.toLowerCase() === "z") {

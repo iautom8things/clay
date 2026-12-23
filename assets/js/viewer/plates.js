@@ -65,16 +65,16 @@ export class PlatesMode {
     return !!this.payload?.busy
   }
 
-  // Parts move only while nothing is laying the plates out and the account may change them.
+  // Parts move only while nothing is laying the plates out.
   get editable() {
-    return this.on && !this.busy && !this.payload.read_only
+    return this.on && !this.busy
   }
 
   blocks(tool) {
     return this.on && BLOCKED.has(tool)
   }
 
-  // {on: true, bed, spacing, plates, parts, plate, busy, read_only} lays the parts out;
+  // {on: true, bed, spacing, plates, parts, plate, busy} lays the parts out;
   // {on: false} ends it.
   set(payload) {
     if (!payload?.on) return this.exit()

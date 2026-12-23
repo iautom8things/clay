@@ -63,7 +63,7 @@ defmodule Clay.ProcessTest do
     import subprocess, sys, time
     pause, stall = float(sys.argv[2]), float(sys.argv[3])
     child = "import sys; sys.stdout.buffer.write(b'x' * 8388608)"
-    argv = [sys.executable, "-I", sys.argv[1], "60000", "1000", "16777216", "", "",
+    argv = [sys.executable, "-I", sys.argv[1], "60000", "1000", "16777216", "",
             sys.executable, "-c", child]
     command = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     read = 0
@@ -254,24 +254,6 @@ defmodule Clay.ProcessTest do
       30_000 ->
         flunk("timed out draining picture stream (bytes=#{bytes}, lines=#{lines})")
     end
-  end
-
-  # The design worker caps each command at 3.5 GiB inside its 2 TiB release
-  # limit (CLAY_COMMAND_ADDRESS_SPACE); only the command gets it. macOS
-  # refuses RLIMIT_AS, and Clay sets none there.
-  if :os.type() != {:unix, :linux}, do: @tag(skip: "RLIMIT_AS is enforced on Linux")
-
-  test "an address-space cap applies to the command alone; :infinity leaves it uncapped" do
-    code = "import resource; print(resource.getrlimit(resource.RLIMIT_AS)[0])"
-    cap = 3_758_096_384
-    {uncapped, 0} = Command.cmd(Fixture.python(), ["-c", code])
-    assert {"3758096384\n", 0} = Command.cmd(Fixture.python(), ["-c", code], address_space: cap)
-    assert {^uncapped, 0} = Command.cmd(Fixture.python(), ["-c", code], address_space: :infinity)
-
-    {output, status} =
-      Command.cmd(Fixture.python(), ["-c", "bytearray(4 * 1024 ** 3)"], address_space: cap)
-
-    assert status != 0 and output =~ "MemoryError"
   end
 
   test "the drain finds open commands by their supervisors' pids and waits for them to exit" do

@@ -1,5 +1,5 @@
 defmodule ClayWeb.ReelControllerTest do
-  # shared: application config hosted, local_owner, workspace is global
+  # shared: application config local_owner, workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :history
   alias Clay.{Assembly, Projects}
@@ -154,9 +154,8 @@ defmodule ClayWeb.ReelControllerTest do
   end
 
   @tag spec: ["clay.studio_reel.record", "clay.project_access.browser_sessions"]
-  test "routes require a browser session and hosted refuses Local replay", ctx do
-    keys = [:hosted, :local_owner]
-    previous = Map.new(keys, &{&1, Application.fetch_env(:clay, &1)})
+  test "routes require a browser session", ctx do
+    previous = Map.new([:local_owner], &{&1, Application.fetch_env(:clay, &1)})
 
     on_exit(fn ->
       for {key, value} <- previous do
@@ -175,7 +174,7 @@ defmodule ClayWeb.ReelControllerTest do
       |> assign(:current_scope, nil)
       |> Phoenix.Controller.fetch_flash([])
 
-    guarded = ClayWeb.Router.require_file_user(guest, [])
+    guarded = ClayWeb.UserAuth.require_authenticated_user(guest, [])
     assert guarded.halted
     assert redirected_to(guarded) == "/users/log-in"
     base = "/reels/#{ctx.project.id}"
@@ -183,18 +182,6 @@ defmodule ClayWeb.ReelControllerTest do
     for suffix <- ["", "/owner-turn", "/owner-turn/1"] do
       assert redirected_to(get(build_conn(), base <> suffix)) == "/users/log-in"
     end
-
-    Application.put_env(:clay, :hosted, true)
-    assert response(get(ctx.conn, base), 404) == "not found"
-    assert {:error, :unavailable} = Reel.index(ctx.project)
-    before = ReelRetention.usage()
-
-    assert {:ok, _} =
-             Cues.publish(ctx.scope, ctx.project.id, %{ctx.attrs | turn_id: "hosted"}, ctx.server)
-
-    # The writer decides while hosted is still set.
-    :ok = Clay.Studio.ReelWriter.sync()
-    assert ReelRetention.usage() == before
   end
 
   @tag spec: "clay.studio_reel.budget"

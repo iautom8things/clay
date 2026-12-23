@@ -1,5 +1,5 @@
 defmodule ClayWeb.AreaLiveTest do
-  # shared: application config area_follow_dwell_ms, hosted, screen_chat, template_router and related settings is global
+  # shared: application config area_follow_dwell_ms, claude, codex, template_router and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -949,20 +949,6 @@ defmodule ClayWeb.AreaLiveTest do
     refute has_element?(view, "#viewer[data-area]")
   end
 
-  @tag spec: "clay.drafting_views.local_only"
-  test "hosted never lists drafts and refuses a forged pick", ctx do
-    {id, _} = open(ctx, "Hidden")
-    hosted = Application.get_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-    on_exit(fn -> Application.put_env(:clay, :hosted, hosted) end)
-    {:ok, view, _} = live(ctx.conn, ~p"/p/#{ctx.project.id}")
-    refute has_element?(view, "#area-switcher")
-    # Hosted mode has no area chips. Fake a pick to prove refusal.
-    render_hook(view, "area_pick", %{"area" => id})
-    refute has_element?(view, "#viewer[data-area]")
-    assert has_element?(view, "#flash-info", ClayWeb.ChatOnly.hint())
-  end
-
   @tag spec: "clay.drafting_views.reload"
   test "a reload uses the running turn's newest item and forgets a hand flip", ctx do
     {id, _} = open(ctx, "Active")
@@ -970,10 +956,9 @@ defmodule ClayWeb.AreaLiveTest do
     :ok = Drafts.discard(ctx.project, gone)
 
     originals =
-      Map.new([:claude, :screen_chat, :template_router], &{&1, Application.fetch_env(:clay, &1)})
+      Map.new([:claude, :template_router], &{&1, Application.fetch_env(:clay, &1)})
 
     on_exit(fn -> restore_env(originals) end)
-    Application.put_env(:clay, :screen_chat, false)
     Application.put_env(:clay, :template_router, enabled: false)
     Chat.subscribe(ctx.project.id)
     start_supervised!({Clay.Agent, ctx.project.id})
@@ -1006,10 +991,9 @@ defmodule ClayWeb.AreaLiveTest do
     {id, _} = open(ctx, "Discuss")
 
     originals =
-      Map.new([:claude, :screen_chat, :template_router], &{&1, Application.fetch_env(:clay, &1)})
+      Map.new([:claude, :template_router], &{&1, Application.fetch_env(:clay, &1)})
 
     on_exit(fn -> restore_env(originals) end)
-    Application.put_env(:clay, :screen_chat, false)
     Application.put_env(:clay, :template_router, enabled: false)
     Chat.subscribe(ctx.project.id)
     start_supervised!({Clay.Agent, ctx.project.id})
@@ -1214,12 +1198,11 @@ defmodule ClayWeb.AreaLiveTest do
 
       originals =
         Map.new(
-          [:claude, :codex, :screen_chat, :template_router],
+          [:claude, :codex, :template_router],
           &{&1, Application.fetch_env(:clay, &1)}
         )
 
       on_exit(fn -> restore_env(originals) end)
-      Application.put_env(:clay, :screen_chat, false)
       Application.put_env(:clay, :template_router, enabled: false)
       Projects.update(ctx.project, agent_backend: backend)
       Chat.subscribe(ctx.project.id)

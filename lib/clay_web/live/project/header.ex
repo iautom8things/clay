@@ -2,10 +2,7 @@ defmodule ClayWeb.Project.Header do
   @moduledoc """
   The project header (DESIGN.md 4.1, 4.2, 7.2): back, the title with a status
   line only when there is something to say, the Print button and the ⋯ menu.
-  It floats over the canvas in glass; it never frames it. Hosted, Print and
-  Render again show disabled, since the worker renders and control doesn't
-  export (`ClayWeb.ChatOnly`), and each part downloads on its own. The menu
-  offers no agent to pick hosted, where every turn runs Codex as Clay.
+  It floats over the canvas in glass; it never frames it.
   """
   use ClayWeb, :html
 
@@ -33,7 +30,6 @@ defmodule ClayWeb.Project.Header do
   attr :part_files, :list, default: []
   attr :laser, :boolean, default: false, doc: "the scene has laser parts, which export as SVG"
   attr :guide, :boolean, default: false, doc: "the scene is an assembly with a guide"
-  attr :allowance, :boolean, default: false, doc: "the account is metered, so link its allowance"
   attr :can_undo, :boolean, default: false
   attr :can_redo, :boolean, default: false
   attr :restoring, :boolean, default: false
@@ -54,8 +50,7 @@ defmodule ClayWeb.Project.Header do
             do:
               "#{if Map.has_key?(assigns.area, :proposal), do: "Proposal", else: "Draft"}: #{assigns.area.name}",
             else: summary(assigns.objects, assigns.scene_error)
-          ),
-        chat_only: ClayWeb.ChatOnly.on?()
+          )
       )
 
     assigns = assign(assigns, assigns.choice_data || choice_data(assigns.project))
@@ -68,7 +63,7 @@ defmodule ClayWeb.Project.Header do
           id="place-trigger"
           type="button"
           class="shell-title k-focus"
-          popovertarget={if !@chat_only, do: "area-switcher"}
+          popovertarget="area-switcher"
           aria-label="Choose place"
           aria-haspopup="menu"
         >
@@ -120,7 +115,7 @@ defmodule ClayWeb.Project.Header do
       </div>
       <div class="shell-actions">
         <div
-          :if={!@chat_only && !@area && is_nil(@proposal_origin)}
+          :if={!@area && is_nil(@proposal_origin)}
           class="shell-cad-controls"
           role="group"
           aria-label="Design controls"
@@ -228,13 +223,10 @@ defmodule ClayWeb.Project.Header do
           </.menu>
         </div>
         <.button
-          :if={!@chat_only or @model_url}
           id="print-button"
           variant="glass"
           tint_text
           icon="hero-printer"
-          disabled={@chat_only}
-          title={@chat_only && ClayWeb.ChatOnly.hint()}
           phx-click="export_open"
         >
           <span class="shell-action-word">Print</span>
@@ -245,8 +237,6 @@ defmodule ClayWeb.Project.Header do
           variant="glass"
           tint_text
           icon="hero-scissors"
-          disabled={@chat_only}
-          title={@chat_only && ClayWeb.ChatOnly.hint()}
           phx-click={show_sheet("laser-sheet") |> JS.push("laser_open")}
         >
           <span class="shell-action-word">Cut</span>
@@ -282,14 +272,7 @@ defmodule ClayWeb.Project.Header do
             popovertarget="shortcuts-modal"
           />
           <:item
-            :if={@allowance}
-            id="menu-allowance"
-            icon="hero-chart-bar"
-            label="Your allowance"
-            navigate={~p"/usage"}
-          />
-          <:item
-            :if={!@chat_only && !@area && is_nil(@proposal_origin)}
+            :if={!@area && is_nil(@proposal_origin)}
             section="Project"
             id="menu-undo"
             icon="hero-arrow-uturn-left"
@@ -299,7 +282,7 @@ defmodule ClayWeb.Project.Header do
             phx-click="undo"
           />
           <:item
-            :if={!@chat_only && !@area && is_nil(@proposal_origin)}
+            :if={!@area && is_nil(@proposal_origin)}
             section="Project"
             id="menu-redo"
             icon="hero-arrow-uturn-right"
@@ -336,12 +319,11 @@ defmodule ClayWeb.Project.Header do
             id="menu-render"
             icon="hero-arrow-path"
             label="Render again"
-            detail={@chat_only && "In the chat"}
-            disabled={@rendering || @chat_only}
+            disabled={@rendering}
             phx-click="render"
           />
           <:item
-            :if={!@area && (@part_files != [] || @model_url || @objects != []) && !@chat_only}
+            :if={!@area && (@part_files != [] || @model_url || @objects != [])}
             section="Export"
             id="menu-quick-3mf"
             icon="hero-bolt"
@@ -350,7 +332,7 @@ defmodule ClayWeb.Project.Header do
             phx-click="export_unsliced"
           />
           <:item
-            :if={!@area && (@part_files != [] || @model_url || @objects != []) && !@chat_only}
+            :if={!@area && (@part_files != [] || @model_url || @objects != [])}
             section="Export"
             id="menu-stls-zip"
             icon="hero-archive-box-arrow-down"
@@ -365,21 +347,6 @@ defmodule ClayWeb.Project.Header do
             icon="hero-arrow-down-tray"
             label="Download STL"
             href={download_url(@project, hd(@part_files)["url"], "#{@project.slug}.stl")}
-            download
-          />
-          <:item
-            :for={
-              f <-
-                if(!@area and @chat_only and match?([_, _ | _], @part_files),
-                  do: @part_files,
-                  else: []
-                )
-            }
-            section="Export"
-            icon="hero-arrow-down-tray"
-            label={"Download #{f["name"]}"}
-            detail="STL"
-            href={download_url(@project, f["url"], "#{f["id"]}.stl")}
             download
           />
           <:item
@@ -400,7 +367,7 @@ defmodule ClayWeb.Project.Header do
             download
           />
           <:item
-            :if={!@area && @model_url && Clay.Hosted.mac?()}
+            :if={!@area && @model_url && Clay.Local.mac?()}
             section="Export"
             icon="hero-computer-desktop"
             id="menu-slicer"
@@ -409,7 +376,7 @@ defmodule ClayWeb.Project.Header do
             phx-click="slicer"
           />
           <:item
-            :for={b <- if(@chat_only, do: [], else: Clay.Agent.Backend.names())}
+            :for={b <- Clay.Agent.Backend.names()}
             section="Agent"
             id={"menu-agent-#{b}"}
             icon="hero-sparkles"
@@ -419,7 +386,7 @@ defmodule ClayWeb.Project.Header do
             phx-value-backend={b}
           />
           <:item
-            :if={!@chat_only && Clay.Agent.Antigravity.Setup.available?()}
+            :if={Clay.Agent.Antigravity.Setup.available?()}
             section="Agent"
             id="menu-antigravity-setup"
             icon="hero-sparkles"
@@ -427,7 +394,6 @@ defmodule ClayWeb.Project.Header do
             navigate={~p"/settings/antigravity"}
           />
           <:item
-            :if={!@chat_only}
             section="Agent"
             id="menu-agent-settings"
             icon="hero-adjustments-horizontal"
@@ -447,7 +413,6 @@ defmodule ClayWeb.Project.Header do
       </div>
       <ClayWeb.Project.Compare.banner origin={@proposal_origin} />
       <ClayWeb.Project.Areas.switcher
-        hosted={@chat_only}
         areas={@areas}
         proposals={@proposals}
         area={@area}
@@ -465,15 +430,12 @@ defmodule ClayWeb.Project.Header do
         model_url: @model_url,
         laser: @laser,
         guide: @guide,
-        hosted: @chat_only,
         rendering: @rendering,
-        fit_running: @fit_running,
-        allowance: @allowance
+        fit_running: @fit_running
       }
     } />
-    <ClayWeb.Project.Shortcuts.modal hosted={@chat_only} />
+    <ClayWeb.Project.Shortcuts.modal />
     <.sheet
-      :if={!@chat_only}
       id="agent-settings-sheet"
       title="Agent, model and effort"
       detents={[:fit]}
@@ -673,12 +635,9 @@ defmodule ClayWeb.Project.Header do
   defp download_url(project, url, name) do
     path = URI.parse(url).path
 
-    prefixes =
-      for route <- ["files", "project-assets"], do: "/#{route}/#{Clay.Project.key(project)}/"
+    prefix = "/files/#{Clay.Project.key(project)}/"
 
-    prefix = is_binary(path) && Enum.find(prefixes, &String.starts_with?(path, &1))
-
-    if prefix do
+    if is_binary(path) and String.starts_with?(path, prefix) do
       relative = path |> String.replace_prefix(prefix, "") |> URI.decode()
       Clay.Downloads.file_url(project, relative, name)
     end

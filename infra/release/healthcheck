@@ -1,25 +1,9 @@
 #!/bin/sh
 set -eu
-case "${CLAY_ROLE:-control}" in
-    control)
-        bind_ip=${CLAY_BIND_IP:-127.0.0.1}
-        case "$bind_ip" in
-            0.0.0.0) bind_ip=127.0.0.1 ;;
-            ::) bind_ip='[::1]' ;;
-            *:*) bind_ip="[$bind_ip]" ;;
-        esac
-        exec curl --fail --silent --max-time 3 "http://${bind_ip}:${PORT:-4747}/health"
-        ;;
-    gateway)
-        set --
-        if [ -n "${GATEWAY_TLS_CA_CERT_FILE:-}" ]; then
-            set -- --cacert "$GATEWAY_TLS_CA_CERT_FILE"
-        fi
-        bind_ip=${GATEWAY_BIND_IP:-127.0.0.1}
-        [ "$bind_ip" != "0.0.0.0" ] || bind_ip=127.0.0.1
-        exec curl --fail --silent --max-time 3 "$@" \
-            --resolve "${GATEWAY_HOST:-gateway.clay.internal}:444:${bind_ip}" "https://${GATEWAY_HOST:-gateway.clay.internal}:444/health"
-        ;;
-    worker) kill -0 1 ;;
-    *) exit 1 ;;
+bind_ip=${CLAY_BIND_IP:-127.0.0.1}
+case "$bind_ip" in
+    0.0.0.0) bind_ip=127.0.0.1 ;;
+    ::) bind_ip='[::1]' ;;
+    *:*) bind_ip="[$bind_ip]" ;;
 esac
+exec curl --fail --silent --max-time 3 "http://${bind_ip}:${PORT:-4747}/health"

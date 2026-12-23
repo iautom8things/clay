@@ -1013,10 +1013,8 @@ defmodule ClayWeb.SceneActions do
 
   def step_exts, do: @step_exts
 
-  @doc "Accepted file formats for Add mesh / import object: unbounded locally, meshes+STEP hosted."
-  def import_accept do
-    if Clay.Hosted.enabled?(), do: @mesh_exts ++ @step_exts, else: :any
-  end
+  @doc "What Add mesh takes: any file. One that isn't a mesh or STEP goes to Media."
+  def import_accept, do: :any
 
   def mesh_file?(path), do: String.downcase(Path.extname(path)) in @mesh_exts
   def step_file?(path), do: String.downcase(Path.extname(path)) in @step_exts
@@ -1119,12 +1117,6 @@ defmodule ClayWeb.SceneActions do
 
   @doc "Copies an upload into `.clay/objects/src`, keeping its extension with a collision-proof name."
   def store_mesh_upload(%Project{} = project, tmp, client_name) do
-    with :ok <- Clay.Uploads.Validation.validate(tmp, client_name) do
-      store_validated_mesh(project, tmp, client_name)
-    end
-  end
-
-  defp store_validated_mesh(project, tmp, client_name) do
     dir = Project.path(project, "objects/src")
     File.mkdir_p!(dir)
     base = client_name |> Path.basename() |> String.replace(~r/[^\w.\-]+/, "_")

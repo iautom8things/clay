@@ -1,11 +1,11 @@
 defmodule ClayWeb.FitPhotoLiveTest do
   # Not async: two tests change application config.
-  # shared: application config fit_coupon_cli, hosted, py_project, role is global
+  # shared: application config fit_coupon_cli, py_project is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
 
-  import Clay.Test.Hosted, only: [put_env: 2]
+  import Clay.Test.Env, only: [put_env: 2]
   import Phoenix.LiveViewTest
 
   alias Clay.Settings
@@ -281,15 +281,6 @@ defmodule ClayWeb.FitPhotoLiveTest do
 
   defp release_read do
     if reader = Process.delete(:coupon_reader), do: send(reader, :read)
-  end
-
-  test "hosted Clay keeps to the ladders", %{conn: conn} do
-    put_env(:hosted, true)
-    put_env(:role, :control)
-
-    {:ok, view, _html} = live(conn, ~p"/fit")
-    assert has_element?(view, "#slip-010")
-    refute has_element?(view, "#fit-photo")
   end
 
   # A clay-py whose fit-coupon fails as a tool does, not as a refusal: an

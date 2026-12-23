@@ -8,11 +8,11 @@ defmodule Clay.TemplateRouter do
   the agent as before.
 
   Configured with `config :clay, :template_router, enabled: true, threshold: 0.8`.
-  Jev's endpoint and key are the screening ones (`config :clay, :screening, jev: ...`).
+  Jev's endpoint and key are `config :clay, :template_router, jev: ...`.
   """
 
   alias Clay.{Chat, History, Project, Templates}
-  alias Clay.Screening.Jev
+  alias Clay.TemplateRouter.Jev
 
   @default_threshold 0.8
 
@@ -23,11 +23,10 @@ defmodule Clay.TemplateRouter do
   pictures, it is the project's first (`first_message?/1`) and there is no
   design yet (no saved revision, so nothing made with Add, a plugin or a
   scan). Afterwards, a fresh agent conversation included, every message goes
-  to the agent. Never on hosted: the offer ends in Add's template, which
-  hosted control can't make, and the agent has `templates` and `new_part`.
+  to the agent.
   """
   def route?(%Project{} = project, images) do
-    is_nil(project.parent_id) and enabled?() and not Clay.Hosted.enabled?() and images == [] and
+    is_nil(project.parent_id) and enabled?() and images == [] and
       project.agent_sessions == %{} and
       first_message?(Chat.history(project)) and History.list(project) == []
   end
@@ -73,11 +72,7 @@ defmodule Clay.TemplateRouter do
   def route(text, options \\ []) when is_binary(text) do
     templates = Keyword.get_lazy(options, :templates, &Templates.list/0)
 
-    jev =
-      Keyword.get_lazy(options, :jev, fn ->
-        Application.get_env(:clay, :screening, [])[:jev] || []
-      end)
-
+    jev = Keyword.get(options, :jev, config()[:jev] || [])
     threshold = Keyword.get(options, :threshold, config()[:threshold] || @default_threshold)
     started = System.monotonic_time()
 

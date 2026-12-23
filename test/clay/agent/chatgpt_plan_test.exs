@@ -9,7 +9,7 @@ defmodule Clay.Agent.ChatGPTPlanTest do
   alias Clay.ChatGPT.{OAuth, PlanUnavailable}
   alias Clay.Projects.Record
 
-  @keys [:workspace, :codex, :screen_chat, :local, :chatgpt, :agent_backends]
+  @keys [:workspace, :codex, :local, :chatgpt, :agent_backends]
 
   setup do
     original = Map.new(@keys, &{&1, Application.fetch_env(:clay, &1)})
@@ -18,7 +18,6 @@ defmodule Clay.Agent.ChatGPTPlanTest do
     token_file = Path.join(tmp, "local/chatgpt.json")
 
     Application.put_env(:clay, :workspace, Path.join(tmp, "projects"))
-    Application.put_env(:clay, :screen_chat, false)
     Application.put_env(:clay, :local, true)
     Application.put_env(:clay, :agent_backends, ["codex"])
 
@@ -115,7 +114,7 @@ defmodule Clay.Agent.ChatGPTPlanTest do
     token_file: token_file
   } do
     sign_in(token_file)
-    home = Clay.Agent.Codex.Hosted.home(project)
+    home = Clay.Agent.Codex.ChatGPTPlan.home(project)
     File.mkdir_p!(home)
     File.write!(Path.join(home, ".env"), "CLAY_CHATGPT_ACCESS_TOKEN=planted\n")
     File.chmod!(home, 0o500)

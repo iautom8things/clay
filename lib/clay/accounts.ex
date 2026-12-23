@@ -27,7 +27,7 @@ defmodule Clay.Accounts do
   @local_owner "owner@clay.local"
 
   @doc """
-  The single owner of a local, non-hosted Clay, created on first use with the
+  Clay's single owner, created on first use with the
   admin role. Local Clay signs everyone in as this user (`:local_owner` config).
   """
   def local_owner! do
@@ -132,7 +132,6 @@ defmodule Clay.Accounts do
            %User{} <- Repo.one(from(u in User, where: u.id == ^user.id, lock: "FOR UPDATE")),
            {user, user_token} <- Repo.one(query) do
         if not active?(user), do: Repo.rollback(:not_found)
-        Clay.Billing.record_login(user, DateTime.utc_now())
 
         if user.confirmed_at do
           Repo.delete!(user_token)
@@ -175,7 +174,4 @@ defmodule Clay.Accounts do
   end
 
   defp active?(user), do: Clay.Authz.authorize(user, :read, {:tenant, user.tenant_id}) == :ok
-
-  def delete_account(scope), do: Clay.Retention.request_deletion(scope)
-  def export_data(scope), do: Clay.Retention.Export.build(scope)
 end

@@ -89,8 +89,8 @@ decisions:
 - id: clay.drafting_areas.no_symlinks
   priority: must
   statement: >-
-    A draft must hold no symlink, and its draft.json no path. Clay.Retention.Files.entries/1 must succeed on
-    a project with open drafts, and get, look and a copy must keep working after Projects.move_to_title/1
+    A draft must hold no symlink, and its draft.json no path. A project folder with open drafts must hold no
+    symlink either, and get, look and a copy must keep working after Projects.move_to_title/1
     moves the folder. Every .scad in a draft must be a copy, so a write in place can't reach a root file.
     open_draft, discard_draft and the sweep must resolve each draft folder they write or delete through
     Projects.safe_path/2 from the project after any wait for a render, so a .clay/drafts folder swapped for
@@ -242,10 +242,7 @@ decisions:
 - id: clay.drafting_areas.local_only
   priority: must
   statement: >-
-    With hosted enabled, draft must refuse with Clay.Hosted.message(), the four tools must not be listed, and the
-    reminder must have no line about drafts. As Scope, draft must refuse, saying it only works inside a turn Clay
-    runs. As %WorkerActor{} nothing changes: the four are in @not_on_worker, draft is absent from
-    definitions(:worker), and the worker's prompt names none of this.
+    As Scope, draft must refuse, saying it only works inside a turn Clay runs.
 - id: clay.drafting_areas.versions_stay_apart_on_real_turns
   priority: must
   statement: >-
@@ -338,7 +335,7 @@ decisions:
   given:
     - A project with one open draft holding a part and a context object.
   when:
-    - find runs over the tree, Clay.Retention.Files.entries/1 runs on the project, and Projects.move_to_title/1 moves the folder.
+    - find runs over the tree, and Projects.move_to_title/1 moves the folder.
   then:
     - find reports no link, entries returns ok, and a look with draft and a copy into main both work after the move.
     - A set_params on a part from a subfolder changes the draft's copy of the .scad and not the real one, whose inode differs.
@@ -511,9 +508,9 @@ decisions:
   given:
     - Two open drafts, one with an unreadable draft.json in a third folder beside them, and a picture from draft a.
   when:
-    - Prompt.reminder/2 runs for :local and for :worker, a copy runs, a new turn starts, and discard_draft removes a.
+    - Prompt.reminder/1 runs, a copy runs, a new turn starts, and discard_draft removes a.
   then:
-    - The local reminder names both readable drafts by id and name, and skips the third with no error. The worker's has no such line.
+    - The reminder names both readable drafts by id and name, and skips the third with no error.
     - The draft is still listed after the copy and on the next turn.
     - After discard, the folder is gone, and the picture and the row remain.
   covers:
@@ -566,11 +563,9 @@ decisions:
   given:
     - A project with an open draft.
   when:
-    - look with draft is called as Scope, as %WorkerActor{}, and with hosted enabled, and the definitions are listed.
+    - look with draft is called as Scope.
   then:
     - Scope gets the refusal saying it only works inside a turn Clay runs.
-    - The worker's definitions hold no draft argument and none of the four tools, and its prompt names none of this.
-    - Hosted gets Clay.Hosted.message(), and the four aren't listed.
   covers:
     - clay.drafting_areas.local_only
 - id: clay.drafting_areas.scenario.real_turns

@@ -13,25 +13,23 @@ defmodule Clay.Workpad do
 
   @doc "The local producer identity, resolved against the persisted parent and open draft."
   def studio_context(%{tenant_id: tenant} = project) when is_binary(tenant) do
-    unless Clay.Hosted.enabled?() do
-      id = Clay.Project.screen_key(project)
-      actor = %LocalActor{tenant_id: project.tenant_id, project_id: id}
+    id = Clay.Project.screen_key(project)
+    actor = %LocalActor{tenant_id: project.tenant_id, project_id: id}
 
-      with [{_, turn}] when is_binary(turn) <-
-             Registry.lookup(Clay.AgentRegistry, {:studio_turn, id}),
-           {:ok, parent} <- Projects.get(actor, id),
-           {:ok, feed} <- studio_feed(parent, project) do
-        %{
-          actor: actor,
-          project_id: id,
-          feed_id: feed,
-          turn_id: turn,
-          generation: studio_generation(project),
-          draft_key: Clay.Project.key(project)
-        }
-      else
-        _ -> nil
-      end
+    with [{_, turn}] when is_binary(turn) <-
+           Registry.lookup(Clay.AgentRegistry, {:studio_turn, id}),
+         {:ok, parent} <- Projects.get(actor, id),
+         {:ok, feed} <- studio_feed(parent, project) do
+      %{
+        actor: actor,
+        project_id: id,
+        feed_id: feed,
+        turn_id: turn,
+        generation: studio_generation(project),
+        draft_key: Clay.Project.key(project)
+      }
+    else
+      _ -> nil
     end
   end
 
@@ -298,8 +296,7 @@ defmodule Clay.Workpad do
     plain = Map.drop(result, [:check, :options, :copy_summary, :copy_warning, :sheet])
 
     owner_actor? =
-      match?(%LocalActor{}, actor) or
-        (match?(%Clay.Accounts.Scope{}, actor) and Clay.Hosted.owner_mode?())
+      match?(%LocalActor{}, actor) or match?(%Clay.Accounts.Scope{}, actor)
 
     if owner_actor? and records?(name) and not result.isError do
       try do

@@ -34,8 +34,7 @@ The result is one line (ARCHITECTURE.md's CLI contract) of raw numbers, which Cl
     {"event": "error", "code": "not_closed", "open_edges": 14, "message": "..."}
 
 - Error codes: not_closed (with `open_edges`), inverted, empty, unreadable (with `id` when it is a
-  volume's or a protected cut's STL), self_intersecting, and too_large (hosted, with the body's
-  `mb`). A failure writes nothing.
+  volume's or a protected cut's STL) and self_intersecting. A failure writes nothing.
 - `repaired` is null when there is nothing to say: a closed body that was right side out, or one
   that only needed a duplicate face dropped. `already` is there for fit carves only.
 - An add's `added_mm3` is what it adds to the body, `trimmed_by` the protected cuts it reaches by
@@ -49,7 +48,6 @@ The result is one line (ARCHITECTURE.md's CLI contract) of raw numbers, which Cl
 
 import json
 import math
-import os
 from pathlib import Path
 from typing import NamedTuple
 
@@ -87,12 +85,8 @@ def run_cli(spec_path) -> dict:
         raise UserError(f"can't read the compose spec: {e}") from e
     if isinstance(raw, dict) and raw.get("zones") is not None and not raw.get("out"):
         body, zones = _measure_spec(raw)
-        if os.environ.get("CLAY_HOSTED") == "true":
-            _hosted(raw, body)
         return measure_zones(body, zones)
     body, out, carves, adds, protect = _spec(raw)
-    if os.environ.get("CLAY_HOSTED") == "true":
-        _hosted(raw, body)
     return compose(body, carves, out, adds, protect)
 
 
@@ -148,18 +142,6 @@ def compose(body_path: str, carves: list[dict], out: str, adds: list[dict], prot
 
 
 # --- the spec ------------------------------------------------------------------
-
-
-def _hosted(raw, body):
-    """Hosted Clay's checks on every mesh the spec names, as the CLI makes them for any spec, but
-    failing as too_large: the 50 MB mesh cap is what a body runs into."""
-    from clay_py.upload_validation import Rejected, validate_tree
-
-    try:
-        validate_tree(raw, existing_only=True)
-    except Rejected as e:
-        mb = round(Path(body).stat().st_size / 1e6, 1)
-        raise Failed("too_large", f"{Path(body).name} is too big to carve in hosted Clay ({e})", mb=mb) from e
 
 
 def _measure_spec(raw) -> tuple[str, list[dict]]:

@@ -1,5 +1,5 @@
 defmodule Clay.Agent.CatalogTest do
-  # shared: application config claude_model, codex_config, hosted is global
+  # shared: application config claude_model, codex_config is global
   use Clay.TestCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -17,13 +17,12 @@ defmodule Clay.Agent.CatalogTest do
     System.put_env("CLAUDE_CONFIG_DIR", tmp)
 
     originals =
-      for key <- [:claude_model, :codex_config, :hosted],
+      for key <- [:claude_model, :codex_config],
           do: {key, Application.fetch_env(:clay, key)}
 
     System.put_env("CODEX_HOME", tmp)
     Application.delete_env(:clay, :claude_model)
     Application.put_env(:clay, :codex_config, %{})
-    Application.put_env(:clay, :hosted, false)
 
     on_exit(fn ->
       if home, do: System.put_env("CODEX_HOME", home), else: System.delete_env("CODEX_HOME")
@@ -85,7 +84,7 @@ defmodule Clay.Agent.CatalogTest do
   end
 
   @tag spec: "clay.model_choice.commands"
-  test "new and resumed commands carry choices, eval overrides win, hosted ignores stored choices",
+  test "new and resumed commands carry choices, eval overrides win",
        %{project: project} do
     for {backend, module, model} <- [
           {"claude", Claude, "claude-haiku-5-5"},
@@ -127,14 +126,6 @@ defmodule Clay.Agent.CatalogTest do
       if backend == "claude" do
         assert "default" in args == not is_nil(session)
       end
-
-      Application.put_env(:clay, :hosted, true)
-      {:ok, {_, args, _}} = module.command(chosen, "ok", session, [])
-      refute model in args
-      refute "--effort" in args
-      refute ~s(model_reasoning_effort="low") in args
-      refute "default" in args
-      Application.put_env(:clay, :hosted, false)
 
       key = if backend == "claude", do: :claude_model, else: :codex_config
 

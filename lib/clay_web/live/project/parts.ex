@@ -29,7 +29,6 @@ defmodule ClayWeb.Project.Parts do
   attr :project, :any, required: true
   attr :scene, :any, required: true
   attr :anchor_frames, :any, required: true
-  attr :fit_claims, :map, required: true
   attr :issues, :map, required: true
   attr :gaps, :map, required: true
   attr :area, :map, required: true
@@ -43,7 +42,6 @@ defmodule ClayWeb.Project.Parts do
   attr :media_files, :list, default: []
   attr :media_build, :boolean, default: true
   attr :media_agent, :boolean, default: true
-  attr :allowance_estimate, :any, required: true
   attr :ref_url, :any, required: true
   attr :ref_bbox, :any, required: true
   attr :trace, :any, required: true
@@ -126,7 +124,6 @@ defmodule ClayWeb.Project.Parts do
       printability={@printability}
       project={@project}
       frames={SceneActions.frames(@scene, @selected, @anchor_frames)}
-      fit_claims={@fit_claims}
       issues={@issues}
       gaps={@gaps}
     />
@@ -180,7 +177,6 @@ defmodule ClayWeb.Project.Parts do
       media_files={@media_files}
       media_build={@media_build}
       media_agent={@media_agent}
-      allowance_estimate={@allowance_estimate}
       ref_url={@ref_url}
       ref_bbox={@ref_bbox}
       trace={@trace}

@@ -29,8 +29,8 @@ settings switch cannot send the batch through the cached personal login. Later t
 Small live ACP checks run only when the account holder explicitly allows them. Batch eval remains API-key only. Fake tests use no account.
 
 Codex eval turns use the same transport setting, pure app-server handler and
-launcher as chat and Compare. Dev selects app-server; packaged and hosted
-builds retain exec. Saved comparisons replay through that same path, including
+launcher as chat and Compare. Dev selects app-server; packaged builds
+retain exec. Saved comparisons replay through that same path, including
 MCP startup checks, resolved models, tool results and usage. App-server resumes
 the existing exec thread ID. See [Codex app-server turns](AGENT.md#codex-app-server-turns).
 

@@ -93,7 +93,6 @@ export class Feed {
       sending: false,
       loading: 0,
       rendering: false,
-      undrawn: false,
       error: null,
       notice: null,
       noticeKind: null,

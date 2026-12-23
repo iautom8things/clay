@@ -59,16 +59,6 @@ config :clay, Clay.Mailer, adapter: Swoosh.Adapters.Test
 
 config :clay, sketch_spike: true
 
-# BYO keys: a local KMS stand-in, a fixed gateway sealing keypair and a stubbed
-# OpenRouter. Tests never reach openrouter.ai or AWS.
-byo_gateway_private_key = Base.decode64!("YGdPLMeAEe2n4ZK/1QbVnVSyp9t7LR3uVLlI2GCt52Y=")
-
-config :clay,
-  byo_kms: [adapter: Clay.Byo.Kms.Local, master_key: :binary.copy(<<7>>, 32)],
-  gateway_credential_private_key: byo_gateway_private_key,
-  byo_gateway_public_key: elem(:crypto.generate_key(:ecdh, :x25519, byo_gateway_private_key), 0),
-  openrouter_pkce: [request_options: [plug: {Req.Test, Clay.Byo.OpenRouter}]]
-
 # Sign in with ChatGPT talks to a stubbed issuer; the token file is per test.
 config :clay, :chatgpt, request_options: [plug: {Req.Test, Clay.ChatGPT.OAuth}]
 

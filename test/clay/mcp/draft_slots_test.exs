@@ -21,15 +21,10 @@ defmodule Clay.MCP.DraftSlotsTest do
   end
 
   @tag spec: "clay.drafting_areas.render_slots"
-  test "ordinary calls scale to owner-mode slots and hosted stays capped at three" do
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-
-    Application.put_env(:clay, :hosted, false)
+  test "render slots scale with the cores, and a call past the last one waits" do
     assert Clay.Proposals.Queue.render_slots() == max(System.schedulers_online() - 2, 4)
 
-    Application.put_env(:clay, :hosted, true)
-    assert Clay.Proposals.Queue.render_slots() == 3
+    Clay.Test.Env.put_env(:render_slots, 3)
 
     parent = self()
     tasks = for label <- ~w(a b c d), do: held(parent, label)
@@ -99,9 +94,7 @@ defmodule Clay.MCP.DraftSlotsTest do
 
   @tag spec: ["agents.proposals_multicam.queue", "clay.drafting_areas.render_slots"]
   test "four contenders wait in real order while an ordinary draft keeps the reserved slot" do
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
+    Clay.Test.Env.put_env(:render_slots, 3)
 
     parent = self()
     Clay.Chat.subscribe("render-parent")

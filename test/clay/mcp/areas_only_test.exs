@@ -1,10 +1,10 @@
 defmodule Clay.MCP.AreasOnlyTest do
-  # shared: application config hosted, workspace is global
+  # shared: application config workspace is global
   use Clay.DataCase, async: false
   @moduletag area: :mcp
 
   alias Clay.{History, Project, Projects, Scene}
-  alias Clay.MCP.{DraftCalls, LocalActor, Tools, WorkerActor}
+  alias Clay.MCP.{DraftCalls, LocalActor, Tools}
   alias Clay.Workpad.Drafts
   import Phoenix.LiveViewTest
   import Phoenix.ConnTest
@@ -100,34 +100,16 @@ defmodule Clay.MCP.AreasOnlyTest do
   defp read_tool(name, args, project, actor), do: Tools.call(name, args, project.id, actor)
 
   @tag spec: "clay.drafting_rule.others_unaffected"
-  test "Scope, worker and hosted actors still change main", %{project: p, actor: actor} do
-    for caller <- [Projects.local_scope(), %WorkerActor{project: p}] do
-      assert %{isError: false} =
-               Tools.call(
-                 "set_params",
-                 %{"object" => "box", "values" => %{"width" => 12}, "render" => false},
-                 Project.key(p),
-                 caller
-               )
-
-      assert File.read!(Path.join(p.dir, "box.scad")) =~ "width = 12"
-    end
-
-    hosted = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env(%{hosted: hosted}) end)
-    now = DateTime.utc_now()
-    Clay.Usage.configure_account(p.tenant_id, :credits, now, DateTime.shift(now, month: 1))
-    Application.put_env(:clay, :hosted, true)
-
+  test "an external Scope still changes main", %{project: p} do
     assert %{isError: false} =
              Tools.call(
                "set_params",
-               %{"object" => "box", "values" => %{"width" => 14}, "render" => false},
-               p.id,
-               actor
+               %{"object" => "box", "values" => %{"width" => 12}, "render" => false},
+               Project.key(p),
+               Projects.local_scope()
              )
 
-    assert File.read!(Path.join(p.dir, "box.scad")) =~ "width = 14"
+    assert File.read!(Path.join(p.dir, "box.scad")) =~ "width = 12"
   end
 
   @tag spec: "clay.drafting_rule.design_tools_refused_on_main"

@@ -19,8 +19,6 @@ Y_TO_Z = trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])
 
 
 def load_mesh(path: str) -> trimesh.Trimesh:
-    from clay_py.upload_validation import validate
-    validate(path)
     ext = Path(path).suffix.lower()
     if ext in {".usdz", ".usd", ".usda", ".usdc"}:
         raise UserError(f"{ext} is not supported here; convert it first with `clay-capture convert --input {path} --output mesh.obj`")

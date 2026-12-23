@@ -47,13 +47,9 @@ defmodule Clay.Plugins do
         {:ok, Text.describe(m)}
 
       nil ->
-        if Clay.Hosted.enabled?() do
-          {:error, Clay.Hosted.message()}
-        else
-          case Enum.find(broken(), fn {dir, _} -> Path.basename(dir) == id end) do
-            {dir, errors} -> {:ok, Text.broken(dir, errors)}
-            nil -> {:error, "There is no plugin #{id}. plugins_search finds one for a job."}
-          end
+        case Enum.find(broken(), fn {dir, _} -> Path.basename(dir) == id end) do
+          {dir, errors} -> {:ok, Text.broken(dir, errors)}
+          nil -> {:error, "There is no plugin #{id}. plugins_search finds one for a job."}
         end
     end
   end
@@ -61,8 +57,7 @@ defmodule Clay.Plugins do
   @doc """
   Runs a plugin and waits for it: `args` are `plugin_run`'s arguments.
   Whoever starts it, a run is a `Clay.Jobs` job of kind `plugin`, so the
-  phone shows its progress and can cancel it. The hosted worker has no jobs:
-  there it runs in the caller. Options: `source` (`:agent` or `:user`),
+  phone shows its progress and can cancel it. Options: `source` (`:agent` or `:user`),
   `on_progress` (`fun.(stage, fraction)`).
 
   Returns `{:ok, run}` (`run.json` plus `"preview_path"` and `"images"`) or
@@ -71,14 +66,10 @@ defmodule Clay.Plugins do
   @spec run(Project.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t()}
   def run(%Project{} = project, args, opts \\ []) do
     with {:ok, plan} <- Run.plan(project, args) do
-      if Clay.Hosted.role() == :worker do
-        execute(project, plan, opts, opts[:on_progress])
-      else
-        caller = self()
-        ref = make_ref()
-        start_job(project, plan, opts, &send(caller, {ref, &1}))
-        await(ref)
-      end
+      caller = self()
+      ref = make_ref()
+      start_job(project, plan, opts, &send(caller, {ref, &1}))
+      await(ref)
     end
   end
 

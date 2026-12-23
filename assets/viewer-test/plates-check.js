@@ -8,7 +8,7 @@
 //   playwright-cli -s=plates run-code "$(cat assets/viewer-test/plates-check.js)"
 //
 // Returns one line per check.
-// 16 checks: make viewer-check CHECK=plates DEVICE=phone fails when fewer pass.
+// 15 checks: make viewer-check CHECK=plates DEVICE=phone fails when fewer pass.
 async page => {
   const results = []
   const check = (name, pass, detail = "") => results.push(`${pass ? "PASS" : "FAIL"}  ${name}  ${typeof detail === "string" ? detail : JSON.stringify(detail)}`)
@@ -171,18 +171,16 @@ async page => {
     state,
   )
 
-  for (const flag of ["read_only", "busy"]) {
-    await page.evaluate(flag => viewerTest.push("viewer:plates", {...structuredClone(plates.p().payload), on: true, [flag]: true}), flag)
-    await settle()
-    const before = await page.evaluate(() => plates.places().length)
-    await drag([1, await page.evaluate(() => plates.at("peg").at)], [1, [200, 60]])
-    state = await page.evaluate(before => {
-      plates.v().select("peg")
-      plates.key("r")
-      return {pushed: plates.places().length - before, peg: plates.at("peg").at, buttons: !plates.p().turnEl.hidden, off: plates.offTarget()}
-    }, before)
-    check(`${flag}: no drags, no turns, no turn buttons`, !state.pushed && state.peg.join() === "60,200" && !state.buttons && !state.off.length, state)
-  }
+  await page.evaluate(() => viewerTest.push("viewer:plates", {...structuredClone(plates.p().payload), on: true, busy: true}))
+  await settle()
+  const before = await page.evaluate(() => plates.places().length)
+  await drag([1, await page.evaluate(() => plates.at("peg").at)], [1, [200, 60]])
+  state = await page.evaluate(before => {
+    plates.v().select("peg")
+    plates.key("r")
+    return {pushed: plates.places().length - before, peg: plates.at("peg").at, buttons: !plates.p().turnEl.hidden, off: plates.offTarget()}
+  }, before)
+  check("busy: no drags, no turns, no turn buttons", !state.pushed && state.peg.join() === "60,200" && !state.buttons && !state.off.length, state)
 
   // A theme change repaints the plates where they are; so does a bed that only gained its
   // no-go areas (the catalog's bed, then the planner's).
@@ -194,7 +192,7 @@ async page => {
     await viewerTest.frame()
     const theme = {same: p.plates.every((x, i) => x.group === before[i]), rising: !!p.plateFade, repainted: p.plates[0].top.material.map !== map}
     const face = p.plates[0].face
-    viewerTest.push("viewer:plates", {...structuredClone(p.payload), busy: false, read_only: false, bed: {...p.payload.bed, exclude: []}})
+    viewerTest.push("viewer:plates", {...structuredClone(p.payload), busy: false, bed: {...p.payload.bed, exclude: []}})
     const bed = {same: p.plates.every((x, i) => x.group === before[i]), rising: !!p.plateFade, repainted: p.plates[0].face !== face}
     delete document.documentElement.dataset.theme
     return {theme, bed}

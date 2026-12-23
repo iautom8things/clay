@@ -1,6 +1,6 @@
 defmodule ClayWeb.MCPControllerTest do
   # The transport config and workspace are global application settings.
-  # shared: application config hosted, mcp_hosts, mcp_origins, mcp_token and related settings is global
+  # shared: application config mcp_hosts, mcp_origins, mcp_token and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :mcp
 
@@ -10,12 +10,11 @@ defmodule ClayWeb.MCPControllerTest do
   alias Clay.{Projects, Scene}
 
   setup do
-    keys = [:workspace, :mcp_token, :mcp_hosts, :mcp_origins, :hosted, :session_signing_key]
+    keys = [:workspace, :mcp_token, :mcp_hosts, :mcp_origins]
     previous = Map.new(keys, &{&1, Application.fetch_env(:clay, &1)})
     workspace = Path.expand("tmp/mcp-#{System.unique_integer([:positive])}")
     Application.put_env(:clay, :workspace, workspace)
     Application.put_env(:clay, :mcp_token, "local-mcp-test-token")
-    Application.put_env(:clay, :hosted, false)
     Application.delete_env(:clay, :mcp_hosts)
     Application.delete_env(:clay, :mcp_origins)
 
@@ -277,7 +276,7 @@ defmodule ClayWeb.MCPControllerTest do
   end
 
   @tag spec: "clay.drafting_notes.local_turn_only"
-  test "post_note over HTTP accepts a project token, allows global token in owner mode, and refuses global token when hosted",
+  test "post_note over HTTP accepts a project token and the global token",
        %{
          project: project
        } do
@@ -293,13 +292,6 @@ defmodule ClayWeb.MCPControllerTest do
                post(authorized_conn(), mcp_url("localhost", "/mcp/#{project.id}"), body),
                200
              )
-
-    Application.put_env(:clay, :hosted, true)
-
-    assert post(authorized_conn(), mcp_url("localhost", "/mcp/#{project.id}"), body).status ==
-             401
-
-    Application.put_env(:clay, :hosted, false)
 
     assert [
              %{"kind" => "pad_item", "note" => "decision", "text" => "Opens flat"},
@@ -345,50 +337,6 @@ defmodule ClayWeb.MCPControllerTest do
              Clay.Chat.history(project),
              &(&1["kind"] == "pad_item" and is_nil(&1["area_id"]))
            )
-  end
-
-  @tag spec: "clay.drafting_notes.local_turn_only"
-  test "hosted schemas omit project, require capabilities, and reject unbound calls", %{
-    project: project
-  } do
-    for tool <- Tools.definitions(),
-        do: assert(Map.has_key?(tool.inputSchema.properties, :project))
-
-    token = hosted_token(project)
-    Application.put_env(:clay, :hosted, true)
-
-    assert response(post(authorized_conn(), mcp_url(), message("tools/list")), 401) ==
-             "Bearer token required"
-
-    conn = authorized_conn() |> put_req_header("authorization", "Bearer " <> token)
-
-    assert %{"result" => %{"tools" => tools}} =
-             json_response(post(conn, mcp_url(), message("tools/list")), 200)
-
-    assert length(tools) == 48
-    refute Enum.any?(tools, &(&1["name"] == "post_note"))
-    refute Enum.any?(tools, &(&1["name"] == "draw_sheet"))
-    for tool <- tools, do: refute(Map.has_key?(tool["inputSchema"]["properties"], "project"))
-    body = message("tools/call", %{name: "scene", arguments: %{}})
-
-    assert %{"result" => %{"isError" => true}} =
-             json_response(post(conn, mcp_url("localhost", "/mcp"), body), 200)
-
-    assert %{"result" => %{"isError" => false}} =
-             json_response(post(conn, mcp_url("localhost", "/mcp/#{project.id}"), body), 200)
-
-    note = %{"kind" => "decision", "text" => "Opens flat"}
-
-    assert %{"result" => %{"isError" => true, "content" => [%{"text" => refusal}]}} =
-             conn
-             |> post(
-               mcp_url("localhost", "/mcp/#{project.id}"),
-               message("tools/call", %{name: "post_note", arguments: note})
-             )
-             |> json_response(200)
-
-    assert refusal == Clay.Hosted.message()
-    assert Clay.Chat.history(project) == []
   end
 
   test "authenticated initialization, notifications and batches retain MCP behavior" do
@@ -489,13 +437,6 @@ defmodule ClayWeb.MCPControllerTest do
       Clay.Repo.get!(Clay.Projects.Record, project.id)
       |> Ecto.Changeset.change(tenant_id: user.tenant_id)
       |> Clay.Repo.update!()
-
-      Application.put_env(:clay, :hosted, true)
-
-      assert {:ok, %Req.Response{status: 401}} =
-               Req.post(mcp_url("localhost", "/mcp/#{project.id}"), headers: headers, json: body)
-
-      Application.put_env(:clay, :hosted, false)
     end
   end
 
@@ -628,25 +569,6 @@ defmodule ClayWeb.MCPControllerTest do
       end)
     end)
     |> Enum.reject(&is_nil/1)
-  end
-
-  defp hosted_token(project) do
-    Application.put_env(:clay, :session_signing_key, :crypto.strong_rand_bytes(32))
-
-    {:ok, session} =
-      Clay.Sessions.create(%{
-        tenant_id: project.tenant_id,
-        project_id: project.id,
-        reservation_id: Ecto.UUID.generate(),
-        task_arn: "test-task",
-        source_ip: "127.0.0.1",
-        image_digest: "sha256:" <> String.duplicate("a", 64),
-        tool_profile: "design",
-        lease_expires_at: DateTime.add(DateTime.utc_now(:second), 300)
-      })
-
-    {:ok, token} = Clay.Sessions.mint(session.id)
-    token
   end
 
   defp start_listener do

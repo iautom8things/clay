@@ -400,7 +400,7 @@ PLIST
     update_backup=
     update_changed=false
     update_step_name=preflight
-    update_paths=(_build deps assets/node_modules priv/agent/claude_sdk/node_modules priv/static priv/native/download-reader)
+    update_paths=(_build deps assets/node_modules priv/agent/claude_sdk/node_modules priv/static)
     mkdir "$update_lock" || { echo "Another Clay update is running." >&2; exit 1; }
     trap 'finish_update $?' EXIT
     trap 'exit 130' INT

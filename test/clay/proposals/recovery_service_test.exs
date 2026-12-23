@@ -316,7 +316,7 @@ defmodule Clay.Proposals.RecoveryServiceTest do
   end
 
   defp startup do
-    Enum.find(Clay.Application.children(:control), &match?({RuntimeRecovery, _}, &1))
+    Enum.find(Clay.Application.children(), &match?({RuntimeRecovery, _}, &1))
   end
 
   defp contender(parent, state, metrics) do

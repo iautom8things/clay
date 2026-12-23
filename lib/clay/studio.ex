@@ -48,11 +48,11 @@ defmodule Clay.Studio do
   Opens the design in Bambu Studio on this Mac (`Clay.Export.open_path/1`).
   Two or more printed parts open as the exported 3MF, with plates, exporting
   first when the last export is stale. A single part opens as an STL named
-  after the project. Returns the path it opened. Hosted Clay and Clay Local
-  have no Mac to open it on, so it fails before rendering.
+  after the project. Returns the path it opened. Clay Local's container
+  has no Mac to open it on, so it fails before rendering.
   """
   def open_in_slicer(%Project{} = project) do
-    with :ok <- Clay.Hosted.mac_only() do
+    with :ok <- Clay.Local.mac_only() do
       case path_for_slicer(project) do
         {:export, _path} ->
           Clay.Export.open(project)

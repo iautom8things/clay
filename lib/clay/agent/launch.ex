@@ -83,9 +83,9 @@ defmodule Clay.Agent.Launch do
   def passed({_exe, args, _env}), do: args
   def passed({_exe, args, _env, extra}), do: Map.get(extra, :passed, args)
 
-  @doc "The settings Claude's SDK turn must report loaded (`Clay.Agent.Claude.settings_check/2`), or nil."
-  def settings({_exe, _args, _env, %{settings: settings}}), do: settings
-  def settings(_command), do: nil
+  @doc "Whether this is Claude's SDK turn, which waits for `Clay.Agent.Claude.settings_check/1`."
+  def sdk?({_exe, _args, _env, %{sdk: true}}), do: true
+  def sdk?(_command), do: false
 
   @doc false
   def codex({_exe, _args, _env, %{codex: state}}), do: state

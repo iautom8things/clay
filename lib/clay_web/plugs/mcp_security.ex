@@ -78,27 +78,14 @@ defmodule ClayWeb.Plugs.MCPSecurity do
     end
   end
 
-  defp authenticated?(conn) do
-    if Clay.Hosted.enabled?() do
-      match?({:ok, _}, capability(conn))
-    else
-      match?({:ok, _}, local_actor(conn))
-    end
-  end
+  defp authenticated?(conn), do: match?({:ok, _}, local_actor(conn))
 
   defp authorize_actor(%{halted: true} = conn), do: conn
 
   defp authorize_actor(conn) do
-    if Clay.Hosted.enabled?() do
-      case capability(conn) do
-        {:ok, session} -> assign(conn, :mcp_actor, session)
-        _ -> reject(conn, 401, "Invalid session capability")
-      end
-    else
-      case local_actor(conn) do
-        {:ok, actor} -> assign(conn, :mcp_actor, actor)
-        _ -> reject(conn, 401, "Invalid local credential")
-      end
+    case local_actor(conn) do
+      {:ok, actor} -> assign(conn, :mcp_actor, actor)
+      _ -> reject(conn, 401, "Invalid local credential")
     end
   end
 
@@ -109,15 +96,6 @@ defmodule ClayWeb.Plugs.MCPSecurity do
       if Plug.Crypto.secure_compare(token, supplied),
         do: {:ok, Clay.Projects.local_scope()},
         else: Clay.MCP.Auth.verify_project(supplied)
-    else
-      _ -> {:error, :unauthenticated}
-    end
-  end
-
-  defp capability(conn) do
-    with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
-         {:ok, session} <- Clay.Sessions.verify(token, conn.remote_ip) do
-      {:ok, session}
     else
       _ -> {:error, :unauthenticated}
     end

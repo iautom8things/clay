@@ -11,8 +11,6 @@ defmodule ClayWeb.StudioCommandsTest do
         selected: "part",
         model_url: "/model.stl",
         area: nil,
-        hosted: false,
-        allowance: true,
         guide: true,
         laser: true
       },
@@ -22,7 +20,7 @@ defmodule ClayWeb.StudioCommandsTest do
 
   @tag spec: "clay.studio_shell.destinations"
   test "every registry command resolves a known event, concrete argument or real viewer tool" do
-    for ctx <- [context(), context(%{area: %{id: "draft"}}), context(%{hosted: true})],
+    for ctx <- [context(), context(%{area: %{id: "draft"}})],
         command <- Commands.registry(ctx) do
       assert is_binary(command.label)
       assert is_boolean(command.available?)
@@ -46,11 +44,10 @@ defmodule ClayWeb.StudioCommandsTest do
   end
 
   @tag spec: "clay.studio_shell.destinations"
-  test "read-only draft, missing selection and hosted conditions do not expose edit commands" do
+  test "a read-only draft and a missing selection do not expose edit commands" do
     for ctx <- [
           context(%{area: %{id: "draft"}}),
-          context(%{selected: "foreign"}),
-          context(%{hosted: true})
+          context(%{selected: "foreign"})
         ] do
       commands = Map.new(Commands.registry(ctx), &{&1.id, &1})
       refute commands["texture"].available?
@@ -63,14 +60,6 @@ defmodule ClayWeb.StudioCommandsTest do
     for id <- ~w(add plugins render texture view-arrange view-colors view-split),
         do: refute(draft[id].available?)
 
-    hosted = Map.new(Commands.registry(context(%{hosted: true})), &{&1.id, &1})
-
-    for id <- ~w(print plugins add render model comparisons antigravity view-send view-arrange),
-        do: refute(hosted[id].available?)
-
-    for id <- ~w(talk parts tune checks history usage projects view-fit view-bed),
-        do: assert(hosted[id].available?)
-
     assert Commands.viewer_tools() |> Enum.sort() ==
              ~w(arrange bed colors dims explode fit full hide isolate labels measure motion move photo point ref rotate scale section send split surface view wire)
   end
@@ -82,11 +71,9 @@ defmodule ClayWeb.StudioCommandsTest do
     assert local["fit-to-bed"].available?
     assert local["fit-to-bed"].action == {:event, "fit_to_bed", %{id: "part"}}
 
-    for ctx <- [context(%{area: %{id: "draft"}}), context(%{hosted: true})] do
-      commands = Map.new(Commands.registry(ctx), &{&1.id, &1})
-      refute commands["view-arrange"].available?
-      refute commands["fit-to-bed"].available?
-    end
+    draft = Map.new(Commands.registry(context(%{area: %{id: "draft"}})), &{&1.id, &1})
+    refute draft["view-arrange"].available?
+    refute draft["fit-to-bed"].available?
   end
 
   @tag spec: "clay.studio_feedback.pending"

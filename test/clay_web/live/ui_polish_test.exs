@@ -67,7 +67,7 @@ defmodule ClayWeb.UiPolishTest do
 
   test "Usage page renders local dashboard with harnesses and stats", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/usage")
-    assert has_element?(view, "#usage-local", "No allowance needed")
+    assert has_element?(view, "#usage-local")
     assert has_element?(view, "#usage-local-dashboard")
     assert has_element?(view, "#usage-harness-claude")
     assert has_element?(view, "#usage-harness-codex")

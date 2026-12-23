@@ -99,17 +99,6 @@ separately from the resolved `data-theme="light|dark"` on `<html>`. System
 changes update open panels, viewer colors and browser chrome live. There is
 one light token block and one dark block, with no duplicate media-query palette.
 
-Allowance controls use the same ring, bar, notice, card and grouped rows. A quiet
-ring beside the composer links to the usage page. Estimates and saved pauses
-replace the composer with one primary decision. Read-only accounts retain
-viewing and downloads. Units and quantities come from the billing catalog;
-fit allowance is separate and dollars stay on the usage page. Quantities show at
-most one decimal place. Unmetered local Clay shows no allowance controls; its
-usage page is one empty state.
-Photo estimates appear in Media before a reference job starts. Focus brings the
-decision into view while Keep editing preserves uploads. Payment confirmation
-replaces the waiting notice after a verified checkout.
-
 ### 3.1 Color
 
 Signal gives each color a role. Older Kiln token names remain as aliases
@@ -419,8 +408,7 @@ ends with no fade and no stay, sheets change detent with a fade.
 - Times are relative when recent ("12 min ago", "Yesterday", "Sep 28").
 - Sentence case everywhere. No exclamation marks. No full stop on toasts,
   buttons or single-line labels.
-- The agent is Claude in local Clay and Clay when hosted: copy that names it
-  takes `ClayWeb.ChatOnly.agent_name/0`. The examples here use local's words.
+- Copy that names the agent says Claude.
 
 **Voice.** Short, specific, friendly verbs that say what happens next:
 "Rendering the stand", "Checked fit and printability", "Overlaps the plaque
@@ -521,10 +509,6 @@ the stage. `assets/css/shell.css` owns the geometry.
   Reconnecting disables server actions, including native viewer controls and
   keyboard/canvas callbacks. Local camera actions remain usable. Only the ordinary composer keeps its
   existing offline queue; an uncertain Send never replays automatically.
-- **Hosted.** The same column retains existing runner captions and turn cards.
-  Geometry updates at checkpoints. Allowance, authentication, read-only viewing
-  and individual STL downloads remain. Local drafts, Compare, pins, recording,
-  layout/slicing and model selection remain unavailable.
 - **Toasts.** One `toast` (`#toast`, `place="float"`), centered just above
   the sheet's edge (`--k-inset-bottom`), 4 s, or 30 s with Undo. Flash
   messages are toasts too (`#flash-info`, `#flash-error`): an info flash
@@ -1232,8 +1216,7 @@ the Chat segment is `ClayWeb.Project.ChatPanel`
   failed run is a `fail` notice); `revision_card` (the version the turn saved,
   "Saved as version 14" with its thumbnail (a cube glyph holds the tile until
   the render draws it, so the card never shifts), Show opens History on it, Undo
-  only on the newest, which hosted says "To undo, ask Clay in the chat."
-  instead); `template_card` (the template router's offer before
+  only on the newest); `template_card` (the template router's offer before
   the first agent turn, "A template can make this", the template's picture
   leading like a version card, "Gridfinity bin · no AI turn needed" and its
   description; Use the template opens Add on it, Ask Claude instead sends the
@@ -1333,7 +1316,7 @@ result (another tab, the sheet at `large`, the page hidden).
    new: a tool call, its result, a file as it is written. The newest line is
    the turn's label, up to two lines, sliding in as it changes; the steps list
    them all. No line names a tool, a file or code. A turn without narration
-   (hosted, or a narration that failed) reads the tool phrases as before.
+   (a narration that failed) reads the tool phrases as before.
 4. Under the label, a quieter line says what is happening this second, from
    the CLI's own stream (`Clay.Agent.Activity`): "Thinking it through · 32k tokens · 1:12",
    "Writing the model · 214 lines", "Rendering the bat · 0:08", "Waiting on
@@ -1475,17 +1458,14 @@ Phone (`phone-1-projects`):
   something for" becomes "Halloween critters" in the header, the tab and the
   grid, and its export files take the name. Its folder follows once the turn
   is over and nothing else runs (`halloween_critters/`), and the agent's next
-  turn hears where it went. Hosted, an account at its project limit gets a toast
-  instead: "10-project limit: open one of yours" (a trial: "Trial covers one
-  project: buy credits").
+  turn hears where it went.
 - **Files in the make bar**: `+` takes what the composer's `+` takes (5.7,
-  `Composer.check_attachment/3`), up to eight (`Composer.max_entries/0`); an
+  `Composer.check_attachment/3`); an
   image pasted outside the search field, or a file dropped anywhere on the
   page, joins them, and the bar lights its edge while a drag is over the page.
   They wait as `chip` attachments on top of the bar, which opens from a
-  capsule into an `r-card`. A file the bar can't take gets a toast: "notes.txt
-  isn't a photo, a video or a scan." (hosted: "a photo or a scan"), "… is too
-  big to send.", "… is empty.", or "Up to 8 files at a time." The files stay
+  capsule into an `r-card`. A file the bar can't take gets a toast: "… is
+  empty." The files stay
   in the browser (the `.Make` hook) and the server keeps what the chips show.
   Sent with files (text optional), the project opens with the request handed
   to its composer: the project holds the text, the files upload as
@@ -1586,13 +1566,7 @@ Phone (`phone-3-inspector`).
   and `printability_close` events are gone.
 - **Inspector order:** identity (28 px color well, name in `title-2`, role and
   material in label-2, a "Tune ›" button when it has parameters); checks
-  (`status` rows: printability, fit, with a Check button when stale; on a
-  part with a metered account, the fit claim: "Printed and didn't fit? ›"
-  opens the Didn't fit? sheet, which takes a photo of the part on the Clay
-  mat, then "Fit claim open" with Describe fix, then "Fit claim settled".
-  Hosted, once `"hosted"` is on in the fit-claims config, the row and the
-  sheet say "The fix is on us", and the sheet shows Checking the photo until
-  the control plane's answer arrives in the chat);
+  (`status` rows: printability, fit, with a Check button when stale);
   Size
   (three `number_field`s: width, depth, height); Placement (Pinned to as a
   `picker`, Anchor as a `picker`, X/Y/Z `number_field`s with steppers, the
@@ -1645,8 +1619,7 @@ Phone (`phone-3-inspector`).
   it covers, since Clay can't keep the Knob's holes open." Size shows the
   dimensions as text, and Placement where it sits ("On the Stand at Base",
   "0, 0, -0.2 mm") and how it's turned, when it is. It has no Role, Motion,
-  checks, colour, Texture, Pinned to, Hide, Duplicate or Tune. Hosted, Delete
-  is disabled with the chat hint.
+  checks, colour, Texture, Pinned to, Hide, Duplicate or Tune.
 - A volume is never offered as a role, a pin or something to tune: the role
   pickers leave out `volume` and `source`, both Pinned to pickers leave out
   volumes (the Add sheet's also sources), and Tune's picker lists none. A
@@ -1839,8 +1812,7 @@ time.
     "Cutting" and Cancel. The run is curve_split's `plugin_run` with what the
     panel shows; it ends with the panel closing, the piece cut off selected
     and the toast "Split into 2 pieces" with Undo. A refusal returns to step
-    2 with the settings kept. Hosted, Continue and Start cut show disabled
-    with the chat hint.
+    2 with the settings kept.
 - **Trace:** modal, `large`. The rectified photo with outlines, the picks as
   `list_row`s with switches, "Add {n} fixtures" as the `filled` footer button.
 - **Fit check, printability:** results live in Objects and the inspector (7.4),
@@ -1984,9 +1956,7 @@ it, and keeps the `cv-*` names. Every value comes from a `--k-*` token.
   until the last finger has lifted and any coast has stopped, after a scroll
   until 400 ms have passed without one.
 - **Empty canvas:** the Clay mark in `label-3` and "No model yet", or
-  "Rendering the model" with a shimmer while the first render runs. Hosted,
-  a version the worker didn't finish drawing, or one too big to show,
-  reads "This version isn't drawn", and the
+  "Rendering the model" with a shimmer while the first render runs. The
   empty canvas centres in the free rectangle (4.4), above the phone's sheet.
 
 #### Drafts and following
@@ -1998,7 +1968,7 @@ it, and keeps the `cv-*` names. Every value comes from a `--k-*` token.
 - Move, Rotate, Hide, Select surface, Colors, Split off, Texture, Send to
   chat, plate tools and Guide disappear. Their keyboard shortcuts do
   nothing. The server refuses events outside the draft allowlist before
-  saving a version or checking allowance, with "Drafts are read-only. Go to
+  saving a version, with "Drafts are read-only. Go to
   Main to edit". A refused drag restores the draft's manifest.
 - The header says "Draft: Sliding lid". Print and Cut hide; the menu keeps
   agent choice and New conversation, and loses History, Plugins, Assembly
@@ -2009,7 +1979,7 @@ it, and keeps the `cv-*` names. Every value comes from a `--k-*` token.
   translucent ghosts beneath the draft's changed parts. Automatic moves frame
   the active part and keep the tab and composer.
 - Automatic moves have a 5 s dwell. A copy into Main returns there at once
-  and starts the dwell again. Another tab, a Main sheet, trace, fit claim or
+  and starts the dwell again. Another tab, a Main sheet, trace or
   canvas mode holds following until the next update after it closes.
   Pictures and notes does not hold it.
 - Tapping any switcher chip during a turn, including Main or the selected
@@ -2020,7 +1990,7 @@ it, and keeps the `cv-*` names. Every value comes from a `--k-*` token.
 - Reload starts on Main, unless the running turn's newest working item
   names an open, rendered draft. Reload forgets a manual hold. The URL
   never names a draft. Discarding the selected draft returns to Main with
-  "That draft is gone". Hosted has no drafts or switcher.
+  "That draft is gone".
 
 #### Camera navigation
 
@@ -2121,25 +2091,10 @@ The sheet's segmented control hides in Guide mode: the guide has its own
 row under the steps shows only once the check passed, since the notice
 already covers the unchecked and failing states.
 
-### 7.11 Founder reservation list
-
-`/founders` is a public interest page. It uses the canvas, Kiln type roles,
-`group` and `list_row` for workshop examples, and an `on_canvas` card for the
-single email form. Desktop puts positioning and signup in two columns. Phone
-puts signup directly after the positioning and leaves supporting rows off the
-compact layout. Trust copy follows below and describes planned launch checks.
-
-The free-list action is the one `filled lg` button. The email is a
-`text_field`; Turnstile sits below it. Loading has visible text, failed or
-expired challenges offer Retry, and submission failures keep the form usable.
-A successful signup replaces the form with a `pass` notice and confirmation
-copy in a status region. The unavailable state uses a `warn` notice and a
-disabled action. No payment or account flow belongs on this screen.
-
-### Public gallery and fit downloads
+### 7.11 Public gallery and fit downloads
 
 `/gallery` and `/fit-coupon` are plain public pages built with `ClayWeb.UI`.
-The founder page links to both. A quiet header has the Clay mark and two
+A quiet header has the Clay mark and two
 navigation buttons; the current section uses `tinted` and `aria-current`.
 Gallery cards use `on_canvas`, studio thumbnails and one walkthrough action.
 On a phone they stack; on desktop they form two columns. All four seed demos
@@ -2188,7 +2143,6 @@ photo Clay can't read is a `fail` notice, "Clay couldn't read the coupon",
 with how to retake it (naming the file as the user did), or, when the reading
 itself failed, "Take another photo, or pick the holes below yourself."; the
 row then says "Try another photo".
-Hosted Clay shows only the ladders.
 "Save fit for PLA" is the one filled action and stays disabled until a slide
 reading is picked. A bad pair of readings is a `fail` notice above it; a save
 is a `pass` notice in a status region that says Clay now makes parts for that
@@ -2212,42 +2166,26 @@ that names the defaults.
 
 ### 7.12 Accounts
 
-`ClayWeb.UserLive.Registration`, `Login`, and `Confirmation` share
-`ClayWeb.AccountComponents.frame/1`. A narrow column sits on the canvas with
+`ClayWeb.UserLive.Login` and `Confirmation` share
+`ClayWeb.AccountComponents.frame/1`. Clay on your own machine signs its owner
+in by itself, so these screens only show when that is off. A narrow column sits on the canvas with
 the Clay mark, a large title, one explanatory line and one primary action.
 It fits phone and desktop widths and follows the stored or system theme.
 
-Registration says "Make something yours", with a labeled email `text_field`
-and a filled "Create account" button. A shared Turnstile field sits between them,
-with loading text and a Retry action for failed or expired challenges. Missing
-configuration shows an unavailable notice and disables signup. Admission errors
-keep the email and give a retry instruction. The widget follows theme changes
-and reserves its loading space. Sign-in says "Welcome back", with
-"Send sign-in link". Validation errors appear beside the field. Neither screen
-uses passwords. Footer links move between signup and sign-in.
+Sign-in says "Welcome back", with "Send sign-in link" and a labeled email
+`text_field`. Validation errors appear beside the field. The screen uses no
+password.
 
 Successful requests replace the form with a `notice`, "Check your email",
-the fifteen-minute expiry, and a recovery action. Signup shows the recipient;
-sign-in uses the same notice for known and unknown addresses. Delivery failures
-say how to retry. Known and unknown addresses also share the same request
-allowance and retry toast. A successful retry clears the previous error toast.
+the fifteen-minute expiry, and a recovery action. The notice is the same for
+known and unknown addresses. Delivery failures say how to retry. A successful
+retry clears the previous error toast.
 
 The email link opens a confirmation screen. The email wraps within the column,
 and a labeled `switch` offers "Keep me signed in on this device", off by default.
 "Sign in" confirms and opens the requested project or the projects page.
 Expired or used links return to sign-in with a recovery toast. Sign out lives in
 the projects Settings menu and returns to sign-in.
-
-Hosted, an account keeps four signed-in pages open at once
-(`ClayWeb.OpenPages`). One more opens `/open-pages` in the same frame, a
-static page with no socket: "Clay is open in 4 other pages", one line on the
-limit, a filled "Open here" with "The page you opened first closes" under
-it, and "Closed one?" with a plain "Try again" in the footer, as sign-in puts
-text before its footer button. The page "Open here" closed says "This page
-closed" and offers only "Open here". A project page or the projects page
-whose account already has two pages loading and eight waiting
-(`ClayWeb.PageLoads`) opens `/page-loads` in the same frame: "Clay is
-loading your other pages", one line on the limit and a filled "Try again".
 
 ---
 
@@ -2258,8 +2196,7 @@ button, `show_user` with tab `print`, Download parts, an old `?sheet=export`
 link) switches to the hidden `print` tab, `?tab=print` in the URL. The canvas
 lays every printed part out on the printer's plates; the panel holds the
 printer, the plates and the print file. Done goes back to the tab Print came
-from, the Assemble tab included. Hosted, every way in (the URL's `?tab=print`
-too) is refused like the other edits, and the server starts nothing there.
+from, the Assemble tab included.
 
 **Delivery**: opening Print continues from layout into the shared export
 job. A current package is reused. One primary action downloads the named package
@@ -2310,8 +2247,7 @@ Parts/STLs, filament, BOM, MakerWorld and the guide remain reachable.
   15°; without room where the part stands, it slides to the nearest spot
   with room (within 40 mm), else the notice "No room to turn it here". The
   buttons stay up while their own turn animates.
-- Nothing drags or turns while Clay lays out or for a read-only account; a
-  tap still selects.
+- Nothing drags or turns while Clay lays out; a tap still selects.
 - The browser checks spacing as the part moves, as `Clay.Plates` does: the
   usable area inset by the part's own pad, the excluded areas, the plate's
   prime tower and its gap, and the plate's other parts grown by the spacing
@@ -2342,7 +2278,7 @@ as the guide's does, and the segmented control hides:
 - Source, printer, plate selection and Arrange follow delivery. Filament,
   Parts/STLs and the other file details follow those controls.
 - A `group` with the printer `picker` (`#print-printer`), the account's
-  printer, disabled while laying out and for a read-only account. Choosing
+  printer, disabled while laying out. Choosing
   one saves it and lays the plates out again; the old plates stay on the
   canvas until the new ones arrive. Each printer's layout is cached on its
   own, so switching back is instant.
@@ -2364,11 +2300,9 @@ as the guide's does, and the segmented control hides:
   once the plates are in; if the layout fails, Undo Arrange (`#plates-undo`)
   sits beside Try again instead. `#plates-who` says whose arrangement it is:
   "Arranged by Clay. Drag a part to put it somewhere else." or "Arranged by
-  you. Drag a part to move it, or let Clay pack them again." A read-only
-  account has no Arrange, and the canvas doesn't let it drag.
+  you. Drag a part to move it, or let Clay pack them again."
 - `#plates-failed`, a `fail` notice "No plates" with the job's message in
-  words and Try again (`#plates-retry`); a read-only account sees
-  `#plates-read-only` with Add an allowance.
+  words and Try again (`#plates-retry`).
 - The plates follow what they depend on. A drop made on plates laid out
   before the scene changed is put back with the toast "The parts changed, so
   Clay is laying the plates out again", and a layout that finished stale is
@@ -2405,7 +2339,7 @@ Metrics show recorded time, usage, tool calls and parts. Plan turns lead with
 tokens and their reported plan window.
 API equivalent dollars appear beside the window, rounded to cents. The closed
 API-equivalent estimate, not billed disclosure keeps the precise figure and its
-pricing source. API-key, Clay and Claude extra-usage payers keep dollars primary.
+pricing source. API-key and Claude extra-usage payers keep dollars primary.
 Unknown payers show tokens with an API equivalent, without claiming a plan or
 billing. Missing prices show tokens without inventing dollars. A known plan with no
 window names the plan without a percentage. Missing measurements say Not measured. Checks use
@@ -2581,39 +2515,6 @@ Each glyph is the inner markup of an
 <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h14.5M6 3l4.5 4.5"/>
 <path stroke-linecap="round" stroke-linejoin="round" d="M20.5 15s-2 2.3-2 3.6a2 2 0 0 0 4 0c0-1.3-2-3.6-2-3.6Z"/>
 ```
-
-### Screening review
-
-`/screening` is the admin page for reviewing screened requests. It uses Kiln groups, switches, disclosures,
-badges, buttons and the empty state. At desktop width, settings occupy one column
-and pending reviews occupy two. On phones, the mode group and collapsed category
-protections precede the review queue. The mode group has the "Enforce in chat"
-and "Enforce at the gateway" switches, each with a subtitle saying what it does now.
-The two mandatory protections remain checked
-and disabled. Category rows use `list_row` with `wrap_title` so long names remain readable
-inside the disclosure. Each review has the original text, action and mode, category flags,
-the time, account kind and source (Chat or Gateway), provider details behind a
-disclosure, and Safe, Unsafe or Unsure labels. Saving a
-label removes that review and shows a toast; it never releases a held request.
-A held or blocked request also gets a filled Release button, behind a confirm,
-ahead of the label group, and a "Review requested" note badge when the person asked.
-A gateway row's Release confirms "Mark this safe and reopen their session?" and
-appears once both checks finished. Request text wraps anywhere, so canonical JSON
-from the gateway never widens the page.
-The settings column adds a "False blocks, last 30 days" group with a Chat row and
-a Gateway row: the rate as trailing text (a range while flagged requests wait for
-labels), and the counts, the number still to label and the days covered as the subtitle.
-
-In the project chat, a stopped request is a notice under the person's message:
-warn tone with a plain reason and a tinted "Ask for a review" button, then note
-tone once asked, pass tone ("Cleared after review") once released, neutral once
-reviewed without release. A minors flag keeps the warn tone with its own copy and
-no button. The button sits under the text, not in the notice's
-action slot, so it fits the phone sheet. A gateway stop uses the same notice and
-states for Clay's own work: "Clay stopped partway through" (or "paused" when a
-check couldn't finish), "Cleared after review" with "Send a message to pick up
-where Clay left off", and "Reviewed, still stopped". It sits in the chat at the
-time it happened. `/design` draws each state in its Chat section.
 
 A hand-picked draft stays held through a LiveView reconnect for the same turn. The tab stores the project, turn and draft together, and the server checks all three before restoring it. A later turn ignores that hold. Opening or closing a working-picture sheet does not release it. Switching to Main pushes Main's scene immediately. If its manifest cannot load, the viewer uses Main's legacy model or empties instead of keeping draft meshes. Tune stays open on return when its selected object also exists on Main.
 

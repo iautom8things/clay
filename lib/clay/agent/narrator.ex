@@ -19,8 +19,7 @@ defmodule Clay.Agent.Narrator do
   the activity line still shows each step.
 
   Configured with `config :clay, :narrator, enabled: true, gap: 8_000`; the
-  models are `Clay.Agent.SmallModel`'s. Hosted turns run on the worker and
-  have no narrator.
+  models are `Clay.Agent.SmallModel`'s.
   """
   use GenServer, restart: :temporary
 
@@ -39,7 +38,7 @@ defmodule Clay.Agent.Narrator do
 
   @max_notes 12
 
-  def enabled?, do: config(:enabled, true) and not Clay.Hosted.enabled?()
+  def enabled?, do: config(:enabled, true)
 
   @doc """
   Starts a narrator for a turn on `project` that `backend` runs, or returns

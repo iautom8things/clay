@@ -5,13 +5,10 @@ defmodule ClayWeb.Project.Live.Checks do
   use Phoenix.VerifiedRoutes, endpoint: ClayWeb.Endpoint, router: ClayWeb.Router
   alias Clay.Agent
   alias Clay.Assembly
-  alias Clay.FitClaims
   alias Clay.Jobs
-  alias Clay.Pipeline
   alias ClayWeb.SceneActions
   alias ClayWeb.Project.Live.Feeds
   alias ClayWeb.Project.Live.Editing
-  alias ClayWeb.Project.Live.Media
   alias ClayWeb.Project.Live.Shared
   alias ClayWeb.ProjectLive
   require Logger
@@ -26,7 +23,6 @@ defmodule ClayWeb.Project.Live.Checks do
       guide_step: 0,
       fit_focus: 0,
       fit_pick: nil,
-      fit_claim: nil,
       checks_loading: false
     )
   end
@@ -34,14 +30,11 @@ defmodule ClayWeb.Project.Live.Checks do
   def load(socket) do
     if connected?(socket),
       do: refresh(socket),
-      else: assign(socket, printability: %{}, fit_claims: nil)
+      else: assign(socket, printability: %{})
   end
 
-  def refresh(socket) do
-    socket
-    |> assign(printability: Assembly.printability_results(socket.assigns.project))
-    |> reload_fit_claims()
-  end
+  def refresh(socket),
+    do: assign(socket, printability: Assembly.printability_results(socket.assigns.project))
 
   def refresh_findings(%{assigns: %{tab: "checks", area: nil}} = socket) do
     socket
@@ -112,63 +105,6 @@ defmodule ClayWeb.Project.Live.Checks do
      |> update(:printability, &Map.put(&1, id, :running))
      |> start_async({:printability, id}, fn -> Assembly.printability(project, id) end)}
   end
-
-  # ---- fit or it's free ---------------------------------------------------------
-
-  def handle_project_event("fit_claim_open", _, %{assigns: %{fit_claims: nil}} = socket),
-    do: {:noreply, socket}
-
-  def handle_project_event("fit_claim_open", %{"id" => id}, socket) do
-    project = socket.assigns.project
-
-    {:noreply,
-     assign(socket,
-       fit_claim: %{
-         part: id,
-         name: FitClaims.part_name(project, id),
-         checking: false,
-         error: nil,
-         photos: [],
-         active_photo: nil
-       }
-     )}
-  end
-
-  def handle_project_event(
-        "fit_claim_pick_photo",
-        %{"path" => photo},
-        %{assigns: %{fit_claim: %{part: part, photos: photos} = claim}} = socket
-      )
-      when is_binary(photo) do
-    if photo in photos do
-      %{current_scope: scope, project: project} = socket.assigns
-
-      {:noreply,
-       socket
-       |> assign(fit_claim: %{claim | active_photo: photo, checking: true, error: nil})
-       |> start_async(:fit_claim, fn -> FitClaims.open(scope, project, part, photo) end)}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_project_event("fit_claim_pick_photo", _, socket), do: {:noreply, socket}
-
-  def handle_project_event(
-        "fit_claim_remove_photo",
-        %{"path" => photo},
-        %{assigns: %{fit_claim: %{} = claim}} = socket
-      )
-      when is_binary(photo) do
-    photos = Enum.reject(claim.photos, &(&1 == photo))
-    active = if claim.active_photo == photo, do: List.first(photos), else: claim.active_photo
-    {:noreply, assign(socket, fit_claim: %{claim | photos: photos, active_photo: active})}
-  end
-
-  def handle_project_event("fit_claim_remove_photo", _, socket), do: {:noreply, socket}
-
-  def handle_project_event("fit_claim_describe", %{"id" => id}, socket),
-    do: {:noreply, describe_fix(socket, id)}
 
   # ---- scene: fit check ------------------------------------------------------
 
@@ -351,36 +287,6 @@ defmodule ClayWeb.Project.Live.Checks do
      |> Feeds.push_main("viewer:notice", fit_notice(fit))}
   end
 
-  def async(:fit_claim, result, %{assigns: %{fit_claim: claim}} = socket) do
-    case {result, claim} do
-      {{:ok, {:ok, opened}}, _} ->
-        name = FitClaims.part_name(socket.assigns.project, opened.part_id)
-
-        {:noreply,
-         socket
-         |> assign(fit_claim: nil)
-         |> reload_fit_claims()
-         |> describe_fix(opened.part_id)
-         |> Shared.show_toast("Fit claim open for #{name}")}
-
-      {_, nil} ->
-        {:noreply, reload_fit_claims(socket)}
-
-      {{:ok, {:error, message}}, claim} ->
-        {:noreply, assign(socket, fit_claim: %{claim | checking: false, error: message})}
-
-      {{:exit, reason}, claim} ->
-        {:noreply,
-         assign(socket,
-           fit_claim: %{
-             claim
-             | checking: false,
-               error: "The photo check stopped: #{Exception.format_exit(reason)}"
-           }
-         )}
-    end
-  end
-
   def async({:printability, id}, result, socket) do
     value =
       case result do
@@ -390,113 +296,6 @@ defmodule ClayWeb.Project.Live.Checks do
       end
 
     {:noreply, update(socket, :printability, &Map.put(&1, id, value))}
-  end
-
-  # Hosted, the photo is staged and the worker checks it; the claim opens (or
-  # not) with a fit_claim chat entry from FitClaims.Hosted.
-  def fit_photo_uploaded(entry, %{assigns: %{fit_claim: %{part: part} = claim}} = socket)
-      when entry.done? do
-    if Clay.Hosted.enabled?(),
-      do: {:noreply, stage_fit_photo(socket, part, claim)},
-      else: open_fit_claim(entry, socket, part, claim)
-  end
-
-  def fit_photo_uploaded(entry, %{assigns: %{fit_claim: nil}} = socket) do
-    {:noreply, if(entry.done?, do: cancel_upload(socket, :fit_photo, entry.ref), else: socket)}
-  end
-
-  def fit_photo_uploaded(_entry, socket), do: {:noreply, socket}
-
-  defp open_fit_claim(entry, socket, part, claim) do
-    %{current_scope: scope, project: project} = socket.assigns
-
-    stored =
-      consume_uploaded_entry(socket, entry, fn %{path: tmp} ->
-        {:ok, Pipeline.store_upload(project, tmp, entry.client_name)}
-      end)
-
-    case stored do
-      path when is_binary(path) ->
-        photo = Path.relative_to(path, project.dir)
-        photos = Enum.uniq((claim[:photos] || []) ++ [photo])
-
-        if claim.checking do
-          {:noreply,
-           assign(socket,
-             fit_claim: %{claim | photos: photos},
-             media: Media.photos(project)
-           )}
-        else
-          {:noreply,
-           socket
-           |> assign(
-             fit_claim: %{
-               claim
-               | photos: photos,
-                 active_photo: photo,
-                 checking: true,
-                 error: nil
-             },
-             media: Media.photos(project)
-           )
-           |> start_async(:fit_claim, fn -> FitClaims.open(scope, project, part, photo) end)}
-        end
-
-      {:error, message} ->
-        {:noreply, assign(socket, fit_claim: %{claim | error: message})}
-    end
-  end
-
-  # The job hands the photo to the design session, and outlives this page.
-  defp stage_fit_photo(socket, part, claim) do
-    project = socket.assigns.project
-
-    case consume_uploaded_entries(socket, :fit_photo, fn metadata, entry ->
-           {:ok, FitClaims.PhotoJob.stage(project, metadata, entry, part)}
-         end) do
-      [:ok] -> assign(socket, fit_claim: %{claim | checking: true, error: nil})
-      _ -> assign(socket, fit_claim: %{claim | error: "The photo didn't upload. Try again."})
-    end
-  end
-
-  # A hosted claim's answer arrives in the chat; the sheet waiting on it closes
-  # on an open claim and shows why on a refusal.
-  def fit_claim_notice(
-        %{assigns: %{fit_claim: %{part: part, checking: true} = claim}} = socket,
-        %{"kind" => "fit_claim", "part" => part, "opened" => opened} = entry
-      ) do
-    if opened do
-      socket
-      |> assign(fit_claim: nil)
-      |> reload_fit_claims()
-      |> describe_fix(part)
-      |> Shared.show_toast(entry["title"])
-    else
-      assign(socket, fit_claim: %{claim | checking: false, error: entry["text"]})
-    end
-  end
-
-  def fit_claim_notice(socket, %{"kind" => "fit_claim"}), do: reload_fit_claims(socket)
-
-  def fit_claim_notice(socket, _entry), do: socket
-
-  def fit_claims(project, allowance),
-    do: if(allowance.managed? and FitClaims.offered?(), do: FitClaims.by_part(project))
-
-  def reload_fit_claims(socket),
-    do: assign(socket, fit_claims: fit_claims(socket.assigns.project, socket.assigns.allowance))
-
-  # The claim is the user's word that the part didn't fit; the composer asks them how.
-  defp describe_fix(socket, id) do
-    name = FitClaims.part_name(socket.assigns.project, id)
-
-    socket
-    |> assign(
-      composer: to_form(%{"text" => "The printed #{name} didn't fit: "}),
-      tab: "chat",
-      sheet: nil
-    )
-    |> push_event("composer:focus", %{})
   end
 
   # What a fit check reads: each object's role, source, pin, pose, path and clearance (not

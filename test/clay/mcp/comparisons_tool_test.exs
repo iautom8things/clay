@@ -346,7 +346,7 @@ defmodule Clay.MCP.ComparisonsToolTest do
     assert list(p) =~ "Take: closed. Working: Take opens when it finishes"
   end
 
-  test "take_proposal works in owner mode (by letter or id) and refuses in hosted mode or inside a fork",
+  test "take_proposal works by letter or id and refuses inside a fork",
        %{project: p} do
     {:ok, objects} = Copy.project_hashes(p)
 
@@ -376,22 +376,7 @@ defmodule Clay.MCP.ComparisonsToolTest do
 
     assert fork_result.isError
 
-    # Hosted mode refuses take_proposal and omits it from tool definitions.
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
-
-    refute Enum.any?(Tools.definitions(), &(&1.name == "take_proposal"))
-
-    hosted_result =
-      Comparisons.run("take_proposal", %{"proposal" => "A"}, p)
-
-    assert hosted_result.isError
-    assert Enum.map_join(hosted_result.content, "\n", & &1.text) == Clay.Hosted.message()
-
-    Clay.FakeAgentCLI.restore_env([{:hosted, previous}])
-
-    # Owner mode exposes take_proposal and lands proposal A into Main.
+    # Main takes proposal A.
     assert Enum.any?(Tools.definitions(), &(&1.name == "take_proposal"))
 
     taken =

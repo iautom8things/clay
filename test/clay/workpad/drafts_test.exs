@@ -176,10 +176,9 @@ defmodule Clay.Workpad.DraftsTest do
   end
 
   @tag spec: "clay.drafting_areas.no_symlinks"
-  test "a draft has no symlink and retention can read the project", %{project: p} do
+  test "a draft is a real folder and a symlink in its place is refused", %{project: p} do
     assert {:ok, meta} = Drafts.open(p, "Lid")
     target = Drafts.project(p, meta)
-    assert {:ok, _} = Clay.Retention.Files.entries(p.dir)
     assert File.lstat!(target.dir).type == :directory
     assert File.lstat!(Project.path(target, "draft.json")).type == :regular
     bytes = File.read!(Project.path(target, "draft.json"))

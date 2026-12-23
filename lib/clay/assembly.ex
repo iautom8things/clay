@@ -184,7 +184,7 @@ defmodule Clay.Assembly do
   @spec sync_transforms(Project.t(), [String.t()], keyword()) ::
           {:ok, map()} | :needs_render
   def sync_transforms(%Project{} = project, moved_ids, opts \\ []) when is_list(moved_ids) do
-    if Clay.Hosted.enabled?() or busy?(project) do
+    if busy?(project) do
       :needs_render
     else
       locked(project, fn ->
@@ -321,7 +321,7 @@ defmodule Clay.Assembly do
   end
 
   defp build(project, scene, opts) do
-    streaming? = opts[:broadcast] != false and not Clay.Hosted.enabled?()
+    streaming? = opts[:broadcast] != false
     previous = snapshot_previous(project, scene, streaming?)
     start_render(project, opts, previous)
     ScadLib.ensure(project)
@@ -579,8 +579,7 @@ defmodule Clay.Assembly do
       %{"objects" => rows} = previous ->
         rows =
           Enum.map(rows, fn row ->
-            with false <- Clay.Hosted.enabled?(),
-                 nil <- row["h"],
+            with nil <- row["h"],
                  %Object{} <- Scene.get(scene, row["id"]),
                  url when is_binary(url) <- row["url"],
                  true <- Regex.match?(~r/\.stl(?:\?|$)/, url),

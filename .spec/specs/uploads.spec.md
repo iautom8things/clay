@@ -1,28 +1,21 @@
 # Uploads
 
-Uploads in owner-local mode (dev service and packaged Clay Local) are unrestricted
-multi-file workflows across every upload surface, while hosted Clay preserves
-multi-tenant entry caps, per-kind byte limits, S3 staging, rate limiting and
-worker-only archive validation.
+Uploads are unrestricted multi-file workflows across every upload surface, on the
+dev service and in packaged Clay Local.
 
 ```yaml spec-meta
 id: clay.uploads
 kind: workflow
 status: active
-summary: Unrestricted multi-file uploads in owner-local mode and bounded multi-tenant upload limits in hosted mode.
+summary: Unrestricted multi-file uploads.
 surface:
   - lib/clay/uploads.ex
-  - lib/clay/uploads/post_policy.ex
-  - lib/clay/uploads/validation.ex
   - lib/clay/pipeline.ex
-  - lib/clay_web/plugs/parsers.ex
-  - lib/clay_web/rate_limited_upload_writer.ex
   - lib/clay_web/live/chat/composer.ex
   - lib/clay_web/live/project/live/media.ex
   - lib/clay_web/live/project/live/held_request.ex
   - lib/clay_web/live/project/media_panel.ex
   - lib/clay_web/live/trace_components.ex
-  - lib/clay_web/live/fit_claim_components.ex
   - lib/clay_web/live/texture_components.ex
   - lib/clay_web/live/fit_live.ex
   - lib/clay_web/live/projects_live.ex
@@ -34,23 +27,12 @@ decisions:
 - id: clay.uploads.local_unrestricted
   priority: must
   statement: >-
-    In owner-local mode (not Clay.Hosted.enabled?), Clay must lift file-count,
-    byte-size and upload-rate limits across the Make bar, Chat composer, Media,
-    Add mesh/import object, Compare, Trace photo, Fit claim, Texture and
-    Calibration coupon upload surfaces. Clay.Uploads.options/1 must bypass
-    RateLimitedUploadWriter locally so large batches never hit the 20/min upload
-    rate limit. ClayWeb.Plugs.Parsers must apply the higher local body limit for
-    non-LiveView routes. Config must register the .scad MIME type
+    Beyond a runaway ceiling, Clay must set no file-count or byte-size limit on the
+    Make bar, Chat composer, Media, Add mesh/import object, Compare, Trace photo, Texture and
+    Calibration coupon upload surfaces. Plug.Parsers must accept the same body
+    size on non-LiveView routes. Config must register the .scad MIME type
     (text/x-openscad), and uploaded .scad files must stay inert in .clay/media
     until imported or used by an agent.
-- id: clay.uploads.hosted_limits
-  priority: must
-  statement: >-
-    In hosted Clay (Clay.Hosted.enabled?), Clay must preserve multi-tenant upload
-    limits: 8 entries on Make bar and Chat, 1 entry on single-photo and add-mesh
-    surfaces, per-kind byte limits (25 MB images, 50 MB meshes, 100 MB STEP),
-    S3 POST policies via Clay.Uploads.presign/2, upload admission rate limiting,
-    worker-only archive and image validation, and the 8 MB HTTP parser ceiling.
 - id: clay.uploads.batch_and_queues
   priority: must
   statement: >-
@@ -65,7 +47,7 @@ decisions:
     numeric/hex storage prefixes while keeping the full relative path in title
     and phx-value-path), type/size, and Use/Remove actions alongside the
     reference mesh and photos, allow
-    multi-photo queues with active working image selection in Trace, Fit claim,
+    multi-photo queues with active working image selection in Trace,
     Texture and Calibration coupon, and cancel rejected entries so a rejected
     file never stalls auto-submission of remaining valid files.
 - id: clay.uploads.photos_heic
@@ -111,20 +93,11 @@ decisions:
   then:
     - Every file is accepted without hitting count, byte or rate limits.
     - Duplicate filenames get distinct stored paths and .scad stays inert under .clay/media.
-- id: clay.uploads.scenario.hosted_enforced
-  covers:
-    - clay.uploads.hosted_limits
-  given:
-    - Clay runs in hosted mode.
-  when:
-    - A tenant uploads over 8 files in Make bar, exceeds per-kind byte limits, bursts past 20 uploads/min or sends a malicious archive.
-  then:
-    - Hosted mode rejects the excess entries, oversized bytes, rate-limited burst and unsafe archive.
 - id: clay.uploads.scenario.rejected_entry_non_stall_and_queues
   covers:
     - clay.uploads.batch_and_queues
   given:
-    - A handed-off upload batch contains a rejected entry beside valid files, or multiple photos are dropped into Trace, Fit claim, Texture or Calibration coupon.
+    - A handed-off upload batch contains a rejected entry beside valid files, or multiple photos are dropped into Trace, Texture or Calibration coupon.
   when:
     - The valid files finish uploading or the user picks another queued photo.
   then:
@@ -146,7 +119,6 @@ decisions:
 - kind: tagged_tests
   covers:
     - clay.uploads.local_unrestricted
-    - clay.uploads.hosted_limits
     - clay.uploads.batch_and_queues
     - clay.uploads.photos_heic
     - clay.uploads.attachments_visible

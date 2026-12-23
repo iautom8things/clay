@@ -3,7 +3,7 @@ defmodule Clay.AgentProbe do
   use GenServer
 
   # Options: `slug`, `owner` (gets each message as {:agent_request, text, images}),
-  # and `decline`, what declining a template offer answers (default `:ok`).
+  # and `decline`, what an answer or a declined template offer gets (default `:ok`).
   def start_link(opts) do
     GenServer.start_link(__MODULE__, opts,
       name: {:via, Registry, {Clay.AgentRegistry, Keyword.fetch!(opts, :slug)}}
@@ -24,4 +24,6 @@ defmodule Clay.AgentProbe do
 
   def handle_call({:decline_template, _offer_id}, _from, state),
     do: {:reply, state.decline, state}
+
+  def handle_call({:answer, _text, _repick}, _from, state), do: {:reply, state.decline, state}
 end

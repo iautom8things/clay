@@ -30,7 +30,7 @@ Snap and Press currently generate **development plan geometry only**. Their
 hosts, a separate wear part, hashed cavity/stock/compressed-envelope artifacts,
 actual triangle/barycentric registration and a finite search report. They set
 `ready:false` and `production_apply:false`. These flags do not bypass the
-existing output bounds, owner authorization or hosted restrictions. The
+existing output bounds or owner authorization. The
 owner acceptance, scene transaction and UI stages remain pending.
 
 Both planning producers retain their actual final files in immutable cut bundles.

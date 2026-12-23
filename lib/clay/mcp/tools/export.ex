@@ -149,7 +149,7 @@ defmodule Clay.MCP.Tools.Export do
       ]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 
-    with :ok <- if(args["open"] == true, do: Clay.Hosted.mac_only(), else: :ok),
+    with :ok <- if(args["open"] == true, do: Clay.Local.mac_only(), else: :ok),
          {:ok, printer} <- Export.printer(project, args["printer"]),
          {:ok, _, _} <- Export.source(project, args["source"]),
          :ok <-
@@ -171,8 +171,7 @@ defmodule Clay.MCP.Tools.Export do
       [printer: args["printer"], slice: args["slice"] != false]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 
-    with :ok <- Clay.Hosted.local_only(),
-         :ok <- if(args["open"] == true, do: Clay.Hosted.mac_only(), else: :ok),
+    with :ok <- if(args["open"] == true, do: Clay.Local.mac_only(), else: :ok),
          {:ok, report} <- CutConnections.reprint(project, args["connector"], opts) do
       announce(project, report)
       opened = maybe_open(project, report, args["open"] == true)

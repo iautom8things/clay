@@ -3,12 +3,9 @@ defmodule Clay.SettingsTest do
   # shared: application config settings_file is global
   use Clay.DataCase, async: false
   @moduletag area: :storage
-  import Clay.AccountsFixtures, only: [user_fixture: 0]
   import Clay.PluginFixtures, only: [run_plugin: 2]
 
-  alias Clay.{Project, Settings}
-  alias Clay.Accounts.{Scope, Tenant}
-  alias Clay.Sessions.Session
+  alias Clay.Settings
 
   setup do
     previous = Application.get_env(:clay, :settings_file)
@@ -79,45 +76,6 @@ defmodule Clay.SettingsTest do
     assert msg =~ "hole must be a number of mm between -0.3 and 0.5"
     assert msg =~ "snug isn't a fit value"
     assert {:error, "no printer \"p1s\"" <> _} = Settings.put_fit("p1s", "pla", %{"slip" => 0.1})
-  end
-
-  test "a hosted session exports only its own tenant's printer, printers and fits, which its worker reads",
-       %{settings: file} do
-    [a, b] = for _ <- 1..2, do: Scope.for_user(user_fixture())
-    custom = %{"id" => "custom", "title" => "My printer", "bed" => [100, 100, 100]}
-
-    :ok =
-      Settings.put_preferences(a, %{
-        "printer" => "a1mini",
-        "printers" => %{"custom" => custom},
-        "units" => "mm"
-      })
-
-    {:ok, _} = Settings.put_fit(a, "a1mini", "pla", %{"slip" => 0.35})
-    {:ok, _} = Settings.put_fit(b, "x1c", "petg", %{"slip" => 0.1})
-
-    session = %Session{tenant_id: a.tenant_id, state: :active}
-    assert {:ok, json} = Settings.export(session)
-
-    assert %{"printer" => "a1mini", "printers" => %{"custom" => ^custom}, "fits" => fits} =
-             exported = Jason.decode!(json)
-
-    assert Enum.sort(Map.keys(exported)) == ~w(fits printer printers)
-    assert [{"a1mini/pla", %{"slip" => 0.35}}] = Map.to_list(fits)
-
-    # The driver's copy, read as the worker's restored project reads it.
-    File.write!(file, json)
-    project = %Project{slug: "box", dir: "/work/project", main: "main.scad"}
-    assert %{"source" => "measured", "slip" => 0.35} = Settings.fit(project, nil, "pla")
-    assert Settings.printer(project, "custom") == custom
-
-    assert {:error, :forbidden} = Settings.export(%{session | state: :inactive})
-
-    Repo.update_all(from(t in Tenant, where: t.id == ^a.tenant_id),
-      set: [deletion_requested_at: DateTime.utc_now()]
-    )
-
-    assert {:error, :forbidden} = Settings.export(session)
   end
 
   @tag :openscad

@@ -24,7 +24,7 @@ defmodule Clay.Agent.Codex.AppServer do
     :ok
   end
 
-  defp available?, do: not Clay.Hosted.enabled?() and not Clay.Local.enabled?()
+  defp available?, do: Clay.Local.mac?()
   defp home, do: System.get_env("CODEX_HOME") || Path.expand("~/.codex")
 
   defp call(request) do

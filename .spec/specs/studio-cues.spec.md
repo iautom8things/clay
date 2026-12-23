@@ -92,8 +92,7 @@ decisions:
     this hash so a later render cannot replace bytes already on screen.
     Local must serve each Main or draft scene manifest from one open file
     without caching it, even when a render replaces the file mid-response.
-    Hosted renders retain mutable STL URLs and regular checkpoint files without
-    these local transport assets. Anchored clay_box dependents wait as ghosts until settled
+    Anchored clay_box dependents wait as ghosts until settled
     transforms exist. A new render generation must exceed the feed's persisted
     generation even after a BEAM restart resets the runtime counter.
     Failed work retains labelled last-good geometry; existing

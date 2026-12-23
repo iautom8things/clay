@@ -28,7 +28,6 @@ surface:
   - lib/clay_web/live/chat_components.ex
   - lib/clay_web/live/project/chat_panel.ex
   - lib/clay_web/live/project_live.ex
-  - lib/clay_web/abuse_protection.ex
   - lib/clay_web/live/design/chat_examples.ex
   - assets/css/chat.css
 decisions:
@@ -65,7 +64,7 @@ decisions:
     the CLI ends normally, whether handed or not, must go out through the existing queue as a real user entry,
     ahead of queued messages. On plain Stop, active unreceived comments park as next (instead of auto-restarting a turn)
     and pending queued messages remain paused in `Clay.Agent.pending_queue/1` until explicitly started via `Clay.Agent.send_queued_now/2`
-    or the next Send, which carries the parked comments ahead of that message. Stale-session retries, guard runs and follow-ups, Stop, allowance pauses,
+    or the next Send, which carries the parked comments ahead of that message. Stale-session retries, guard runs and follow-ups, Stop,
     a crash of the agent process and a Clay restart must each follow the plan's table. A duplicate is
     acceptable, and a loss isn't. A crash must start no turn. Pending pins at turn end instead wait
     as next until explicit Send; pins must never cause an unasked follow-up. Reset drops a comment as dropped.
@@ -89,21 +88,16 @@ decisions:
   statement: >-
     A message typed in the composer during a turn must keep queueing as it does today. Only a comment on
     a picture, note or anchored mesh pin is delivered inside a run.
-- id: clay.drafting_comments.idle_and_screening
+- id: clay.drafting_comments.idle
   priority: must
   statement: >-
     Idle pins must wait attached until the next explicit Send and must start zero turns. That Send
-    must pass the pinned text and crop through accept_message/4, including chat screening and allowance.
-    Existing idle picture/note comments, and explicitly submitted running comments with chat screening,
-    must keep accept_message/4 as their ordinary message path with their about-text. Submission must remove control and
+    must pass the pinned text and crop through accept_message/4.
+    Existing idle picture/note comments must keep accept_message/4 as their ordinary message path with their about-text. Submission must remove control and
     format characters, normalize Unicode line breaks, and refuse invalid Unicode, empty text or over
-    1000 cleaned graphemes or 16 KB. An idle comment must pass the composer's sign-in and turn-rate
-    checks. A stopping turn must retain the running turn's comment admission until idle.
+    1000 cleaned graphemes or 16 KB. An idle comment must pass the composer's sign-in
+    check. A stopping turn must retain the running turn's comment admission until idle.
     Refused text must remain in the form with a useful error.
-- id: clay.drafting_comments.local_only
-  priority: must
-  statement: >-
-    With hosted enabled, comment must return an unavailable error, and hosted turns must behave as before.
 - id: clay.drafting_comments.visible_state
   priority: must
   statement: >-
@@ -216,7 +210,7 @@ decisions:
   then:
     - Idle picture/note goes out as a message, idle pin waits for Send, screen_chat goes through accept_message/4, and the long text is refused.
   covers:
-    - clay.drafting_comments.idle_and_screening
+    - clay.drafting_comments.idle
 - id: clay.drafting_comments.scenario.corrupt_local_metadata
   given:
     - A local CLI has completed startup, confirmed through Clay.Agent.status/2.
@@ -227,15 +221,6 @@ decisions:
     - Restoring metadata and ending the CLI leaves the agent idle.
   covers:
     - clay.drafting_comments.none_lost
-- id: clay.drafting_comments.scenario.hosted
-  given:
-    - Hosted enabled.
-  when:
-    - comment is called.
-  then:
-    - It returns the unavailable error, and no pad_comment is appended.
-  covers:
-    - clay.drafting_comments.local_only
 - id: clay.drafting_comments.scenario.real_mid_turn_change
   given:
     - A long design request on a real CLI, on each backend, on a development server.
@@ -278,8 +263,7 @@ decisions:
     - clay.drafting_comments.none_lost
     - clay.drafting_comments.trust_boundary
     - clay.drafting_comments.composer_unchanged
-    - clay.drafting_comments.idle_and_screening
-    - clay.drafting_comments.local_only
+    - clay.drafting_comments.idle
     - clay.drafting_comments.visible_state
 ```
 

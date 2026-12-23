@@ -17,7 +17,6 @@ surface:
   - lib/clay/templates.ex
   - lib/clay/plugins/place.ex
   - lib/clay/plugins/run.ex
-  - lib/clay/storage/mirror.ex
   - lib/clay_web/live/scene_actions.ex
   - lib/clay_web/live/project/live/media.ex
   - lib/clay_web/live/project/live/editing.ex

@@ -1,5 +1,5 @@
 defmodule Clay.Agent.AntigravityTest do
-  # shared: application config antigravity, antigravity_dev, hosted, local and related settings is global
+  # shared: application config antigravity, antigravity_dev, local and related settings is global
   use Clay.DataCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -19,7 +19,7 @@ defmodule Clay.Agent.AntigravityTest do
     root = Path.join(File.cwd!(), "tmp/acp-test-#{System.unique_integer([:positive])}")
 
     originals =
-      for key <- [:antigravity, :antigravity_dev, :local, :hosted, :workspace],
+      for key <- [:antigravity, :antigravity_dev, :local, :workspace],
           do: {key, Application.fetch_env(:clay, key)}
 
     env =
@@ -38,7 +38,6 @@ defmodule Clay.Agent.AntigravityTest do
     )
 
     Application.put_env(:clay, :antigravity_dev, true)
-    Application.put_env(:clay, :hosted, false)
     Application.put_env(:clay, :local, false)
     Application.put_env(:clay, :workspace, Path.join(root, "workspace"))
     System.put_env("CLAY_FAKE_ACP_LOG", Path.join(root, "requests.jsonl"))
@@ -72,7 +71,7 @@ defmodule Clay.Agent.AntigravityTest do
   end
 
   test "sign_in refuses when Antigravity is unavailable" do
-    Application.put_env(:clay, :hosted, true)
+    Application.put_env(:clay, :local, true)
 
     assert {:error, "Antigravity is available only in Clay Local's Mac development service."} =
              Setup.sign_in("oauth-personal")
@@ -462,17 +461,14 @@ defmodule Clay.Agent.AntigravityTest do
     assert "antigravity" in Backend.names()
     refute Backend.default() == "antigravity"
 
-    for {local, hosted} <- [{true, false}, {false, true}, {true, true}] do
-      Application.put_env(:clay, :local, local)
-      Application.put_env(:clay, :hosted, hosted)
-      refute "antigravity" in Backend.names()
+    Application.put_env(:clay, :local, true)
+    refute "antigravity" in Backend.names()
 
-      assert {:error,
-              %RuntimeError{
-                message: "Antigravity needs setup or sign-in. Open /settings/antigravity."
-              }} =
-               Antigravity.command(%Clay.Project{slug: "test", dir: "/tmp"}, "x", nil, [])
-    end
+    assert {:error,
+            %RuntimeError{
+              message: "Antigravity needs setup or sign-in. Open /settings/antigravity."
+            }} =
+             Antigravity.command(%Clay.Project{slug: "test", dir: "/tmp"}, "x", nil, [])
   end
 
   @tag spec: "agents.antigravity.eval"

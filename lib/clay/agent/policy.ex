@@ -48,7 +48,7 @@ defmodule Clay.Agent.Policy do
       main_files: Clay.Workpad.Drafts.main_files(project),
       write_roots: write_roots(project),
       mcp_tools: [],
-      owner_mode: Clay.Hosted.owner_mode?(),
+      owner_mode: true,
       proposal?: not is_nil(project.parent_id)
     }
   end
@@ -277,19 +277,6 @@ defmodule Clay.Agent.Policy do
            "Open a draft with open_draft and write the file in its folder, .clay/drafts/<id>/. " <>
            "Copy it into the design with copy_objects when it is right."}
     end
-  end
-
-  @doc """
-  The Main file a write to `path` would change, or nil: one of the Main files,
-  a link to one, a folder holding one, or any `.scad` in the project's root.
-  """
-  @spec main_file(facts(), term()) :: String.t() | nil
-  def main_file(facts, path) do
-    safe? =
-      is_binary(path) and not String.contains?(path, "\0") and ".." not in Path.split(path)
-
-    real = if safe?, do: canonical(Path.expand(path, facts.cwd))
-    if is_binary(real), do: main_of(facts, real, path)
   end
 
   defp main_of(facts, real, path) do

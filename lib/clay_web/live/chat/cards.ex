@@ -12,14 +12,10 @@ defmodule ClayWeb.Chat.Cards do
       (`Clay.TemplateRouter`), Use the template or Ask Claude instead.
     * `render_error/1`: the model didn't render, in words, with Ask Claude to
       fix it and the log one tap away.
-
-  Hosted, Open Print shows disabled with `ClayWeb.ChatOnly`'s hint, a
-  version's card says to undo in the chat instead of offering Undo, and the
-  buttons ask Clay rather than Claude.
   """
   use ClayWeb, :html
 
-  alias ClayWeb.{ChatComponents, ChatOnly}
+  alias ClayWeb.ChatComponents
   alias ClayWeb.Chat.Turn
 
   ## Print files
@@ -63,8 +59,6 @@ defmodule ClayWeb.Chat.Cards do
         <.button
           size="sm"
           icon="hero-printer-mini"
-          disabled={ChatOnly.on?()}
-          title={ChatOnly.on?() && ChatOnly.hint()}
           phx-click="export_open"
         >
           Open Print
@@ -74,8 +68,6 @@ defmodule ClayWeb.Chat.Cards do
         <.button
           size="sm"
           icon="hero-scissors-mini"
-          disabled={ChatOnly.on?()}
-          title={ChatOnly.on?() && ChatOnly.hint()}
           phx-click="laser_open"
         >
           Open Laser
@@ -192,8 +184,6 @@ defmodule ClayWeb.Chat.Cards do
         <.button
           size="sm"
           icon="hero-arrow-uturn-left-mini"
-          disabled={ChatOnly.on?()}
-          title={ChatOnly.on?() && ChatOnly.hint()}
           phx-click="undo"
           phx-value-n={@entry["before"]}
         >
@@ -312,15 +302,13 @@ defmodule ClayWeb.Chat.Cards do
       assign(assigns,
         thumb: thumb,
         fallback_thumb?: is_nil(assigns.entry["thumb_url"]) and not is_nil(thumb),
-        undo: assigns.entry["latest"] && assigns.entry["before"],
-        chat_only: ChatOnly.on?()
+        undo: assigns.entry["latest"] && assigns.entry["before"]
       )
 
     ~H"""
     <.card
       class="kc-card kc-rev"
       title={"Saved as version #{@entry["n"]}"}
-      meta={@undo && @chat_only && "To undo, ask Clay in the chat."}
     >
       <:media class="kc-rev-thumb">
         <img
@@ -342,7 +330,7 @@ defmodule ClayWeb.Chat.Cards do
           Show
         </.button>
       </:action>
-      <:action :if={@undo && !@chat_only}>
+      <:action :if={@undo}>
         <.button
           size="sm"
           icon="hero-arrow-uturn-left-mini"
@@ -415,7 +403,7 @@ defmodule ClayWeb.Chat.Cards do
           phx-click="template_decline"
           phx-value-id={@entry["id"]}
         >
-          Ask {ChatOnly.agent_name()} instead
+          Ask Claude instead
         </.button>
       </:action>
     </.card>
@@ -459,7 +447,7 @@ defmodule ClayWeb.Chat.Cards do
           phx-click="quick"
           phx-value-prompt={fix_prompt(@error)}
         >
-          Ask {ChatOnly.agent_name()} to fix it
+          Ask Claude to fix it
         </.button>
         <.button size="sm" variant="plain" phx-click={show_sheet("render-log-sheet")}>
           Details

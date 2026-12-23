@@ -53,8 +53,7 @@ decisions:
   priority: must
   statement: >-
     post_note must work only for a %LocalActor{}. Any other local actor must get a refusal
-    that says so. With hosted enabled the tool must refuse, must not be listed, and must be
-    in @not_on_worker, so a hosted worker's tool list and prompt stay as they were.
+    that says so.
 - id: clay.drafting_notes.bounded
   priority: must
   statement: >-
@@ -75,7 +74,7 @@ decisions:
     The local system prompt and reminder must encourage brief natural progress notes as the agent works,
     tell the agent when to post_note (including anchored notes on 3D parts), and keep the concise final
     reply rule: two sentences, under 40 words. Reply checks (reply_words_max, reply_sentences_max) that
-    passed before this feature must still pass. The worker's system prompt and reminder must not name post_note.
+    passed before this feature must still pass.
 - id: clay.drafting_notes.useful_volume
   priority: must
   statement: >-
@@ -115,12 +114,11 @@ decisions:
     - clay.drafting_notes.post_note_contract
 - id: clay.drafting_notes.scenario.other_actors
   given:
-    - The local Scope, then hosted enabled.
+    - The local Scope.
   when:
     - post_note is called, and definitions/0 and worker_profile/0 are read.
   then:
     - Both calls refuse and post nothing.
-    - With hosted enabled the tool isn't listed, and the worker's list never holds it.
   covers:
     - clay.drafting_notes.local_turn_only
 - id: clay.drafting_notes.scenario.cap
@@ -150,12 +148,11 @@ decisions:
     - clay.drafting_notes.not_a_step
 - id: clay.drafting_notes.scenario.prompts
   given:
-    - The local and worker variants of the prompt.
+    - A local project.
   when:
-    - system/2 and reminder/2 are rendered for each.
+    - system/2 and reminder/1 are rendered.
   then:
-    - The local text names post_note with anchor support, encourages brief natural progress notes, and still says two sentences for the final reply.
-    - The worker text encourages brief progress notes, keeps two sentences for the final reply, and doesn't name post_note.
+    - The text names post_note with anchor support, encourages brief natural progress notes, and still says two sentences for the final reply.
   covers:
     - clay.drafting_notes.reply_rule_kept
 - id: clay.drafting_notes.scenario.real_design_turn

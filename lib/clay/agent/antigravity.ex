@@ -50,7 +50,7 @@ defmodule Clay.Agent.Antigravity do
           cwd: project.dir,
           mcp_tools: Enum.map(Clay.MCP.Tools.definitions(), & &1.name),
           main_files: Clay.Workpad.Drafts.main_files(project),
-          owner_mode: Clay.Hosted.owner_mode?(),
+          owner_mode: true,
           proposal: not is_nil(project.parent_id),
           write_roots:
             Enum.uniq(

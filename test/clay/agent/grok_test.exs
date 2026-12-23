@@ -1,5 +1,5 @@
 defmodule Clay.Agent.GrokTest do
-  # shared: application config grok, grok_catalog_probe, hosted, local and workspace are global
+  # shared: application config grok, grok_catalog_probe, local and workspace are global
   use Clay.DataCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -13,7 +13,7 @@ defmodule Clay.Agent.GrokTest do
 
   setup %{tmp_dir: tmp} do
     originals =
-      for key <- [:grok, :grok_catalog_probe, :hosted, :local, :workspace],
+      for key <- [:grok, :grok_catalog_probe, :local, :workspace],
           do: {key, Application.fetch_env(:clay, key)}
 
     env =
@@ -26,7 +26,6 @@ defmodule Clay.Agent.GrokTest do
     File.mkdir_p!(workspace)
 
     Application.put_env(:clay, :grok, fake)
-    Application.put_env(:clay, :hosted, false)
     Application.put_env(:clay, :local, false)
     Application.put_env(:clay, :workspace, workspace)
     System.put_env("CLAY_FAKE_GROK_LOG", log)

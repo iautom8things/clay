@@ -103,7 +103,7 @@ defmodule Clay.Agent.ClaudeSdkTest do
   defp entries(project, kind), do: for(%{"kind" => ^kind} = e <- Chat.history(project), do: e)
 
   @tag spec: "clay.drafting_rule.sdk_asks_per_call"
-  test "owner mode allows Main writes without PreToolUse hooks while hosted and proposal forks enforce guards",
+  test "owner mode allows Main writes without PreToolUse hooks while proposal forks enforce guards",
        %{
          project: p,
          tmp: tmp,
@@ -170,33 +170,6 @@ defmodule Clay.Agent.ClaudeSdkTest do
       })
 
     assert own_main_line.behavior == "allow"
-
-    # Hosted mode keeps every security check intact: Main writes denied, Dangerous rm denied, sandbox settings enforced.
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
-
-    {hosted_line, hosted_decision} =
-      Claude.permission(p, %{
-        "id" => "w-1",
-        "tool_name" => "Write",
-        "tool_input" => %{"file_path" => Path.join(p.dir, "holder.scad")}
-      })
-
-    assert hosted_line.behavior == "deny"
-    assert {:deny, msg} = hosted_decision
-    assert msg =~ "holder.scad is part of the main design"
-
-    {hosted_rm, _} =
-      Claude.permission(p, %{
-        "id" => "rm-2",
-        "tool_name" => "Bash",
-        "tool_input" => %{"command" => "rm -rf tmp"},
-        "decision_reason" => "Dangerous rm detected",
-        "default_to_no" => true
-      })
-
-    assert hosted_rm.behavior == "deny"
   end
 
   @tag spec: "clay.agent_runtime.claude_results_add_up"
@@ -235,7 +208,7 @@ defmodule Clay.Agent.ClaudeSdkTest do
   end
 
   @tag spec: "clay.agent_runtime.claude_sdk_settings_guard"
-  test "owner mode skips sandbox settings aborts while strict settings_check still catches bad sandbox settings",
+  test "a turn goes on when its settings report errors",
        %{
          project: p,
          tmp: tmp,
@@ -255,17 +228,6 @@ defmodule Clay.Agent.ClaudeSdkTest do
 
     refute Enum.any?(entries(p, "status"), &(&1["text"] =~ "sandbox settings didn't load"))
     assert prompted?(log)
-
-    # Strict settings_check still rejects malformed sandbox settings when expected map is passed.
-    expected = %{
-      sandbox: %{enabled: true, filesystem: %{denyWrite: [Path.join(p.dir, "holder.scad")]}}
-    }
-
-    assert {:error, message} =
-             Claude.settings_check(expected, %{"settings" => %{"errors" => errors}})
-
-    assert message =~ "sandbox settings didn't load"
-    assert message =~ "sandbox.enabled"
   end
 
   @tag spec: "clay.agent_runtime.claude_sdk_stop"
@@ -465,56 +427,6 @@ defmodule Clay.Agent.ClaudeSdkTest do
     end
   end
 
-  @tag spec: "clay.drafting_rule.sdk_guard"
-  test "owner mode does not kill turns on unasked Main writes while hosted still enforces unasked_main_write",
-       %{
-         project: p,
-         tmp: tmp
-       } do
-    [header | rest] = steps("edit.jsonl")
-    refused = Enum.find_index(rest, &Map.has_key?(&1, "ask"))
-    {before, [_ask | after_ask]} = Enum.split(rest, refused)
-
-    unasked =
-      Enum.map(after_ask, fn
-        %{
-          "emit" =>
-            %{"type" => "user", "message" => %{"content" => [%{"type" => "tool_result"} = r]}} = u
-        } ->
-          %{
-            "emit" =>
-              put_in(u, ["message", "content"], [
-                %{r | "content" => "File written", "is_error" => false}
-              ])
-          }
-
-        step ->
-          step
-      end)
-
-    System.put_env(
-      "FAKE_CLAUDE_SCENARIO",
-      scenario(tmp, "unasked.jsonl", [header | before ++ unasked])
-    )
-
-    p = turn(p)
-
-    refute Enum.any?(
-             entries(p, "status"),
-             &(&1["text"] =~ "main.scad changed without Clay's draft check")
-           )
-
-    guard = Claude.guard() |> Claude.guard_call("t1", Path.join(p.dir, "holder.scad"))
-    assert Claude.unasked_main_write(p, guard, "t1") == nil
-
-    previous = Application.fetch_env(:clay, :hosted)
-    on_exit(fn -> Clay.FakeAgentCLI.restore_env([{:hosted, previous}]) end)
-    Application.put_env(:clay, :hosted, true)
-
-    assert Claude.unasked_main_write(p, guard, "t1") =~
-             "holder.scad changed without Clay's draft check"
-  end
-
   @tag spec: "clay.agent_runtime.claude_sdk_eval"
   test "an eval turn runs through the same sidecar and answers", %{project: p, log: log} do
     Application.put_env(:clay, :eval_backends, ["claude"])
@@ -566,7 +478,7 @@ defmodule Clay.Agent.ClaudeSdkTest do
     assert %{"type" => "clay_settings"} =
              settings = Enum.find(lines, &(&1["type"] == "clay_settings"))
 
-    assert Claude.settings_check(Launch.settings(command), settings) == :ok
+    assert Claude.settings_check(settings) == :ok
 
     assert Enum.any?(lines, fn
              %{"type" => "user", "message" => %{"content" => [%{"content" => content}]}} ->

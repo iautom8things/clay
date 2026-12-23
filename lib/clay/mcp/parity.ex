@@ -15,13 +15,8 @@ defmodule Clay.MCP.Parity do
     "studio_ack" =>
       {:user_only, "acknowledges the page the browser applied from its authorized cue feed"},
     "studio_resume" => {:user_only, "resumes the browser cue cursor without starting work"},
-    "policy" => {:user_only, "only the operator may change screening enforcement"},
-    "release" =>
-      {:user_only,
-       "only the person may resume their camera or the operator release a screening decision"},
-    "screening_review" =>
-      {:user_only, "the person disputes a screening decision about their own request"},
-    "refresh" => {:user_only, "reloads the user's queue, allowance or Antigravity models"},
+    "release" => {:user_only, "only the person may resume their camera"},
+    "refresh" => {:user_only, "reloads the usage page or the Antigravity models"},
     "install" => {:user_only, "the Clay Local owner installs Antigravity"},
     "google" => {:user_only, "the Clay Local owner signs into Google"},
     "api_key" => {:user_only, "the Clay Local owner supplies their Gemini API key"},
@@ -30,30 +25,13 @@ defmodule Clay.MCP.Parity do
     "sign_out" => {:user_only, "the Clay Local owner disconnects Antigravity"},
     "remove" => {:user_only, "the Clay Local owner removes the installed Antigravity runtime"},
     "cancel" => {:user_only, "the Clay Local owner cancels Antigravity sign-in"},
-    "allowance_continue" => {:user_only, "the account owner approves another bounded turn"},
-    "allowance_confirm" => {:user_only, "the account owner accepts the pre-run estimate"},
-    "allowance_cancel" => {:user_only, "keeps the user's draft without starting a turn"},
-    "choose_offer" => {:user_only, "the account owner selects a paid offer"},
-    "fit_claim_open" =>
-      {:user_only, "a fit claim is the user's word, with a photo, that a printed part didn't fit"},
-    "fit_claim_pick_photo" =>
-      {:user_only, "chooses which uploaded photo to inspect for the user's fit claim"},
-    "fit_claim_remove_photo" =>
-      {:user_only, "removes an uploaded photo from the user's fit claim queue"},
-    "fit_claim_describe" => {:user_only, "starts the user's own description of what didn't fit"},
-    "cancel_offer" => {:user_only, "cancels the account owner's checkout selection"},
-    "open_trial" => {:user_only, "the account owner starts a card check for a trial"},
-    "close_trial" => {:user_only, "closes the account owner's trial card check"},
-    "byo_disconnect" => {:user_only, "the account owner removes their own OpenRouter key"},
     "chatgpt_sign_out" => {:user_only, "the Clay Local owner signs their own ChatGPT plan out"},
-    "label" => {:user_only, "records the operator judgment on a screening decision"},
     "fit_change" => {:user_only, "updates the fit form's printer and material choices"},
     "fit_photo_pick" =>
       {:user_only, "chooses which uploaded photo to inspect on the fit calibration page"},
     "fit_photo_remove" =>
       {:user_only, "removes an uploaded photo from the fit calibration queue"},
     "fit_save" => ["plugin_run"],
-    "account_register" => {:user_only, "creates the user's account and personal tenant"},
     "account_login" => {:user_only, "sends a sign-in link to the user's email"},
     "account_confirm" => {:user_only, "confirms email ownership and creates a user session"},
     "account_validate" => {:user_only, "validates the user's email form"},
@@ -88,8 +66,6 @@ defmodule Clay.MCP.Parity do
       {:user_only, "the person chooses which request and verdict to save as a local eval"},
     # Chat and the agent
     "send" => {:user_only, "the user's own message to the agent"},
-    "sandbox_keystroke" =>
-      {:user_only, "Typing warms a hosted session before sending a message."},
     "answer" => {:user_only, "answers the agent's ask_user card"},
     "dismiss_question" => {:user_only, "closes the agent's ask_user card without an answer"},
     "quick" => {:user_only, "a canned message to the agent"},
@@ -130,8 +106,6 @@ defmodule Clay.MCP.Parity do
     "scene_reset" =>
       {:user_only,
        "sets a broken scene.json aside; the agent repairs it with its file tools instead"},
-    "reserve_founder" =>
-      {:user_only, "joins the public interest list with the visitor's email and human check"},
     "create" =>
       {:user_only, "makes a project from the project list; an agent session lives inside one"},
     "set_filter" => {:user_only, "filters the person's project list on the projects page"},

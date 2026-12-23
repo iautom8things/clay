@@ -102,7 +102,7 @@ defmodule Clay.Proposals.MixedPick do
         # Score the actual composition. Failed/unknown advice never blocks Take.
         advice =
           Clay.Proposals.Metrics.score(scratch, fn project, name, args ->
-            actor = %Clay.MCP.WorkerActor{project: project}
+            actor = %Clay.MCP.ScratchActor{project: project}
 
             Clay.MCP.Tools.call(name, args, Project.key(project), actor)
             |> Jason.encode!()

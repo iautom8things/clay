@@ -1,6 +1,6 @@
 defmodule ClayWeb.TurnActivityLiveTest do
   # The workspace is app config.
-  # shared: application config chatgpt, claude, hosted, local and related settings is global
+  # shared: application config chatgpt, claude, local and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -716,13 +716,11 @@ defmodule ClayWeb.TurnActivityLiveTest do
   describe "dimensioned sheets" do
     setup do
       originals =
-        Map.new([:claude, :codex, :screen_chat, :template_router, :hosted], fn key ->
+        Map.new([:claude, :codex, :template_router], fn key ->
           {key, Application.fetch_env(:clay, key)}
         end)
 
-      Application.put_env(:clay, :screen_chat, false)
       Application.put_env(:clay, :template_router, enabled: false)
-      Application.put_env(:clay, :hosted, false)
       on_exit(fn -> restore_env(originals) end)
       :ok
     end
@@ -1410,11 +1408,8 @@ defmodule ClayWeb.TurnActivityLiveTest do
       originals =
         Map.new(
           [
-            :screen_chat,
-            :screening,
             :template_router,
             :narrator,
-            :hosted,
             :local,
             :chatgpt,
             :claude,
@@ -1423,10 +1418,8 @@ defmodule ClayWeb.TurnActivityLiveTest do
           &{&1, Application.fetch_env(:clay, &1)}
         )
 
-      Application.put_env(:clay, :screen_chat, false)
       Application.put_env(:clay, :template_router, enabled: false)
       Application.put_env(:clay, :narrator, enabled: false)
-      Application.put_env(:clay, :hosted, false)
 
       on_exit(fn -> restore_env(originals) end)
 
@@ -1644,7 +1637,7 @@ defmodule ClayWeb.TurnActivityLiveTest do
       assert_comment(mounted, comment["id"], "Not sent: you started a new conversation")
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "an idle picture comment closes the sheet and shows its real message in chat", %{
       conn: conn,
       project: p
@@ -1671,44 +1664,7 @@ defmodule ClayWeb.TurnActivityLiveTest do
       refute has_element?(view, "#pad-comment-status")
     end
 
-    for {running?, scores, action} <- [
-          {false, %{"prohibited_weapons" => 0.99}, "block"},
-          {true, %{}, "hold"}
-        ] do
-      @tag spec: "clay.drafting_comments.visible_state"
-      test "a screened #{action} comment closes the sheet and shows its card in chat", %{
-        conn: conn,
-        project: p
-      } do
-        {view, _} = comment_page(conn, p, running: unquote(running?))
-        Application.put_env(:clay, :screen_chat, true)
-
-        Application.put_env(:clay, :screening,
-          jev:
-            Clay.ScreeningFakes.endpoint(Clay.ScreeningFakes.jev(unquote(Macro.escape(scores)))),
-          moderation:
-            if(unquote(action) == "hold",
-              do: Clay.ScreeningFakes.endpoint(%{"error" => "down"}, 500),
-              else: Clay.ScreeningFakes.endpoint(Clay.ScreeningFakes.moderation())
-            )
-        )
-
-        assert {:ok, _} = Clay.Screening.update_policy(%{"mode" => "enforce"})
-        comment(view, "Use 2 mm walls")
-        assert has_element?(view, "#pad-sheet[data-show=false]")
-        refute has_element?(view, "#pad-comment-status")
-
-        assert_receive {:chat, %{"kind" => "screening", "action" => unquote(action)} = card},
-                       10_000
-
-        _ = :sys.get_state(view.pid)
-        assert Clay.Agent.status(p.id) == if(unquote(running?), do: :running, else: :idle)
-        assert has_element?(view, "#chat-#{card["id"]}")
-        assert Clay.Chat.pad_comment_history(p) == []
-      end
-    end
-
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "a refused Local Codex start closes the sheet", %{conn: conn, project: p} do
       {view, _} = comment_page(conn, p, running: false)
       comments_cli(p.dir, "codex")
@@ -1731,94 +1687,51 @@ defmodule ClayWeb.TurnActivityLiveTest do
       assert Clay.Agent.status(p.id) == :idle
     end
 
-    for gate <- [:sign_in, :admission] do
-      @tag spec: "clay.drafting_comments.idle_and_screening"
-      test "an idle comment respects the composer's #{gate} gate and keeps refused words", %{
-        conn: conn,
-        project: p,
-        scope: scope
-      } do
-        {view, _} = comment_page(conn, p, running: false)
+    @tag spec: "clay.drafting_comments.idle"
+    test "an idle comment respects the composer's sign-in gate and keeps refused words", %{
+      conn: conn,
+      project: p
+    } do
+      {view, _} = comment_page(conn, p, running: false)
+      Application.put_env(:clay, :local, true)
+      Application.put_env(:clay, :chatgpt, file: Path.join(p.dir, "signed-out.json"))
 
-        error =
-          case unquote(gate) do
-            :sign_in ->
-              Application.put_env(:clay, :local, true)
-              Application.put_env(:clay, :chatgpt, file: Path.join(p.dir, "signed-out.json"))
-              "Sign in with ChatGPT on the Usage page to start a turn."
+      view
+      |> form("#pad-comment-form", comment: %{text: "Keep these words"})
+      |> render_change(%{"_target" => ["comment", "text"]})
 
-            :admission ->
-              "Too many attempts."
-          end
+      refute has_element?(view, "#flash-error")
+      comment(view, "Keep these words")
 
-        view
-        |> form("#pad-comment-form", comment: %{text: "Keep these words"})
-        |> render_change(%{"_target" => ["comment", "text"]})
+      assert has_element?(
+               view,
+               "#pad-comment-form .k-field-error",
+               "Sign in with ChatGPT on the Usage page to start a turn."
+             )
 
-        if unquote(gate) == :admission do
-          Application.put_env(:clay, :hosted, true)
-          for _ <- 1..6, do: assert(:ok = Clay.Admission.check(:turns, scope, conn.remote_ip))
-        end
-
-        refute has_element?(view, "#flash-error")
-        comment(view, "Keep these words")
-
-        if unquote(gate) == :admission do
-          # Overlays hides #pad-comment-form while hosted is enabled; verify AbuseProtection
-          # preserved the error and draft words on the socket without starting the agent.
-          assigns = :sys.get_state(view.pid).socket.assigns
-          assert assigns.pad_comment_error =~ error
-          assert assigns.pad_comment_form[:text].value == "Keep these words"
-        else
-          assert has_element?(view, "#pad-comment-form .k-field-error", error)
-          assert input_value(view, "#pad-comment-text") == "Keep these words"
-        end
-
-        assert Clay.Agent.status(p.id) == :idle
-        refute has_element?(view, "#pad-comment-status")
-      end
+      assert input_value(view, "#pad-comment-text") == "Keep these words"
+      assert Clay.Agent.status(p.id) == :idle
+      refute has_element?(view, "#pad-comment-status")
     end
 
     @tag spec: [
-           "clay.drafting_comments.idle_and_screening",
+           "clay.drafting_comments.idle",
            "clay.agent_runtime.stopping_feedback"
          ]
-    test "running and stopping comments bypass both the sign_in and admission composer gates", %{
+    test "running and stopping comments bypass the composer's sign-in gate", %{
       conn: conn,
-      project: p,
-      scope: scope
+      project: p
     } do
       {view, _} = comment_page(conn, p)
 
-      # Trigger admission rate limit once and also enable the local sign-in gate.
-      Application.put_env(:clay, :hosted, true)
-      for _ <- 1..6, do: assert(:ok = Clay.Admission.check(:turns, scope, conn.remote_ip))
+      Application.put_env(:clay, :local, true)
+      Application.put_env(:clay, :chatgpt, file: Path.join(p.dir, "signed-out.json"))
 
-      assert {:error, {:rate_limited, seconds}} =
-               Clay.Admission.check(:turns, scope, conn.remote_ip)
-
-      assert seconds in 1..10
-      Application.put_env(:clay, :hosted, false)
-
-      for {agent, gate} <- [
-            {:running, :sign_in},
-            {:running, :admission},
-            {:stopping, :sign_in},
-            {:stopping, :admission}
-          ] do
+      for agent <- [:running, :stopping] do
         Clay.Chat.broadcast(p.id, {:agent, agent})
         _ = render(view)
 
-        case gate do
-          :sign_in ->
-            Application.put_env(:clay, :local, true)
-            Application.put_env(:clay, :chatgpt, file: Path.join(p.dir, "signed-out.json"))
-
-          :admission ->
-            Application.put_env(:clay, :local, false)
-        end
-
-        comment(view, "Use 2 mm walls (#{agent}/#{gate})")
+        comment(view, "Use 2 mm walls (#{agent})")
         refute has_element?(view, "#pad-comment-form .k-field-error")
         assert has_element?(view, "#pad-comment-status", "The agent reads this at its next step")
 
@@ -1829,38 +1742,7 @@ defmodule ClayWeb.TurnActivityLiveTest do
       end
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
-    test "a read-only account loses the form and a stale form keeps its refused words", %{
-      conn: conn,
-      project: p,
-      scope: scope
-    } do
-      {view, _} = comment_page(conn, p)
-      now = DateTime.utc_now()
-
-      assert {:ok, _} =
-               Clay.Usage.configure_account(
-                 scope.tenant_id,
-                 :free,
-                 now,
-                 DateTime.shift(now, month: 1)
-               )
-
-      comment(view, "Keep these words")
-
-      assert has_element?(
-               view,
-               "#pad-comment-form .k-field-error",
-               "Read-only: downloads still work"
-             )
-
-      assert input_value(view, "#pad-comment-text") == "Keep these words"
-      view |> element("#tab-chat") |> render_click()
-      assert has_element?(view, "#pad-hero", "Wall: 1.6 mm")
-      refute has_element?(view, "#pad-comment-form")
-    end
-
-    @tag spec: "clay.drafting_comments.idle_and_screening"
+    @tag spec: "clay.drafting_comments.idle"
     test "unreadable or array local metadata reports a retryable error and keeps the sheet and words",
          %{
            conn: conn,
@@ -1893,8 +1775,8 @@ defmodule ClayWeb.TurnActivityLiveTest do
       end
     end
 
-    @tag spec: "clay.drafting_comments.idle_and_screening"
-    test "invalid text and allowance errors retain the words in the actual form", %{
+    @tag spec: "clay.drafting_comments.idle"
+    test "invalid text retains the words in the actual form", %{
       conn: conn,
       project: p
     } do
@@ -1921,42 +1803,7 @@ defmodule ClayWeb.TurnActivityLiveTest do
       render_submit(view, "pad_comment", %{"comment" => %{"text" => %{}}})
       assert has_element?(view, "#pad-comment-form .k-field-error", "Write your comment as text.")
       assert input_value(view, "#pad-comment-text") == "Keep these words"
-      Clay.Projects.update(p, allowance_pause: %{"prompt" => "Make a case", "reason" => "cost"})
-
-      comment(view, "Please keep these words")
-
-      assert has_element?(
-               view,
-               "#pad-comment-form .k-field-error",
-               "Add an allowance for another change"
-             )
-
-      assert input_value(view, "#pad-comment-text") == "Please keep these words"
       assert Clay.Chat.pad_comment_history(p) == []
-    end
-
-    @tag spec: "clay.drafting_comments.local_only"
-    test "a forged hosted submit keeps its words, reports unavailable and appends no comment", %{
-      conn: conn,
-      project: p
-    } do
-      {view, note} = comment_page(conn, p)
-      Application.put_env(:clay, :hosted, true)
-      comment(view, "Keep my words")
-      refute has_element?(view, "#pad-comment-form")
-      assert has_element?(view, "#flash-error", "Comments are only available in Clay Local.")
-
-      assert Clay.Chat.pad_comment_history(p) == []
-      Application.put_env(:clay, :hosted, false)
-      view |> element("#pad-item-#{note["id"]}-pick") |> render_click()
-
-      assert has_element?(
-               view,
-               "#pad-comment-form .k-field-error",
-               "Comments are only available in Clay Local."
-             )
-
-      assert input_value(view, "#pad-comment-text") == "Keep my words"
     end
 
     @tag spec: "clay.drafting_comments.trust_boundary"

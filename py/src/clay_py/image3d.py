@@ -25,13 +25,7 @@ def print_to_stderr(msg: str) -> None:
 
 
 def _client(space: str) -> Client:
-    _require_local()
     return Client(space, token=os.environ.get("HF_TOKEN"), verbose=False)
-
-
-def _require_local() -> None:
-    if os.environ.get("CLAY_HOSTED") == "true":
-        raise UserError("not available in hosted Clay")
 
 
 def _file(value) -> str:
@@ -106,7 +100,6 @@ def _save_glb(src: str, out: Path) -> None:
 
 
 def generate(image: str, out: str, provider: str = "auto", log=print_to_stderr, cutout: bool = True) -> dict:
-    _require_local()
     if provider != "auto" and provider not in PROVIDERS:
         raise UserError(f"unknown provider {provider!r}; choose from auto, {', '.join(PROVIDERS)}")
 

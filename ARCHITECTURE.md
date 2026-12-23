@@ -214,8 +214,6 @@ clay-py laser-part --spec S.json                                  -> {"event":"d
 clay-py laser-check --spec S.json --out-dir DIR                   -> {"event":"done","summary":..,"issues":[..],"image":..,"stats":{..}}
 clay-py laser-export --spec S.json --out-dir DIR                  -> {"event":"done","sheets":[..],"parts":[..],"issues":[..],"contact_sheet":..,
                                                                       "total_time_s":..,"colors":{..}}
-clay-py pictures --out-dir DIR P.png [P.png ...]                  -> {"event":"done","pictures":[{"path":DIR/0.jpg,"width","height"}]}
-                                                                     (JPEG, long side <= 768, for the hosted model)
 ```
 
 A plugin is a CLI of the same shape: one JSON request on stdin, JSON lines

@@ -62,8 +62,7 @@ decisions:
   priority: must
   statement: >-
     Only a %LocalActor{}, the project token Clay gives its own CLI, may record. A
-    desktop client on the global token, eval scoring, a hosted worker and a hosted
-    session must record nothing, and each must get a result of the same shape as
+    desktop client on the global token and eval scoring must record nothing, and each must get a result of the same shape as
     before this feature, with no :check key.
 - id: clay.drafting_pictures.outlives_looks
   priority: must
@@ -137,10 +136,9 @@ decisions:
   given:
     - A colliding scene whose check_fit produces a check badge.
   when:
-    - check_fit is called as the local Scope, then as a %WorkerActor{}.
+    - check_fit is called as the local Scope, then as a %ScratchActor{}.
   then:
     - No pad_item is appended for either, and neither result has a check key.
-    - Hosted project pages refuse pad_open, pad_pick and pad_close through the existing event guard.
   covers:
     - clay.drafting_pictures.turn_only
 - id: clay.drafting_pictures.scenario.prune_and_overwrite

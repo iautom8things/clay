@@ -385,7 +385,7 @@ defmodule Clay.Studio.RenderCuesTest do
   end
 
   @tag spec: "clay.studio_cues.envelope"
-  test "tool success and error are real calls and hosted profiles keep local cues private", ctx do
+  test "tool success and error are real calls", ctx do
     assert %{isError: false} = Tools.call("scene", %{}, ctx.project.id, ctx.actor)
     {_, rows} = await(ctx.ref, :tool_completed, [])
     assert Enum.map(rows, & &1.kind) == [:tool_started, :tool_completed]
@@ -400,7 +400,6 @@ defmodule Clay.Studio.RenderCuesTest do
     assert Enum.map(rows, & &1.kind) == [:tool_started, :tool_failed]
     assert [failed_call] = rows |> Enum.map(& &1.tool_call_id) |> Enum.uniq()
     assert is_binary(failed_call) and failed_call != call
-    refute "post_note" in Tools.worker_profile()
     local = Enum.find(Tools.definitions(), &(&1.name == "post_note"))
     assert local.inputSchema.properties.anchor
   end

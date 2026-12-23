@@ -84,8 +84,7 @@ decisions:
     Only a validated export may show a saved-name confirmation. Invalid or
     existing names and unavailable inputs must keep the form open with a plain
     error and preserve the submitted name. Cancel must close without exporting.
-    A closed or foreign round and forged hosted events must not export files.
-    Hosted pages must omit the button and form. Saving must leave Main and
+    A closed or foreign round must not export files. Saving must leave Main and
     History unchanged.
 ```
 

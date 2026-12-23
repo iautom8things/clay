@@ -129,8 +129,7 @@ defmodule Clay.Export do
         run_package(project, opts)
 
       id ->
-        with :ok <- Clay.Hosted.local_only(),
-             {:ok, source, name} <- source(project, id),
+        with {:ok, source, name} <- source(project, id),
              {:ok, snapshot} <- Clay.Workpad.Drafts.print_snapshot(project, source) do
           try do
             run_package(snapshot, Keyword.merge(opts, parent: project, source_name: name))
@@ -145,8 +144,7 @@ defmodule Clay.Export do
     progress = opts[:on_progress] || fn _, _ -> :ok end
     progress.("rendering parts", 0.0)
 
-    with :ok <- Clay.Hosted.local_only(),
-         {:ok, printer} <- printer(project, opts[:printer]),
+    with {:ok, printer} <- printer(project, opts[:printer]),
          {:ok, input} <- input(project, printer, opts) do
       parent = opts[:parent] || project
       input = if opts[:parent], do: %{input | scope: "draft"}, else: input
@@ -957,7 +955,7 @@ defmodule Clay.Export do
   """
   @spec open(Project.t()) :: {:ok, Path.t() | :already_open} | {:error, String.t()}
   def open(%Project{} = project) do
-    with :ok <- Clay.Hosted.mac_only(),
+    with :ok <- Clay.Local.mac_only(),
          {:ok, report} <- current(project),
          do: open_report(project, report["export_id"])
   end
@@ -985,7 +983,7 @@ defmodule Clay.Export do
   @spec open_report(Project.t(), String.t()) ::
           {:ok, Path.t() | :already_open} | {:error, String.t()}
   def open_report(%Project{} = project, id) do
-    with :ok <- Clay.Hosted.mac_only() do
+    with :ok <- Clay.Local.mac_only() do
       with {:ok, report} <- verified(project, id),
            file when is_binary(file) <- report["file"],
            rel = Path.relative_to(file, package_rel(id)),
@@ -1016,7 +1014,7 @@ defmodule Clay.Export do
   """
   @spec open_path(Path.t()) :: {:ok, Path.t() | :already_open} | {:error, String.t()}
   def open_path(path) do
-    with :ok <- Clay.Hosted.mac_only(), do: open_local_path(path)
+    with :ok <- Clay.Local.mac_only(), do: open_local_path(path)
   end
 
   defp open_local_path(path) do

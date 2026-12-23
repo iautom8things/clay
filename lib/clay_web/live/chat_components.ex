@@ -313,32 +313,7 @@ defmodule ClayWeb.ChatComponents do
   end
 
   @doc """
-  Places `cards` (oldest first, like `Clay.Screening.gateway_stops/1`) among
-  `entries` by their `"at"`, keeping the entries in their own order.
-  """
-  def interleave(entries, []), do: entries
-  def interleave([], cards), do: cards
-
-  def interleave([entry | rest] = entries, [card | cards] = all) do
-    if is_binary(entry["at"]) and card["at"] < entry["at"],
-      do: [card | interleave(entries, cards)],
-      else: [entry | interleave(rest, all)]
-  end
-
-  @doc "Sets `\"review\"` on screening cards from `Clay.Screening.review_states/2`."
-  def screening_reviews(entries, states) do
-    Enum.map(entries, fn
-      %{"kind" => "screening", "decision" => id} = entry ->
-        Map.put(entry, "review", Map.get(states, id, "open"))
-
-      entry ->
-        entry
-    end)
-  end
-
-  @doc """
-  Whether an item draws nothing: an unqueued picked answer, a turn with no step to show,
-  or a screening release (its card says so).
+  Whether an item draws nothing: an unqueued picked answer or a turn with no step to show.
   """
   def hidden?(%{"kind" => "user", "picked" => true, "queued" => true}), do: false
   def hidden?(%{"kind" => "user", "picked" => true}), do: true
@@ -352,7 +327,6 @@ defmodule ClayWeb.ChatComponents do
   def hidden?(%{"kind" => "activity", "state" => "done"} = turn),
     do: Turn.steps(turn) == [] and is_nil(turn["pad"])
 
-  def hidden?(%{"kind" => "screening_released"}), do: true
   def hidden?(%{"kind" => "pad_comment", "state" => "carried"}), do: true
 
   def hidden?(_entry), do: false
@@ -424,17 +398,13 @@ defmodule ClayWeb.ChatComponents do
 
   defp insert_cards(entries, [], acc), do: Enum.reverse(acc, entries)
 
-  defp insert_cards([], cards, acc) do
-    {claims, acc} = Enum.split_while(acc, &(&1["kind"] == "fit_claim"))
-    Enum.reverse(claims ++ Enum.take(cards, -1) ++ acc)
-  end
+  defp insert_cards([], cards, acc), do: Enum.reverse(Enum.take(cards, -1) ++ acc)
 
   defp insert_cards([%{"kind" => "user", "at" => at} = user | rest], cards, acc)
        when is_binary(at) do
-    # One card per turn: the last version it saved, ahead of the turn's open
-    # questions and the fit claim that version settled.
+    # One card per turn: the last version it saved, ahead of the turn's open questions.
     {due, later} = Enum.split_with(cards, &(usec(&1["at"]) < usec(at)))
-    {after_card, acc} = Enum.split_while(acc, &(&1["kind"] in ~w(question fit_claim)))
+    {after_card, acc} = Enum.split_while(acc, &(&1["kind"] == "question"))
     insert_cards(rest, later, [user | after_card ++ Enum.take(due, -1) ++ acc])
   end
 
@@ -548,19 +518,6 @@ defmodule ClayWeb.ChatComponents do
     """
   end
 
-  # A turn that settled a fit claim, or changed more than the claimed part (Clay.FitClaims).
-  def entry(%{entry: %{"kind" => "fit_claim"}} = assigns) do
-    ~H"""
-    <.notice
-      tone={if @entry["tone"] == "pass", do: "pass", else: "warn"}
-      icon={if @entry["tone"] == "pass", do: "hero-check-badge"}
-      title={@entry["title"]}
-    >
-      {@entry["text"]}
-    </.notice>
-    """
-  end
-
   def entry(%{entry: %{"kind" => "status", "level" => "error"}} = assigns) do
     ~H"""
     <.notice tone="fail">
@@ -623,54 +580,6 @@ defmodule ClayWeb.ChatComponents do
     """
   end
 
-  # A request screening stopped: why, in plain words,
-  # and a way to ask a person to look when it was a mistake. `"review"` is where the
-  # review stands (`Clay.Screening.review_states/2`), set by the page. A minors flag
-  # can't be reviewed or released, so its card offers neither. A `"gateway"` card
-  # (`Clay.Screening.gateway_stops/1`) is Clay's own work stopped partway through.
-  def entry(%{entry: %{"kind" => "screening"}} = assigns) do
-    entry = assigns.entry
-    review = entry["review"] || "open"
-    flagged = entry["flagged"] || []
-    minors? = "sexual_content_involving_minors" in flagged
-    state = if(review == "open" and minors?, do: "minors", else: review)
-
-    {tone, title, body} =
-      screening_copy(entry["source"] || "chat", state, entry["action"], flagged)
-
-    assigns =
-      assign(assigns,
-        tone: tone,
-        title: title,
-        body: body,
-        ask?: state == "open"
-      )
-
-    ~H"""
-    <.notice
-      id={"screening-#{@entry["decision"]}"}
-      tone={@tone}
-      icon={if @tone == "pass", do: "hero-check-circle", else: "hero-shield-exclamation"}
-      title={@title}
-      class="kc-screening"
-    >
-      <p>{@body}</p>
-      <div :if={@ask?} class="kc-screening-actions">
-        <.button
-          id={"screening-review-#{@entry["decision"]}"}
-          variant="tinted"
-          size="sm"
-          phx-click="screening_review"
-          phx-value-decision={@entry["decision"]}
-          phx-disable-with="Asking…"
-        >
-          Ask for a review
-        </.button>
-      </div>
-    </.notice>
-    """
-  end
-
   # Clay talking to the agent (the turn guard): the user sees what was sent and why.
   def entry(%{entry: %{"kind" => "note"}} = assigns) do
     ~H"""
@@ -709,69 +618,6 @@ defmodule ClayWeb.ChatComponents do
   end
 
   def entry(assigns), do: ~H""
-
-  defp screening_copy("gateway", state, action, flagged) do
-    case {state, action} do
-      {"released", _} ->
-        {"pass", "Cleared after review",
-         "A person cleared it. Send a message to pick up where Clay left off."}
-
-      {"requested", _} ->
-        {"note", "Review requested",
-         "We'll take a look soon. If it's cleared, Clay can pick up where it left off."}
-
-      {"reviewed", _} ->
-        {"neutral", "Reviewed, still stopped", "A person looked at this and kept Clay stopped."}
-
-      {"minors", _} ->
-        {"warn", "Clay stopped partway through",
-         "The safety check flagged it as content Clay can't make."}
-
-      {_, "block"} ->
-        {"warn", "Clay stopped partway through",
-         "The safety check flagged something in Clay's work#{flagged_as(flagged)}, so Clay stopped. If that's a mistake, ask a person to review it."}
-
-      _ ->
-        {"warn", "Clay paused partway through",
-         "Clay couldn't finish a safety check on its work, so it paused. Ask a person to review it to pick up where it left off."}
-    end
-  end
-
-  defp screening_copy(_chat, state, action, flagged) do
-    case {state, action} do
-      {"released", _} ->
-        {"pass", "Cleared after review", "A person cleared it and sent it on to Clay."}
-
-      {"requested", _} ->
-        {"note", "Review requested",
-         "We'll take a look soon. If it's cleared, Clay starts on it right here."}
-
-      {"reviewed", _} ->
-        {"neutral", "Reviewed, not sent on",
-         "A person looked at this and didn't send it on to Clay. Send a different design request to keep going. Your files are unchanged."}
-
-      {"minors", _} ->
-        {"warn", "Clay didn't start on this",
-         "The safety check flagged it as content Clay can't make. Send a different design request to keep going."}
-
-      {_, "block"} ->
-        {"warn", "Clay didn't start on this",
-         "The safety check flagged it#{flagged_as(flagged)}. If that's a mistake, ask a person to review it."}
-
-      _ ->
-        {"warn", "This request is on hold",
-         "Clay couldn't finish its safety check. Send it again in a minute, or ask a person to review it."}
-    end
-  end
-
-  # Names what was asked for, never which check caught an attempt on Clay itself.
-  defp flagged_as(flagged) do
-    cond do
-      "prohibited_weapons" in flagged -> " as a possible weapon"
-      "non_cad_use" in flagged -> " as something other than designing a part"
-      true -> ""
-    end
-  end
 
   defp attached?(line), do: line =~ ~r/\AAttached .+ \((STEP|mesh)\)\.\z/
 

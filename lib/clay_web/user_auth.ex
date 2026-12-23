@@ -55,7 +55,7 @@ defmodule ClayWeb.UserAuth do
 
   # Local Clay has one trusted user, so it signs in as that owner instead of asking.
   defp anonymous_or_local_owner(conn) do
-    if Application.get_env(:clay, :local_owner, false) and not Clay.Hosted.enabled?() do
+    if Application.get_env(:clay, :local_owner, false) do
       user = Accounts.local_owner!()
 
       conn

@@ -13,65 +13,14 @@ defmodule Clay.Cli do
   require Logger
 
   def py(args, opts \\ []) do
-    with :ok <- py_available(args),
-         :ok <- processing_available(args) do
-      run_py(args, opts)
-    end
-  end
-
-  defp processing_available(["mat" | _]), do: :ok
-
-  defp processing_available(args) do
-    command = List.first(args)
-
-    with :ok <- Clay.Uploads.worker_only() do
-      args
-      |> Enum.chunk_every(2, 1, :discard)
-      |> Enum.filter(fn [flag, _] ->
-        flag in ~w(--input --mesh --model --ref --stl) or
-          (flag == "--image" and command in ["trace", "mat-check", "fit-coupon"])
-      end)
-      |> Enum.reduce_while(:ok, fn [flag, path], :ok ->
-        result =
-          if flag == "--image",
-            do: Clay.Uploads.Validation.validate_image(path),
-            else: Clay.Uploads.Validation.validate(path)
-
-        case result do
-          :ok -> {:cont, :ok}
-          error -> {:halt, error}
-        end
-      end)
-    end
-  end
-
-  defp py_available(["image3d" | _]), do: Clay.Hosted.local_only()
-
-  defp py_available(_) do
-    if Clay.Hosted.enabled?() and
-         not File.dir?(Path.join(Application.fetch_env!(:clay, :py_project), ".venv")),
-       do: {:error, Clay.Hosted.message()},
-       else: :ok
-  end
-
-  defp run_py(args, opts) do
     uv = System.find_executable("uv") || Path.expand("~/.local/bin/uv")
     project = Application.fetch_env!(:clay, :py_project)
 
-    argv =
-      ["run", "--quiet"] ++ Clay.Hosted.uv_flags() ++ ["--project", project, "clay-py" | args]
-
-    opts =
-      Keyword.update(opts, :env, Clay.Hosted.env(), fn env ->
-        Enum.reject(env, fn {key, _} -> key in ["CLAY_HOSTED", "CLAY_ROLE"] end) ++
-          Clay.Hosted.env()
-      end)
-
-    run(uv, argv, opts)
+    run(uv, ["run", "--quiet", "--project", project, "clay-py" | args], opts)
   end
 
   def capture(args, opts \\ []) do
-    with :ok <- Clay.Hosted.mac_only() do
+    with :ok <- Clay.Local.mac_only() do
       run(Application.fetch_env!(:clay, :capture_bin), args, opts)
     end
   end

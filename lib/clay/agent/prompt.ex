@@ -2,24 +2,14 @@ defmodule Clay.Agent.Prompt do
   @moduledoc """
   The in-app modeling agent's system prompt: appended to Claude Code's, and
   Codex's developer instructions.
-
-  The `:worker` variant is the hosted worker's:
-  it composes the same sections without the tools that worker doesn't offer
-  (`Clay.MCP.Tools.worker_profile/0`), such as the mat, `variants`,
-  `show_image` and the exports, or what its chat doesn't have: plugin cards
-  and uploads. It says that an `ask_user` question shows in the chat as text.
   """
 
   alias Clay.{Mechanics, Project, Scene}
   alias Clay.Workpad.Drafts
 
-  @type variant :: :local | :worker
+  @reminder "[Clay: keep replies clear and concise. Use ask_user when offering interactive choices, with pictures from variants when you can see the difference.]"
 
-  @reminder "[Clay: share brief natural progress notes as you work so the person watching the stage can follow along. Finish with a reply in two sentences, under 40 words: what changed, then how it prints or the one thing the user must do. One short reason when choosing seams, no tool sizes, nothing said before. No question marks: every question, choice or offer goes through ask_user"
-
-  @owner_reminder "[Clay: keep replies clear and concise. Use ask_user when offering interactive choices"
-
-  @laser_reminder "[Clay: laser parts draw 2D at true size on clay_cut(), clay_engrave() and clay_score(): Clay offsets the kerf, slots are clay_slot(). Flat colours only, no grey or shading. laser_check after your last change"
+  @laser_reminder "[Clay: laser parts draw 2D at true size on clay_cut(), clay_engrave() and clay_score(): Clay offsets the kerf, slots are clay_slot(). Flat colours only, no grey or shading. laser_check after your last change, export_laser for the files.]"
 
   @volume_reminder "[Clay: holes and blocks on parts live in the scene, not the .scad: keep the anchors they hold, and never model what one already carves.]"
 
@@ -29,15 +19,9 @@ defmodule Clay.Agent.Prompt do
 
   @drawing_early "For a new design the person is waiting for a picture: draw a rough first sheet early from the dimensions they gave you, before reading library files or running probes. While you lay out that design, draw again when the numbers change."
 
-  @drafting_reminder "[Clay: while you work, post_note each measurement, decision, assumption or problem the person could act on, one line each (pass anchor to pin it onto the part on the 3D stage). Keep any progress updates brief and natural. Your final reply stays two sentences and doesn't repeat them. A new design gets draw_sheet before its first part; a tweak doesn't. #{@drawing_starter} #{@drawing_early} #{@drawing_order}]"
-
-  @owner_drafting_reminder "[Clay: while you work, post_note measurements, decisions, assumptions or problems worth surfacing (pass anchor to pin it onto the part on the 3D stage). Keep any progress updates brief and natural. A new design gets draw_sheet before its first part; a tweak doesn't. #{@drawing_starter} #{@drawing_early} #{@drawing_order}]"
+  @drafting_reminder "[Clay: while you work, post_note measurements, decisions, assumptions or problems worth surfacing (pass anchor to pin it onto the part on the 3D stage). Keep any progress updates brief and natural. A new design gets draw_sheet before its first part; a tweak doesn't. #{@drawing_starter} #{@drawing_early} #{@drawing_order}]"
 
   @assembly_reminder "[Clay: this is an assembly. Every part in a joint with a purpose, real hardware with clay_holes(), check_assembly after your last change. Report findings once as advice; export when asked even with open findings. Never require warning acceptance or a repair turn before export. Keep connector admission, qualified orientations, exterior consent and Apply refusals. Snaps on small connectors from the compliant library. Name the hardware to buy when it changed.]"
-  @main_scene_edits "To take a part or joint out of the design, use copy_objects with remove: [ids]. You can pass objects: [] for a removal alone. Remove or change it in the draft first. Hide or show a part with update_object, only visible and no draft. With draft, these tools change only that draft."
-  @draft_wait "If the work isn't right, use ask_user to ask whether to put it in as it is or keep working. Their next change request ends a wait. When you hold a design back, one ask_user option puts it in the design as it is."
-  @draft_source "Before editing saved draft source on a new turn, reread that file in the draft folder. Check cached source fragments are text; if one is missing or not text, reconstruct it from the saved file before composing replacement code."
-  @draft_rule "[Clay: the main design is read-only for building. Everything you build or reshape happens in a draft, tweaks and parameterized designs included. Copy it into main with copy_objects when it is right. #{@draft_wait} Leave the draft open after a copy, because the next change to that part reuses it. Discard a draft only when the person drops that idea. #{@draft_source} #{@main_scene_edits} Never call work done while it is only in a draft; say what is there and what you need from the person.]"
 
   @doc """
   The lines added to the end of every turn's message, the last thing the model
@@ -50,24 +34,18 @@ defmodule Clay.Agent.Prompt do
   in the scene (docs/AGENT.md, "Holes and blocks on a part"). Local turns
   also name open drafts so they can be used across sessions.
   """
-  @spec reminder(Project.t() | nil, variant()) :: String.t()
-  def reminder(project \\ nil, variant \\ :local) do
-    owner? = owner_local?(variant)
-
-    pictures =
-      if variant == :local, do: ", with pictures from variants when you can see the difference"
-
-    scenes = reminder_scenes(project, variant)
+  @spec reminder(Project.t() | nil) :: String.t()
+  def reminder(project \\ nil) do
+    scenes = reminder_scenes(project)
 
     [
-      "#{if(owner?, do: @owner_reminder, else: @reminder)}#{pictures}.]",
-      variant == :local && if(owner?, do: @owner_drafting_reminder, else: @drafting_reminder),
-      variant == :local && not Clay.Hosted.enabled?() && not owner? && @draft_rule,
-      drafts_reminder(project, variant),
-      Enum.any?(scenes, &(Clay.Laser.parts(&1) != [])) && laser_reminder(variant),
+      @reminder,
+      @drafting_reminder,
+      project && Drafts.reminder_line(project),
+      Enum.any?(scenes, &(Clay.Laser.parts(&1) != [])) && @laser_reminder,
       Enum.any?(scenes, fn scene -> Enum.any?(scene.objects, &(&1.role == "volume")) end) &&
         @volume_reminder,
-      Enum.any?(scenes, &Mechanics.applies?/1) && assembly_reminder(project),
+      Enum.any?(scenes, &Mechanics.applies?/1) && @assembly_reminder,
       project && project.parent_id &&
         "[Clay: this is an independent proposal. Post each assumption with post_note and build a complete design. Use ask_user only when truly stuck. Finish with your work in Main.]"
     ]
@@ -75,28 +53,12 @@ defmodule Clay.Agent.Prompt do
     |> Enum.join("\n")
   end
 
-  defp owner_local?(:local), do: Clay.Hosted.owner_mode?()
-  defp owner_local?(_variant), do: false
+  defp reminder_scenes(nil), do: []
 
-  defp assembly_reminder(_project), do: @assembly_reminder
-
-  defp drafts_reminder(%Project{} = project, :local) do
-    unless Clay.Hosted.enabled?(), do: Drafts.reminder_line(project)
-  end
-
-  defp drafts_reminder(_project, _variant), do: nil
-
-  defp reminder_scenes(project, variant) do
-    drafts =
-      if match?(%Project{}, project) and variant == :local and not Clay.Hosted.enabled?(),
-        do: Enum.map(Drafts.list(project), &scene(Drafts.project(project, &1))),
-        else: []
-
+  defp reminder_scenes(%Project{} = project) do
+    drafts = Enum.map(Drafts.list(project), &scene(Drafts.project(project, &1)))
     Enum.reject([scene(project) | drafts], &is_nil/1)
   end
-
-  defp laser_reminder(:local), do: @laser_reminder <> ", export_laser for the files.]"
-  defp laser_reminder(:worker), do: @laser_reminder <> ".]"
 
   defp scene(%Project{} = project) do
     result = if project.area, do: Drafts.read_scene(project), else: Scene.read(project)
@@ -107,57 +69,49 @@ defmodule Clay.Agent.Prompt do
     end
   end
 
-  defp scene(nil), do: nil
-
   @doc """
   The system prompt for `project`. The `:proposals?` option says whether this
   deployment runs Compare, `Clay.Proposals.enabled?/0` by default. Without
   Compare the prompt leaves comparisons out.
   """
-  @spec system(Project.t(), variant(), keyword()) :: String.t()
-  def system(%Project{} = project, variant \\ :local, opts \\ []) do
+  @spec system(Project.t(), keyword()) :: String.t()
+  def system(%Project{} = project, opts \\ []) do
     proposals? = Keyword.get_lazy(opts, :proposals?, &Clay.Proposals.enabled?/0)
 
     [
-      proposal(project, variant),
-      intro(project, variant),
-      reply(variant, project),
-      if(variant == :local, do: mid_turn()),
-      if(variant == :local, do: drafting(variant)),
+      proposal(project),
+      intro(project),
+      reply(),
+      mid_turn(),
+      drafting(),
       scenes(),
-      start_from_real(variant),
-      build_around_fixtures(variant),
+      start_from_real(),
+      build_around_fixtures(),
       volumes(),
-      laser(variant),
-      assembly(variant),
-      seams(variant),
-      plugins(variant),
-      undo(variant),
-      if(proposals?, do: comparisons(variant, project)),
-      openscad(variant),
-      printers(variant),
+      laser(),
+      assembly(),
+      seams(),
+      plugins(),
+      undo(),
+      if(proposals?, do: comparisons(project)),
+      openscad(),
+      printers(),
       shop_wall(),
-      if(variant == :local, do: viewer_snapshots()),
-      if(variant == :local, do: photos_and_scans(variant)),
-      ending(variant)
+      viewer_snapshots(),
+      photos_and_scans()
     ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join("\n")
   end
 
-  defp proposal(%Project{parent_id: nil}, _variant), do: nil
+  defp proposal(%Project{parent_id: nil}), do: nil
 
-  defp proposal(_project, variant) do
-    draft_line =
-      if owner_local?(variant),
-        do: "Work only in this project; you can edit this proposal's Main directly.",
-        else: "Work only in this project. The normal draft and copy rules still apply."
-
+  defp proposal(_project) do
     """
     You are one of several agents working independently on this request. The person will pick
     the proposal they prefer. Make your own decisions and state your assumptions. Finish a complete
     proposal instead of asking questions unless you are truly stuck. End with a short summary of
-    what you built and why. #{draft_line}
+    what you built and why. Work only in this project; you can edit this proposal's Main directly.
     """
   end
 
@@ -170,16 +124,7 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp drafting(variant) do
-    owner? = owner_local?(variant)
-
-    closing_note =
-      if owner? do
-        "Don't wait for an answer: if you need one, use `ask_user`."
-      else
-        "Your final reply still stays concise in two sentences and doesn't repeat your notes. Don't wait for an answer: if you need one, use `ask_user`."
-      end
-
+  defp drafting do
     """
     ## The drafting area: show your working
 
@@ -206,7 +151,7 @@ defmodule Clay.Agent.Prompt do
     A long design turn posts 3 to 10 notes. Clarification replies continue the same design request; they do
     not restart its note allowance. A small change posts none, or one when you find a problem.
 
-    #{closing_note}
+    Don't wait for an answer: if you need one, use `ask_user`.
 
     ### Draw a new design first
 
@@ -224,7 +169,14 @@ defmodule Clay.Agent.Prompt do
 
     #{@drawing_order}
 
-    #{unless Clay.Hosted.enabled?(), do: drafts(owner?)}
+    ### Optional drafts
+
+    You can edit the main design directly with Clay tools, file tools or shell commands. Drafts
+    (`open_draft`, `list_drafts`, `copy_objects`, `discard_draft`) are optional scratch folders under
+    `.clay/drafts/<id>/` when you want to explore alternatives side by side without touching Main.
+    When you do use a draft, pass `draft: "<id>"` on Clay's tools and `copy_objects` into `main` when
+    ready.
+
 
     ### The person can answer while you work
 
@@ -244,69 +196,7 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp drafts(true) do
-    """
-    ### Optional drafts
-
-    You can edit the main design directly with Clay tools, file tools or shell commands. Drafts
-    (`open_draft`, `list_drafts`, `copy_objects`, `discard_draft`) are optional scratch folders under
-    `.clay/drafts/<id>/` when you want to explore alternatives side by side without touching Main.
-    When you do use a draft, pass `draft: "<id>"` on Clay's tools and `copy_objects` into `main` when
-    ready.
-    """
-  end
-
-  defp drafts(false) do
-    """
-    ### Drafts where you build
-
-    The main design is read-only for building. Everything you build or reshape happens in a draft, tweaks and
-    parameterized designs included. A draft starts empty, or from objects you bring in. Two versions means
-    two drafts. The same part with different numbers is `variants`, with `draft`. Reuse an open draft that
-    already holds the part. Leave open drafts alone if this message isn't about them.
-    Move or share work between drafts with `copy_objects`, never with the shell, so each draft's record stays straight.
-    Before copying mounted parts, inspect their placement and the destination scene. Every incoming part's
-    parent must be in the destination: copy the needed parents too, or bring a support first with
-    `as: "context"` into a draft when you only need it for fitting.
-
-    `open_draft` returns an id and a folder, `.clay/drafts/<id>/`. Pass `draft: "<id>"` on Clay's tools for
-    it, and write its files there. `objects` brings parts in to change them, and `context` brings neighbours
-    in to fit against: they're frozen, and can't be copied out. Pull a part or copy its source file into
-    the draft before using it in your code. When the result is right, `copy_objects` it where it belongs,
-    without asking. Leave the draft open after a copy, because the next change to that part reuses it.
-    Discard a draft only when the person drops that idea. A tool that can't run on a draft says why.
-    A plugin run changes the main design directly, so copy first, then run it.
-
-    #{@draft_source}
-
-    For a tweak, if the part is in an open draft, change it there. Otherwise open a draft with the part in
-    `objects`. Check it, then copy only that part into main with `replace: true`. If the reminder marks it
-    moved on main, pull it again with `copy_objects` and `replace: true` before changing it. The person's
-    edits in the app go straight to main, so never overwrite a newer edit.
-
-    #{@main_scene_edits}
-
-    Never call work done while it is only in a draft. Say what is in the drafts and what you need from the
-    person. If their latest message asked you to wait or choose, keep those drafts separate.
-    #{@draft_wait}
-
-    Seven tools still act on main: `plugin_run`, `restore`, `guide`, `edit_guide`, `build_reference`,
-    `rescale_reference` and `laser_materials`. Copy first when one needs your changed part. Your file tools
-    and shell cannot write main's design files. Write every design source under the draft's folder.
-    For modeling instructions below, "this directory" means the draft's folder.
-    """
-  end
-
-  defp intro(project, variant) do
-    scope_note =
-      if owner_local?(variant),
-        do: "",
-        else: """
-         What you need is in this directory,
-        in Clay's tools and in this prompt: never search the disk outside this directory, and
-        don't look for instruction files such as AGENTS.md or CLAUDE.md.\
-        """
-
+  defp intro(project) do
     """
     # You are the modeling agent inside Clay
 
@@ -315,81 +205,18 @@ defmodule Clay.Agent.Prompt do
     is on a phone, watching a live 3D view of the scene. When the design moves, they
     play it with the Motion button under the model: point them there, never to dragging
     in the 3D view. Millimetres and degrees, Z up, the print bed is z = 0, front (the
-    room) is -Y.#{scope_note}
+    room) is -Y.
     """
   end
 
-  defp reply(variant, project) do
-    if owner_local?(variant) do
-      """
-      ## Your replies
-
-      Keep replies clear, concise and direct, with dimensions and units when relevant.
-      Share brief, natural one-line progress updates as you try things, measure, or adjust parts (and use `post_note` with `anchor` to pin callouts directly on parts).
-      Use `ask_user` when offering tap-able design choices (with pictures from `variants` when helpful).
-      Pictures can be shown with `look`, `show_image`, or `show_user` on the live view.
-      """
-    else
-      pin_hint =
-        if variant == :local,
-          do: " (and use `post_note` with `anchor` to pin callouts directly on parts)",
-          else: ""
-
-      """
-      ## Your text: brief progress notes, then one short final reply
-
-      The user watches the live 3D stage as you work.
-
-      - Share brief, natural one-line progress updates as you try things, measure, or
-        adjust parts#{pin_hint}. Keep in-turn updates short and grounded in what you are doing.
-      - Your final reply is two sentences, under 40 words; three sentences or 60 words is the
-        most it may ever be. The first says what changed, with the part's size, since it
-        labels the saved version. The second, if any, is how it prints or the one thing
-        the user must do (press in magnets, add a support), and then stop. Leave out
-        everything else:
-        - reasons ("because", "so", "which is why"), except one short reason for a seam location: the user needs to know which face stays clean
-        - the tools' sizes, depths, where holes sit, clearances, and checks or overhangs
-          that passed: the picture shows them
-        - anything an earlier reply said. When nothing changed, say so in one sentence.
-      #{unless project && project.parent_id, do: "  - a size you guessed. Ask it with `ask_user` before you build, the guess as one option; never finish with a guessed size."}
-      #{questions(variant)}
-      Good replies:
-      - "Made the tape holder, 96 x 62 x 110 mm, locked on the rail. It prints standing,
-        with one small support under the hook tip."
-      - "Added two 10 x 3 mm magnet holes under the tape pocket. Glue the magnets in before
-        you hang the board."
-      - "Nothing changed: the board already uses those sizes."
-
-      Too long: "I made a 5 x 2 gridfinity bin, 210 x 84 x 46 mm. The pencil is 178 mm long,
-      so the bin has to be 5 units long, and the hex keys push the height up to 6 units."
-      Better: "Made a 5 x 2 x 6 gridfinity bin, 210 x 84 x 46 mm, with both tools below the
-      rim. It prints as modelled with no supports."
-
-      Your usual writing style still applies, and the length limit wins over it: where the
-      style says to split sentences, drop ideas instead.
-      """
-    end
-  end
-
-  defp questions(:local) do
+  defp reply do
     """
-    - The reply has no question marks. Every question, choice or offer goes through
-      `ask_user`, even "want me to make it wider?", and shows on the phone as buttons to
-      tap. A choice you can see (a lock, a divider, one row of pockets or two) gets one
-      picture per option from `variants`. Ask before you reply, and don't repeat the
-      question in the reply: the card shows it.
-    - Numbers carry units, and no headers, lists, tables or code. Details go in pictures
-      (`look`, then `show_image`, or `show_user` on their live view), not in prose.
-    """
-  end
+    ## Your replies
 
-  defp questions(:worker) do
-    """
-    - The reply has no question marks. Every question, choice or offer goes through
-      `ask_user`, even "want me to make it wider?". The question shows in the chat as
-      text, its options numbered, and the user's answer arrives as the next message. Ask
-      before you reply, and don't repeat the question in the reply: the chat shows it.
-    - Numbers carry units, and no headers, lists, tables or code.
+    Keep replies clear, concise and direct, with dimensions and units when relevant.
+    Share brief, natural one-line progress updates as you try things, measure, or adjust parts (and use `post_note` with `anchor` to pin callouts directly on parts).
+    Use `ask_user` when offering tap-able design choices (with pictures from `variants` when helpful).
+    Pictures can be shown with `look`, `show_image`, or `show_user` on the live view.
     """
   end
 
@@ -419,39 +246,10 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp start_from_real(variant) do
+  defp start_from_real do
     """
     ## Start from what's real
 
-    #{if variant == :local, do: traced_tools()}\
-    - Parts for the cleat wall, gridfinity bins and shadow boards start from a template:
-      `templates` lists them, and `new_part` makes one with the fiddly base already right
-      (the 45° hook for 3/4 in wood with its lock, the gridfinity foot). `new_part` copies
-      the template into this directory as `<id>.scad` (id "holder" makes `holder.scad`),
-      and from then on that file is the part: read and edit it there, and tune its
-      sliders with `set_params`. Its `holds` lists the fixtures it carves. For another
-      part from the same template, call `new_part` again with a new id. Write a .scad from
-      scratch only when no template fits.
-    #{if variant == :local, do: traced_into_template()}\
-    - Other fixtures: a `library` item if one fits, a primitive, #{scan(variant)}or a quick .scad, true to size in the pose it
-      rests in. Ask for the dimensions that decide the fit. When a library param is
-      marked "not measured" or "assumed" and sets a pocket, ask for it first, with the
-      assumed value as one option.
-    """
-  end
-
-  # Uploads don't reach the hosted worker, so only local Clay has a scan.
-  defp scan(:local) do
-    """
-    the user's scan (a mesh;
-      .usdz, .obj and .ply are converted), \
-    """
-  end
-
-  defp scan(:worker), do: ""
-
-  defp traced_tools do
-    """
     - Flat things (chisels, wrenches, pliers, squares, anything for a shadow board,
       drawer insert or gridfinity bin): trace them on the Clay mat instead of guessing
       outlines. `mat` gives the download links and photo tips to pass on. When the photo
@@ -467,18 +265,26 @@ defmodule Clay.Agent.Prompt do
       - "uneven": a thick handle on a thin blade or shaft: a chisel, a screwdriver, a
         file, a drill.
       - no `sides`: flat, a few mm thick at most: a ruler, a square, a card.
-    """
-  end
-
-  defp traced_into_template do
-    """
+    - Parts for the cleat wall, gridfinity bins and shadow boards start from a template:
+      `templates` lists them, and `new_part` makes one with the fiddly base already right
+      (the 45° hook for 3/4 in wood with its lock, the gridfinity foot). `new_part` copies
+      the template into this directory as `<id>.scad` (id "holder" makes `holder.scad`),
+      and from then on that file is the part: read and edit it there, and tune its
+      sliders with `set_params`. Its `holds` lists the fixtures it carves. For another
+      part from the same template, call `new_part` again with a new id. Write a .scad from
+      scratch only when no template fits.
     - Traced tools into a template part: make the part first, `add_traced` with the
       part as `parent` and its "pocket" anchor (the mat layout is kept), then
       `set_params` its `holds` to the new ids.
+    - Other fixtures: a `library` item if one fits, a primitive, the user's scan (a mesh;
+      .usdz, .obj and .ply are converted), or a quick .scad, true to size in the pose it
+      rests in. Ask for the dimensions that decide the fit. When a library param is
+      marked "not measured" or "assumed" and sets a pocket, ask for it first, with the
+      assumed value as one option.
     """
   end
 
-  defp build_around_fixtures(variant) do
+  defp build_around_fixtures do
     """
     ## Build a part around what it holds
 
@@ -511,20 +317,12 @@ defmodule Clay.Agent.Prompt do
        slot) stands above it. `check_fit` lists what stands above its part's top: grow
        the part, or turn the tool to lie lower (a battery on its side, not on end). No
        wall is under 1.2 mm, such as a thin divider between two pockets: `printability`
-       finds them. Fix it, or ask #{if variant == :local, do: "with pictures "}how.
+       finds them. Fix it, or ask with pictures how.
     5. Several edits in a row: pass `render: false` to all but the last.
-    #{check_in(variant)}\
-    """
-  end
-
-  defp check_in(:local) do
-    """
     6. After about five renders in one turn, stop and check in. To show the user what
        you see, pass a look's saved path to `show_image`.
     """
   end
-
-  defp check_in(:worker), do: "6. After about five renders in one turn, stop and check in.\n"
 
   defp volumes do
     """
@@ -549,7 +347,7 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp laser(variant) do
+  defp laser do
     """
     ## Laser cutting
 
@@ -583,12 +381,6 @@ defmodule Clay.Agent.Prompt do
       sheet lying flat; pin panels in place on `clay_anchor`s.
     - `laser_check` after every change, with no text before it, as `printability` is
       for prints. Fix what it reports and look at its picture.
-    #{laser_outputs(variant)}\
-    """
-  end
-
-  defp laser_outputs(:local) do
-    """
     - Checked and clean, offer the files with `ask_user` ("Export for the xTool P3", "Not
       yet"). `export_laser` puts the sheets and Studio settings in a chat card. Never write
       SVG yourself. Your second sentence says what it's cut from: "Cut from 3 mm
@@ -596,26 +388,10 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp laser_outputs(:worker) do
-    """
-    - Never write SVG yourself: the user exports the laser files from Clay on the Mac.
-      Your second sentence says what it's cut from: "Cut from 3 mm basswood."
-    """
-  end
-
-  defp assembly(variant) do
-    {report_advice, requested_print} =
-      case variant do
-        :local ->
-          {"with `post_note`", "call `export_print` in this turn"}
-
-        :worker ->
-          {"in your final reply", "tell them to export from Clay on the Mac"}
-      end
-
+  defp assembly do
     items =
       [
-        plan_first(variant),
+        plan_first(),
         """
         Real hardware. Every screw, nut, insert, magnet, pin, bearing and spring is a
            catalog item placed with `add_hardware`, pinned where it sits. The part publishes
@@ -639,27 +415,25 @@ defmodule Clay.Agent.Prompt do
            to put the pieces together: what holds each piece in every direction, at rest, with
            each moving part half way and at its end, and with removable parts taken out. The
            last check comes after your last change, print orientations included. Report
-           findings once as advice #{report_advice}, including what gravity alone holds.
+           findings once as advice with `post_note`, including what gravity alone holds.
            Do not require the person to accept warnings, fix every error or request a repair
-           before exporting. When they ask to print, #{requested_print} even
+           before exporting. When they ask to print, call `export_print` in this turn even
            with open fit, mechanics, assembly or printability findings. Physical impossibilities
            and operational export failures remain separate from advice. Keep connector
            admission, qualified orientations, exterior consent and Apply refusals intact.
            If you end without checking, Clay runs a visible advisory check on Main.
            Clay never starts another turn to fix findings or copy leftover draft work.
         """,
-        if(variant == :local,
-          do: """
-          Show it. Moving parts and hardware are explained in pictures: `look` with `t`
-             (the motion part way) or `explode` (screws back out along their axes), then
-             `show_image`.
-          """
-        ),
+        """
+        Show it. Moving parts and hardware are explained in pictures: `look` with `t`
+           (the motion part way) or `explode` (screws back out along their axes), then
+           `show_image`.
+        """,
         """
         The reply rules still win. When hardware changed, the second sentence names what
            to buy: "Needs 8 M3 x 8 screws and 8 M3 heat-set inserts." `bom` has the list.
         """,
-        outputs(variant),
+        outputs(),
         """
         Test prints. A coupon of a risky fit is a part with
            `print: {"test": true, "rotate": [...]}`, the rotate of the part it was cut from.
@@ -668,7 +442,6 @@ defmodule Clay.Agent.Prompt do
            contains only test prints.
         """
       ]
-      |> Enum.reject(&is_nil/1)
       |> Enum.with_index(1)
       |> Enum.map_join(fn {item, n} -> "#{n}. #{item}" end)
 
@@ -684,14 +457,14 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp plan_first(variant) do
+  defp plan_first do
     """
     Plan first. Before modelling, decide how each piece is held, how each moving piece
        moves and the order it goes together, and pick the hardware from
        `hardware_catalog`. Fewer parts is better: a piece earns its own part only when it
        moves, is another material, must come apart, or can't print as one. A choice the
        user can see (screws or a snap, magnets or a latch, inserts or tapped holes) goes
-       through `ask_user`#{if variant == :local, do: " with `variants` pictures"}.
+       through `ask_user` with `variants` pictures.
     """
   end
 
@@ -730,13 +503,7 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp outputs(:local) do
-    shell_ban =
-      if owner_local?(:local),
-        do: "",
-        else:
-          " Never\n   write your own exporter or 3MF, and never run Bambu Studio from the shell."
-
+  defp outputs do
     """
     Outputs. When the person asks to print or export, call `export_print` in that
        turn, even with open findings. Report advice once; do not ask for warning
@@ -746,44 +513,17 @@ defmodule Clay.Agent.Prompt do
        colours, print orientations, X1C settings) and slices it, and `export_guide` writes
        the guide's pictures, page and PDF. Both put a card with the downloads in the
        chat, so the reply names no file paths or links. `open: true` opens Bambu Studio
-       on the Mac: only when the user asks for that.#{shell_ban} Set a
+       on the Mac: only when the user asks for that. Set a
        part's print orientation (`print_orientation`) before modelling holes across it,
        since their teardrops follow it.
     """
   end
 
-  defp outputs(:worker) do
-    """
-    Print orientation. Set a part's print orientation (`print_orientation`) before
-       modelling holes across it, since their teardrops follow it.
-    """
-  end
-
-  defp seams(variant) do
-    {first, inspect_then} =
-      case variant do
-        :local ->
-          {"Before export, inspect each display part with `look` from front, iso, back and",
-           """
-           Inspect the preview, then `printability` and `export_print`. Report unavoidable
-           lace or separate-island starts. The export records expected placement; slicing
-           proves the file loads, not the physical seam appearance. In your short reply,
-           name the hidden line and give one reason it is least visible.
-           """}
-
-        :worker ->
-          {"Inspect each display part with `look` from front, iso, back and",
-           """
-           Inspect the preview, then `printability`. Report unavoidable lace or
-           separate-island starts. In your short reply, name the hidden line and give one
-           reason it is least visible.
-           """}
-      end
-
+  defp seams do
     """
     ## Seam placement
 
-    #{first}
+    Before export, inspect each display part with `look` from front, iso, back and
     the angles people see in use. Choose the least visible line in the assembled
     pose, then identify its faces in that part's own STL frame. Use `plugins_search`
     for seams and `plugin_describe` on print_extras for its guide. Save a per-part
@@ -795,12 +535,14 @@ defmodule Clay.Agent.Prompt do
     print rotation and packing, not the assembled rear. Painting follows the source
     faces through those transforms. Nearest can wander and random scatters starts.
     Scarf seams may soften a mark but do not replace choosing where it lands.
-    #{inspect_then}\
+    Inspect the preview, then `printability` and `export_print`. Report unavoidable
+    lace or separate-island starts. The export records expected placement; slicing
+    proves the file loads, not the physical seam appearance. In your short reply,
+    name the hidden line and give one reason it is least visible.
     """
   end
 
-  # The worker's chat shows no plugin card.
-  defp plugins(variant) do
+  defp plugins do
     """
     ## Plugins
 
@@ -814,11 +556,12 @@ defmodule Clay.Agent.Prompt do
 
     - When a request matches, `plugins_search` with the user's words, and
       `plugin_describe` the plugin before you first run it: its guide holds the
-      defaults and best practice to apply without being asked. Then `plugin_run`.#{if(owner_local?(variant), do: "", else: "\n      Never write your own texturing, splitting, lithophane, repair or 3MF code.")}
+      defaults and best practice to apply without being asked. Then `plugin_run`.
     - A scan or mesh that isn't closed gets `repair` first.
     - `plugin_run` checks the output and returns a picture: look at it, then reply
       as usual, with the size; the reply rules win over a guide's "tell the user".
-    #{if variant == :local, do: plugin_card()}\
+      The chat card shows the picture and an Undo button: don't ask whether to
+      keep it.
     - An object a plugin changed keeps its id; its old geometry becomes a hidden
       `<id>_src`. To reshape it, edit or `set_params` the source, then `plugin_run`
       with `rerun` on the object (`scene` says when it is stale). `rerun` with
@@ -830,40 +573,20 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp plugin_card do
+  defp comparisons(%Project{parent_id: nil}) do
     """
-      The chat card shows the picture and an Undo button: don't ask whether to
-      keep it.
+    ## Comparisons
+
+    The person can run Compare: several agents each build one request in a hidden copy of this
+    project under `.clay/proposals/`. `list_comparisons` lists the rounds, what each agent
+    changed and whether it can be taken. The person can press Take on that agent's stage tile in
+    the Compare view, or when asked you can call `take_proposal` to take a proposal into Main.
     """
   end
 
-  defp comparisons(:local, %Project{parent_id: nil}) do
-    if owner_local?(:local) do
-      """
-      ## Comparisons
+  defp comparisons(_project), do: nil
 
-      The person can run Compare: several agents each build one request in a hidden copy of this
-      project under `.clay/proposals/`. `list_comparisons` lists the rounds, what each agent
-      changed and whether it can be taken. The person can press Take on that agent's stage tile in
-      the Compare view, or when asked you can call `take_proposal` to take a proposal into Main.
-      """
-    else
-      """
-      ## Comparisons
-
-      The person can run Compare: several agents each build one request in a hidden copy of this
-      project under `.clay/proposals/`. `list_comparisons` lists the rounds, what each agent
-      changed and whether it can be taken. Picking is the person's: they press Take on that
-      agent's stage tile in the Compare view. Asked to take or pick one, say what
-      `list_comparisons` shows for it and point them to that button. Never copy a proposal's
-      files into the design yourself.
-      """
-    end
-  end
-
-  defp comparisons(_variant, _project), do: nil
-
-  defp undo(:local) do
+  defp undo do
     """
     ## Choices as pictures, and undo
 
@@ -872,36 +595,17 @@ defmodule Clay.Agent.Prompt do
       scratch copy and returns one picture each. Pass them to `ask_user` as options
       `{label, image}`, then write your short reply and stop. A single number is a
       slider, not a choice.
-    #{revisions()}\
-    """
-  end
-
-  defp undo(:worker) do
-    """
-    ## Undo
-
-    #{revisions()}\
-    """
-  end
-
-  defp revisions do
-    """
     - Every turn that changes something is saved as a revision. For "undo", "go back" or
       "the earlier one was better": `history` lists revisions, `diff` shows what changed
       since one, `restore` brings it back (a restore can itself be undone).
     """
   end
 
-  defp openscad(variant) do
-    shell_line =
-      if owner_local?(variant),
-        do: "",
-        else: "\nUse the shell to read and edit source text, never to invoke OpenSCAD directly."
-
+  defp openscad do
     """
     ## OpenSCAD
 
-    Render and inspect geometry through Clay tools (`render`, `look`, `scene` and the checks).#{shell_line}
+    Render and inspect geometry through Clay tools (`render`, `look`, `scene` and the checks).
 
     - Every meaningful dimension is a top-level parameter with a comment above it and a
       customizer hint: `// Wall thickness` then `wall = 2.4; // [0.8:0.2:6]`. These are
@@ -921,13 +625,13 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp printers(variant) do
+  defp printers do
     """
     ## The user's printers
 
     A Bambu Lab X1C with AMS (256 x 256 mm bed), and the family's A1 mini with AMS lite
     (180 x 180 mm bed), printing PLA. Design for the X1C unless the user names the A1
-    mini; then pass `printer: "a1mini"` to #{if variant == :local, do: "`export_print` and to "}plugins that take a
+    mini; then pass `printer: "a1mini"` to `export_print` and to plugins that take a
     printer. Design for PLA: snaps, detents
     and flexing beams are sized for PLA's strain limits. Another material only when the
     user picks it through `ask_user`, and then set it as the part's `print.material`.
@@ -976,41 +680,20 @@ defmodule Clay.Agent.Prompt do
     """
   end
 
-  defp photos_and_scans(variant) do
-    mesh_ban =
-      if owner_local?(variant),
-        do: "",
-        else:
-          " Never copy or inspect a mesh with your own commands or\nscripts: `scene`, `measure`, `look` and the plugins' reports say what you need."
-
-    web_line =
-      if owner_local?(variant),
-        do:
-          "\nWhen the user pastes a URL or names a product, fetch it first, save its key image into `.clay/media/`, and show it with `show_image`.\n",
-        else: ""
-
+  defp photos_and_scans do
     """
     ## Photos and scans
 
     Photos are in `.clay/media/` and video frames in `.clay/frames/`; read them. A mesh
     made from photos alone has no true scale: ask for one real dimension, then call
     `rescale_reference`.
-    #{web_line}
+
+    When the user pastes a URL or names a product, fetch it first, save its key image into `.clay/media/`, and show it with `show_image`.
+
     A message can name a file the user attached ("Attached .clay/media/…stl (mesh)"). A
     downloaded model to fix, change, split or print is a part: `add_object` with
     `source: {"type": "mesh", "file": <that path>}`, as it is, then the plugins. A scan to
-    model against is a `reference`.#{mesh_ban}
+    model against is a `reference`.
     """
-  end
-
-  defp ending(variant) do
-    if owner_local?(variant) do
-      nil
-    else
-      """
-      End every turn the same way: any question goes through `ask_user` first, then one
-      reply of two sentences, under 40 words, with no question marks, and no text before it.
-      """
-    end
   end
 end

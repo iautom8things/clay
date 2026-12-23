@@ -309,7 +309,7 @@ defmodule Clay.Assembly.Compose do
   # clay-py's error event says what failed (`code`) with the numbers to word it. A
   # timeout or a stopped helper is only its message. `verb` is what the part's volumes
   # do to it (Volume.verb/1). The manifest keeps this copy for every host, so it never
-  # names the agent: Claude locally, Clay hosted.
+  # names the agent.
   defp failure(part, verb, error) do
     the = the(part)
 
@@ -320,9 +320,6 @@ defmodule Clay.Assembly.Compose do
 
       %{"code" => "inverted"} ->
         "Clay can't #{verb} #{the}: its surface is inside out. Ask in the chat to repair it."
-
-      %{"code" => "too_large", "mb" => mb} ->
-        "The #{name(part)} is too big to #{verb} in hosted Clay (#{mb} MB)."
 
       %{"code" => "self_intersecting"} ->
         "Clay couldn't #{verb} #{the} cleanly: its surface crosses itself. " <>

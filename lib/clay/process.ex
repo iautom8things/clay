@@ -4,11 +4,6 @@ defmodule Clay.Process do
   group, sends TERM then KILL, and reaps the command before reporting its exit.
   Closing the port or losing its owner also stops the group through stdin EOF.
   Exit 124 means deadline, 125 output limit, and 143 cancellation.
-
-  `:address_space` caps the command's virtual memory in bytes (RLIMIT_AS, set
-  in the child before exec); `:infinity` leaves it uncapped. The default is
-  config `:command_address_space`, from `CLAY_COMMAND_ADDRESS_SPACE`, and is
-  unset outside the design worker.
   """
 
   @timeout to_timeout(minute: 10)
@@ -17,24 +12,14 @@ defmodule Clay.Process do
   @max_line 1024 * 1024
   # Agent CLIs echo each tool result, inline images included, as one JSONL line;
   # a check_assembly result with six pictures is over 3 MiB. Lines are decoded
-  # and dropped, so the turn cap only bounds runaway output; 64 MiB fits about
-  # 18 such results.
-  @agent_line 16 * 1024 * 1024
-  @owner_agent_line 64 * 1024 * 1024
-  @agent_output 64 * 1024 * 1024
-  @owner_agent_output 512 * 1024 * 1024
+  # and dropped, so the turn cap only bounds runaway output.
+  @agent_line 64 * 1024 * 1024
+  @agent_output 512 * 1024 * 1024
 
   def max_line, do: @max_line
 
-  def agent_line do
-    default = if Clay.Hosted.owner_mode?(), do: @owner_agent_line, else: @agent_line
-    Application.get_env(:clay, :agent_line_limit, default)
-  end
-
-  def agent_output do
-    default = if Clay.Hosted.owner_mode?(), do: @owner_agent_output, else: @agent_output
-    Application.get_env(:clay, :agent_output_limit, default)
-  end
+  def agent_line, do: Application.get_env(:clay, :agent_line_limit, @agent_line)
+  def agent_output, do: Application.get_env(:clay, :agent_output_limit, @agent_output)
 
   def open(exe, args, opts \\ []) do
     python =
@@ -52,8 +37,7 @@ defmodule Clay.Process do
         to_string(Keyword.get(opts, :timeout, @timeout)),
         to_string(@kill_after),
         to_string(Keyword.get(opts, :max_output, @max_output)),
-        Keyword.get(opts, :stderr, ""),
-        address_space(opts)
+        Keyword.get(opts, :stderr, "")
       ] ++
         if(Keyword.get(opts, :stdin_eof, false), do: ["--stdin-eof"], else: []) ++
         if(Keyword.get(opts, :agent_stream, false), do: ["--agent-stream"], else: []) ++
@@ -71,15 +55,6 @@ defmodule Clay.Process do
     port = Port.open({:spawn_executable, python}, [{:env, env} | port_opts])
     Clay.Export.PrintJob.command(port)
     port
-  end
-
-  defp address_space(opts) do
-    case Keyword.get_lazy(opts, :address_space, fn ->
-           Application.get_env(:clay, :command_address_space)
-         end) do
-      bytes when is_integer(bytes) and bytes > 0 -> Integer.to_string(bytes)
-      _infinity_or_unset -> ""
-    end
   end
 
   @doc "The OS pids of the open command ports: each one's supervisor."
@@ -158,7 +133,7 @@ defmodule Clay.Process do
     close(port)
   end
 
-  # The worker images have no kill(1); every sh has it built in.
+  # The release image has no kill(1); every sh has it built in.
   defp signal(pid, name),
     do:
       System.cmd("/bin/sh", ["-c", ~s(kill -s #{name} "$0"), to_string(pid)],

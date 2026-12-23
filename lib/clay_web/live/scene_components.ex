@@ -3,19 +3,16 @@ defmodule ClayWeb.SceneComponents do
   The Objects tab of a project (docs/DESIGN.md 7.4): the list of objects, the
   inspector a tap pushes in its place, fit check and printability results,
   and the Add object sheet. Every event goes to `ClayWeb.ProjectLive`.
-  Hosted, the controls that edit show disabled with `ClayWeb.ChatOnly`'s
-  hint: edits go through the chat.
 
   A volume (a hole carved into a part or a block added to it,
   `Clay.Scene.Volume`) lists under its part, even when a plugin's source
-  carries it, and has a live editable inspector (read-only on hosted).
+  carries it, and has a live editable inspector.
   """
 
   use ClayWeb, :html
 
   alias Clay.Scene
   alias Clay.Scene.{Object, Volume}
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.{SheetBar, TunePanel}
   alias ClayWeb.SceneActions
 
@@ -38,10 +35,6 @@ defmodule ClayWeb.SceneComponents do
   attr :project, :any, required: true
   attr :frames, :map, default: nil, doc: "SceneActions.frames/3 of the selected object"
 
-  attr :fit_claims, :map,
-    default: nil,
-    doc: "Clay.FitClaims.by_part/1, or nil where fit claims don't apply"
-
   attr :issues, :map,
     default: %{},
     doc:
@@ -62,7 +55,7 @@ defmodule ClayWeb.SceneComponents do
           Edits are paused, so nothing writes over it. The view shows the last good version.
           <:actions>
             <.button id="scene-fix" variant="filled" icon="hero-sparkles" phx-click="scene_fix">
-              Ask {ChatOnly.agent_name()} to fix it
+              Ask Claude to fix it
             </.button>
           </:actions>
         </.empty_state>
@@ -90,7 +83,6 @@ defmodule ClayWeb.SceneComponents do
             chevron
           />
           <.list_row
-            :if={!ChatOnly.on?()}
             id="scene-reset"
             icon="hero-arrow-uturn-left"
             icon_tone="fail"
@@ -144,7 +136,6 @@ defmodule ClayWeb.SceneComponents do
         rows: for(o <- assigns.objects, o.role != "source", do: listed_under(scene, o)) |> tree(),
         made: ClayWeb.PluginComponents.made(assigns.project, scene),
         can_fit: fit_possible?(assigns.objects),
-        chat_only: ChatOnly.on?(),
         selected_set: MapSet.new(assigns.selected_ids),
         selected_count: length(assigns.selected_ids),
         can_boolean: boolean_ready?(scene, assigns.selected_ids)
@@ -153,9 +144,8 @@ defmodule ClayWeb.SceneComponents do
     ~H"""
     <div id="objects-tab" class="k-on-surface flex-1 min-h-0 overflow-y-auto overscroll-contain">
       <div class="px-4 pt-2 pb-8 space-y-5">
-        <ChatOnly.hint_notice id="objects-chat-only" />
         <div :if={@objects != []} class="flex gap-2">
-          <.button id="add-object" icon="hero-plus" disabled={@chat_only} phx-click={open_add()}>
+          <.button id="add-object" icon="hero-plus" phx-click={open_add()}>
             Add object
           </.button>
           <.button
@@ -163,7 +153,7 @@ defmodule ClayWeb.SceneComponents do
             id="check-fit"
             icon="hero-shield-check"
             loading={@fit == :running}
-            disabled={@fit == :running or @chat_only}
+            disabled={@fit == :running}
             phx-click="check_fit"
           >
             Check fit
@@ -181,19 +171,18 @@ defmodule ClayWeb.SceneComponents do
         />
 
         <.empty_state :if={@objects == []} id="objects-empty" title="No objects yet" icon="k-clay">
-          Add the part you print, what it holds, and what it mounts to. Or describe it to {ChatOnly.agent_name()}.
+          Add the part you print, what it holds, and what it mounts to. Or describe it to Claude.
           <:actions>
             <.button
               id="add-object"
               variant="filled"
               icon="hero-plus"
-              disabled={@chat_only}
               phx-click={open_add()}
             >
               Add object
             </.button>
             <.button id="objects-ask" icon="hero-sparkles" phx-click={ask_claude()}>
-              Ask {ChatOnly.agent_name()}
+              Ask Claude
             </.button>
           </:actions>
         </.empty_state>
@@ -204,7 +193,6 @@ defmodule ClayWeb.SceneComponents do
           selected_count={@selected_count}
           can_boolean={@can_boolean}
           boolean_busy={@boolean_busy}
-          chat_only={@chat_only}
           scene={@scene}
         />
 
@@ -229,7 +217,6 @@ defmodule ClayWeb.SceneComponents do
                 depth={depth}
                 hardware={hardware_row(obj, @anchors, @objects)}
                 made={@made[obj.id]}
-                chat_only={@chat_only}
                 selected={MapSet.member?(@selected_set, obj.id)}
               />
             <% end %>
@@ -299,7 +286,6 @@ defmodule ClayWeb.SceneComponents do
     doc: "{\"2 × M3 x 12 button\", \"in Roof\"} for hardware: what to buy, where it goes"
 
   attr :made, :map, default: nil, doc: "ClayWeb.PluginComponents.made/2 of a derived object"
-  attr :chat_only, :boolean, default: false
   attr :selected, :boolean, default: false
 
   # The whole row selects (a stretched button under the content); the eye sits above it.
@@ -354,7 +340,6 @@ defmodule ClayWeb.SceneComponents do
           size="sm"
           tooltip={false}
           class="obj-eye"
-          disabled={@chat_only}
           phx-click="toggle_visible"
           phx-value-id={@object.id}
         />
@@ -419,7 +404,6 @@ defmodule ClayWeb.SceneComponents do
   attr :selected_count, :integer, required: true
   attr :can_boolean, :boolean, required: true
   attr :boolean_busy, :boolean, required: true
-  attr :chat_only, :boolean, required: true
   attr :scene, :any, required: true
 
   defp multi_select_bar(assigns) do
@@ -459,7 +443,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-x-min"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="x"
             phx-value-mode="min"
@@ -470,7 +453,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-x-center"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="x"
             phx-value-mode="center"
@@ -481,7 +463,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-x-max"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="x"
             phx-value-mode="max"
@@ -496,7 +477,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-y-min"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="y"
             phx-value-mode="min"
@@ -507,7 +487,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-y-center"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="y"
             phx-value-mode="center"
@@ -518,7 +497,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-y-max"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="y"
             phx-value-mode="max"
@@ -533,7 +511,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-z-min"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="z"
             phx-value-mode="min"
@@ -544,7 +521,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-z-center"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="z"
             phx-value-mode="center"
@@ -555,7 +531,6 @@ defmodule ClayWeb.SceneComponents do
             id="align-z-max"
             size="sm"
             variant="gray"
-            disabled={@chat_only}
             phx-click="align_parts"
             phx-value-axis="z"
             phx-value-mode="max"
@@ -570,7 +545,6 @@ defmodule ClayWeb.SceneComponents do
           id="distribute-x"
           size="sm"
           variant="gray"
-          disabled={@chat_only}
           phx-click="distribute_parts"
           phx-value-axis="x"
         >
@@ -580,7 +554,6 @@ defmodule ClayWeb.SceneComponents do
           id="distribute-y"
           size="sm"
           variant="gray"
-          disabled={@chat_only}
           phx-click="distribute_parts"
           phx-value-axis="y"
         >
@@ -593,7 +566,6 @@ defmodule ClayWeb.SceneComponents do
           id="multi-snap-face"
           size="sm"
           variant="tinted"
-          disabled={@chat_only}
           phx-click={JS.dispatch("clay:snap-face", to: "#viewer")}
         >
           Snap to face
@@ -607,7 +579,7 @@ defmodule ClayWeb.SceneComponents do
           variant="tinted"
           icon="k-add"
           loading={@boolean_busy}
-          disabled={@chat_only or @boolean_busy}
+          disabled={@boolean_busy}
           phx-click="boolean_parts"
           phx-value-op="union"
         >
@@ -619,7 +591,7 @@ defmodule ClayWeb.SceneComponents do
           variant="gray"
           icon="k-carve"
           loading={@boolean_busy}
-          disabled={@chat_only or @boolean_busy}
+          disabled={@boolean_busy}
           title={"Cut #{@second_name} out of #{@first_name}"}
           phx-click="boolean_parts"
           phx-value-op="subtract"
@@ -716,8 +688,7 @@ defmodule ClayWeb.SceneComponents do
         quick_actions?: o.role in ~w(part fixture context reference),
         can_flatten?: SceneActions.can_flatten_bottom?(o),
         check_fit?: fit_possible?(assigns.objects) and o.role in ~w(part fixture context),
-        result: assigns.printability[o.id],
-        chat_only: ChatOnly.on?()
+        result: assigns.printability[o.id]
       )
 
     ~H"""
@@ -736,18 +707,15 @@ defmodule ClayWeb.SceneComponents do
         </:leading>
         <:trailing>
           <.menu id="object-menu" label={"Actions for #{@object.name}"} variant="gray" size="sm">
-            <:header :if={@chat_only}>{ChatOnly.hint()}</:header>
             <:item
               icon="hero-document-duplicate"
               label="Duplicate"
-              disabled={@chat_only}
               phx-click="duplicate"
               phx-value-id={@object.id}
             />
             <:item
               icon={if @object.visible, do: "hero-eye-slash", else: "hero-eye"}
               label={if @object.visible, do: "Hide", else: "Show"}
-              disabled={@chat_only}
               phx-click="toggle_visible"
               phx-value-id={@object.id}
             />
@@ -780,7 +748,6 @@ defmodule ClayWeb.SceneComponents do
               icon="hero-trash"
               label="Delete"
               destructive
-              disabled={@chat_only}
               phx-click="delete"
               phx-value-id={@object.id}
             />
@@ -800,17 +767,14 @@ defmodule ClayWeb.SceneComponents do
           class="space-y-6"
         >
           <input type="hidden" name="object_id" value={@object.id} />
-          <ChatOnly.hint_notice id={"inspector-chat-only-#{@object.id}"} />
 
           <div class="flex items-center gap-3 pt-1">
-            <ChatOnly.fieldset>
-              <.color_well
-                id={"color-#{@object.id}"}
-                name="color"
-                value={well_color(@object)}
-                label={"Color of #{@object.name}"}
-              />
-            </ChatOnly.fieldset>
+            <.color_well
+              id={"color-#{@object.id}"}
+              name="color"
+              value={well_color(@object)}
+              label={"Color of #{@object.name}"}
+            />
             <div class="min-w-0 flex-1">
               <input
                 type="text"
@@ -821,7 +785,6 @@ defmodule ClayWeb.SceneComponents do
                 enterkeyhint="done"
                 aria-label="Name"
                 class="obj-name"
-                disabled={@chat_only}
               />
               <p class="text-subhead text-label-2 truncate">
                 {identity_line(@object, @entry, @made)}
@@ -839,7 +802,6 @@ defmodule ClayWeb.SceneComponents do
           </div>
 
           <div
-            :if={!@chat_only}
             id={"quick-swatches-#{@object.id}"}
             class="obj-swatches"
             role="group"
@@ -873,7 +835,6 @@ defmodule ClayWeb.SceneComponents do
               <.button
                 size="sm"
                 variant="tinted"
-                disabled={@chat_only}
                 phx-click="plugin_rerun"
                 phx-value-id={@object.id}
               >
@@ -889,7 +850,6 @@ defmodule ClayWeb.SceneComponents do
               result={@result}
               project={@project}
               laser={Clay.Laser.part?(@object)}
-              chat_only={@chat_only}
             />
             <.fit_row
               :if={@check_fit?}
@@ -897,12 +857,6 @@ defmodule ClayWeb.SceneComponents do
               fit={@fit}
               stale={@fit_stale}
               objects={@objects}
-              chat_only={@chat_only}
-            />
-            <ClayWeb.FitClaimComponents.claim_row
-              :if={@object.role == "part" and @fit_claims}
-              id={@object.id}
-              claim={@fit_claims[@object.id]}
             />
           </.group>
 
@@ -917,7 +871,6 @@ defmodule ClayWeb.SceneComponents do
                 size="sm"
                 variant="gray"
                 icon="k-drop-bed"
-                disabled={@chat_only}
                 title="Seat lowest point flush on Z = 0"
                 phx-click="drop_to_bed"
                 phx-value-id={@object.id}
@@ -929,7 +882,6 @@ defmodule ClayWeb.SceneComponents do
                 size="sm"
                 variant="gray"
                 icon="k-center-bed"
-                disabled={@chat_only}
                 title="Center at X = 0, Y = 0 and seat on Z = 0"
                 phx-click="center_on_bed"
                 phx-value-id={@object.id}
@@ -941,7 +893,6 @@ defmodule ClayWeb.SceneComponents do
                 size="sm"
                 variant="gray"
                 icon="hero-document-duplicate"
-                disabled={@chat_only}
                 title="Duplicate beside original (⌘D)"
                 phx-click="duplicate"
                 phx-value-id={@object.id}
@@ -954,7 +905,6 @@ defmodule ClayWeb.SceneComponents do
                 size="sm"
                 variant="gray"
                 icon="k-flatten"
-                disabled={@chat_only}
                 title="Trim ragged base cleanly flat onto Z = 0"
                 phx-click="flatten_bottom"
                 phx-value-id={@object.id}
@@ -973,7 +923,6 @@ defmodule ClayWeb.SceneComponents do
                   id={"mirror-#{axis}-#{@object.id}"}
                   size="sm"
                   variant="gray"
-                  disabled={@chat_only}
                   aria-label={"Mirror #{String.upcase(axis)}"}
                   phx-click="mirror_object"
                   phx-value-id={@object.id}
@@ -985,8 +934,6 @@ defmodule ClayWeb.SceneComponents do
             </div>
           </.group>
 
-          <%!-- Volumes group: outside ChatOnly.fieldset so rows still select and the menu
-               still opens with the hosted hint + disabled items. --%>
           <.group
             :if={@object.role == "part" and !@laser?}
             id={"volumes-#{@object.id}"}
@@ -1019,12 +966,10 @@ defmodule ClayWeb.SceneComponents do
                 </span>
                 <.glyph name="hero-chevron-right-mini" class="k-row-chev size-5" />
               </:trigger>
-              <:header :if={@chat_only}>{ChatOnly.hint()}</:header>
               <:item
                 id={"volume-add-#{@object.id}-carve"}
                 icon="k-carve"
                 label="Carve a hole"
-                disabled={@chat_only}
                 phx-click={seat_volume_js(@object.id, "carve")}
               />
               <:item
@@ -1032,7 +977,6 @@ defmodule ClayWeb.SceneComponents do
                 id={"volume-add-#{@object.id}-add"}
                 icon="k-add"
                 label="Add a block"
-                disabled={@chat_only}
                 phx-click={seat_volume_js(@object.id, "add")}
               />
               <:item
@@ -1040,7 +984,6 @@ defmodule ClayWeb.SceneComponents do
                 id={"volume-add-#{@object.id}-settings"}
                 icon="k-zone"
                 label="Print stronger here"
-                disabled={@chat_only}
                 phx-click={seat_volume_js(@object.id, "settings")}
               />
               <:item
@@ -1048,7 +991,6 @@ defmodule ClayWeb.SceneComponents do
                 id={"volume-add-#{@object.id}-supports"}
                 icon="k-supports"
                 label="Supports here"
-                disabled={@chat_only}
                 phx-click={seat_volume_js(@object.id, "supports")}
               />
               <:item
@@ -1056,134 +998,131 @@ defmodule ClayWeb.SceneComponents do
                 id={"volume-add-#{@object.id}-no_supports"}
                 icon="k-no-supports"
                 label="No supports here"
-                disabled={@chat_only}
                 phx-click={seat_volume_js(@object.id, "no_supports")}
               />
             </.menu>
           </.group>
 
           <%!-- A fixture is there to come out of its part: its clearance and path lead. --%>
-          <ChatOnly.fieldset class="space-y-6">
-            <.group
-              :if={@object.role == "fixture"}
-              header="Fit"
-              footer="Parts that hold it leave this gap around it."
-            >
-              <.list_row title="Clearance">
-                <:trailing>
-                  <.number_field
-                    id={"clearance-#{@object.id}"}
-                    name="clearance"
-                    value={num(@object.clearance || Object.default_clearance())}
-                    step="0.05"
-                    min="0"
-                    unit="mm"
-                    label="Clearance"
-                    phx-debounce="500"
-                  />
-                </:trailing>
-              </.list_row>
-            </.group>
-            <.motion_group
-              :if={@object.role == "fixture"}
-              object={@object}
-              keyframes={@keyframes}
-              frames={@frames}
-            />
-
-            <.size_group
-              object={@object}
-              source={@object.source}
-              entry={@entry}
-              bbox={@bbox}
-            />
-
-            <.group
-              header="Placement"
-              footer={placement_note(@object, @parent_name, @anchor_names, @turned_frame)}
-            >
-              <.list_row title="Pinned to">
-                <:trailing>
-                  <.picker
-                    name="parent"
-                    value={@object.parent || ""}
-                    options={[{"Nothing", ""} | @parents]}
-                    label="Pinned to"
-                  />
-                </:trailing>
-              </.list_row>
-              <.list_row :if={@object.parent && (@anchor_names != [] or @object.anchor)} title="At">
-                <:trailing>
-                  <.picker
-                    name="anchor"
-                    value={@object.anchor || ""}
-                    options={anchor_options(@parent_name, @anchor_names, @object.anchor)}
-                    label="Anchor"
-                  />
-                </:trailing>
-              </.list_row>
-              <.axis_row
-                :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
-                id={@object.id}
-                field={"t#{axis}"}
-                axis={axis}
-                value={Enum.at(@position, i)}
-                step={1}
-                unit="mm"
-              />
-            </.group>
-
-            <.group>
-              <.disclosure
-                id={"rotation-#{@object.id}"}
-                title="Rotation"
-                icon="k-rotate"
-              >
-                <:trailing>
-                  <span class="text-subhead">{Enum.map_join(@rotation, " ", &"#{num(&1)}°")}</span>
-                </:trailing>
-                <div class="-mx-4 -mb-3.5">
-                  <.axis_row
-                    :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
-                    id={@object.id}
-                    field={"r#{axis}"}
-                    axis={axis}
-                    value={Enum.at(@rotation, i)}
-                    step={5}
-                    unit="°"
-                  />
-                </div>
-              </.disclosure>
-              <.disclosure
-                :if={@object.role in ["part", "context"]}
-                id={"motion-#{@object.id}"}
-                title="Motion"
-                icon="k-motion"
-                open={@keyframes != []}
-              >
-                <:trailing><span class="text-subhead">{steps_label(@keyframes)}</span></:trailing>
-                <.motion_steps
-                  object={@object}
-                  keyframes={@keyframes}
-                  frames={@frames}
-                  turned={SceneActions.turned?(@frames.world)}
+          <.group
+            :if={@object.role == "fixture"}
+            header="Fit"
+            footer="Parts that hold it leave this gap around it."
+          >
+            <.list_row title="Clearance">
+              <:trailing>
+                <.number_field
+                  id={"clearance-#{@object.id}"}
+                  name="clearance"
+                  value={num(@object.clearance || Object.default_clearance())}
+                  step="0.05"
+                  min="0"
+                  unit="mm"
+                  label="Clearance"
+                  phx-debounce="500"
                 />
-              </.disclosure>
-            </.group>
+              </:trailing>
+            </.list_row>
+          </.group>
+          <.motion_group
+            :if={@object.role == "fixture"}
+            object={@object}
+            keyframes={@keyframes}
+            frames={@frames}
+          />
 
-            <.group header="Role" footer={role_hint(@object.role)}>
-              <.list_row title="Role">
-                <:trailing>
-                  <.picker
-                    name="role"
-                    value={@object.role}
-                    options={Enum.map(Object.pickable_roles(), &{role_short(&1), &1})}
-                    label="Role"
-                  />
-                </:trailing>
-              </.list_row>
-            </.group>
-          </ChatOnly.fieldset>
+          <.size_group
+            object={@object}
+            source={@object.source}
+            entry={@entry}
+            bbox={@bbox}
+          />
+
+          <.group
+            header="Placement"
+            footer={placement_note(@object, @parent_name, @anchor_names, @turned_frame)}
+          >
+            <.list_row title="Pinned to">
+              <:trailing>
+                <.picker
+                  name="parent"
+                  value={@object.parent || ""}
+                  options={[{"Nothing", ""} | @parents]}
+                  label="Pinned to"
+                />
+              </:trailing>
+            </.list_row>
+            <.list_row :if={@object.parent && (@anchor_names != [] or @object.anchor)} title="At">
+              <:trailing>
+                <.picker
+                  name="anchor"
+                  value={@object.anchor || ""}
+                  options={anchor_options(@parent_name, @anchor_names, @object.anchor)}
+                  label="Anchor"
+                />
+              </:trailing>
+            </.list_row>
+            <.axis_row
+              :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
+              id={@object.id}
+              field={"t#{axis}"}
+              axis={axis}
+              value={Enum.at(@position, i)}
+              step={1}
+              unit="mm"
+            />
+          </.group>
+
+          <.group>
+            <.disclosure
+              id={"rotation-#{@object.id}"}
+              title="Rotation"
+              icon="k-rotate"
+            >
+              <:trailing>
+                <span class="text-subhead">{Enum.map_join(@rotation, " ", &"#{num(&1)}°")}</span>
+              </:trailing>
+              <div class="-mx-4 -mb-3.5">
+                <.axis_row
+                  :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
+                  id={@object.id}
+                  field={"r#{axis}"}
+                  axis={axis}
+                  value={Enum.at(@rotation, i)}
+                  step={5}
+                  unit="°"
+                />
+              </div>
+            </.disclosure>
+            <.disclosure
+              :if={@object.role in ["part", "context"]}
+              id={"motion-#{@object.id}"}
+              title="Motion"
+              icon="k-motion"
+              open={@keyframes != []}
+            >
+              <:trailing><span class="text-subhead">{steps_label(@keyframes)}</span></:trailing>
+              <.motion_steps
+                object={@object}
+                keyframes={@keyframes}
+                frames={@frames}
+                turned={SceneActions.turned?(@frames.world)}
+              />
+            </.disclosure>
+          </.group>
+
+          <.group header="Role" footer={role_hint(@object.role)}>
+            <.list_row title="Role">
+              <:trailing>
+                <.picker
+                  name="role"
+                  value={@object.role}
+                  options={Enum.map(Object.pickable_roles(), &{role_short(&1), &1})}
+                  label="Role"
+                />
+              </:trailing>
+            </.list_row>
+          </.group>
         </.form>
       </div>
     </div>
@@ -1192,7 +1131,6 @@ defmodule ClayWeb.SceneComponents do
 
   # A volume's editable inspector: what it does, its form & size, fit (carves),
   # placement & rotation, notices, plus Duplicate and Delete. Back goes to its part.
-  # Hosted renders the fields disabled inside ChatOnly.fieldset with the hint.
   defp volume_inspector(assigns) do
     v = assigns.object
     frames = assigns.frames || SceneActions.frames(nil, nil, nil)
@@ -1233,8 +1171,7 @@ defmodule ClayWeb.SceneComponents do
         anchor_names: anchor_names,
         position: SceneActions.position(v, frames),
         rotation: SceneActions.vec3(v.transform["rotate"]),
-        turned_frame: SceneActions.turned?(frames.frame),
-        chat_only: ChatOnly.on?()
+        turned_frame: SceneActions.turned?(frames.frame)
       )
 
     ~H"""
@@ -1253,12 +1190,10 @@ defmodule ClayWeb.SceneComponents do
         </:leading>
         <:trailing>
           <.menu id="object-menu" label={"Actions for #{@object.name}"} variant="gray" size="sm">
-            <:header :if={@chat_only}>{ChatOnly.hint()}</:header>
             <:item
               id={"duplicate-#{@object.id}"}
               icon="hero-document-duplicate"
               label="Duplicate"
-              disabled={@chat_only}
               phx-click="duplicate"
               phx-value-id={@object.id}
             />
@@ -1267,7 +1202,6 @@ defmodule ClayWeb.SceneComponents do
               icon="hero-trash"
               label="Delete"
               destructive
-              disabled={@chat_only}
               phx-click="delete"
               phx-value-id={@object.id}
             />
@@ -1287,7 +1221,6 @@ defmodule ClayWeb.SceneComponents do
           class="space-y-6"
         >
           <input type="hidden" name="object_id" value={@object.id} />
-          <ChatOnly.hint_notice id={"inspector-chat-only-#{@object.id}"} />
 
           <div class="flex items-center gap-3 pt-1">
             <span class="k-row-icon obj-volume-tile" data-tone={@tone}>
@@ -1303,7 +1236,6 @@ defmodule ClayWeb.SceneComponents do
                 enterkeyhint="done"
                 aria-label="Name"
                 class="obj-name"
-                disabled={@chat_only}
               />
               <p class="text-subhead text-label-2 truncate">{@subtitle}</p>
             </div>
@@ -1312,7 +1244,6 @@ defmodule ClayWeb.SceneComponents do
               size="sm"
               variant="gray"
               icon="hero-document-duplicate"
-              disabled={@chat_only}
               title="Duplicate (⌘D)"
               phx-click="duplicate"
               phx-value-id={@object.id}
@@ -1328,7 +1259,6 @@ defmodule ClayWeb.SceneComponents do
               <.button
                 size="sm"
                 variant="tinted"
-                disabled={@chat_only}
                 phx-click="delete"
                 phx-value-id={@object.id}
               >
@@ -1337,206 +1267,204 @@ defmodule ClayWeb.SceneComponents do
             </:action>
           </.notice>
 
-          <ChatOnly.fieldset class="space-y-6">
-            <.group header="What it does" footer={@does}>
-              <.list_row title="What it does">
-                <:trailing>
-                  <.picker
-                    id={"volume-effect-#{@object.id}"}
-                    name="volume[effect]"
-                    value={@effect}
-                    options={volume_effect_options(@effect)}
-                    label="What it does"
-                  />
-                </:trailing>
-              </.list_row>
-            </.group>
+          <.group header="What it does" footer={@does}>
+            <.list_row title="What it does">
+              <:trailing>
+                <.picker
+                  id={"volume-effect-#{@object.id}"}
+                  name="volume[effect]"
+                  value={@effect}
+                  options={volume_effect_options(@effect)}
+                  label="What it does"
+                />
+              </:trailing>
+            </.list_row>
+          </.group>
 
-            <.group :if={@kind == "settings"}>
-              <.disclosure
-                id={"volume-settings-#{@object.id}"}
-                title="More"
-                icon="k-zone"
-                open={@preset == "custom"}
-              >
-                <:trailing>
-                  <span class="text-subhead">{settings_summary(@settings)}</span>
-                </:trailing>
-                <div class="-mx-4 -mb-3.5">
-                  <.list_row title="Walls">
-                    <:trailing>
-                      <.number_field
-                        id={"setting-wall_loops-#{@object.id}"}
-                        name="volume[settings][wall_loops]"
-                        value={@settings["wall_loops"]}
-                        placeholder="Default"
-                        min="1"
-                        max="20"
-                        step="1"
-                        label="Walls"
-                        phx-debounce="400"
-                      />
-                    </:trailing>
-                  </.list_row>
-                  <.list_row title="Infill">
-                    <:trailing>
-                      <.number_field
-                        id={"setting-sparse_infill_density-#{@object.id}"}
-                        name="volume[settings][sparse_infill_density]"
-                        value={@settings["sparse_infill_density"]}
-                        placeholder="Default"
-                        min="0"
-                        max="100"
-                        step="5"
-                        unit="%"
-                        label="Infill"
-                        phx-debounce="400"
-                      />
-                    </:trailing>
-                  </.list_row>
-                  <.list_row title="Infill pattern">
-                    <:trailing>
-                      <.picker
-                        id={"setting-sparse_infill_pattern-#{@object.id}"}
-                        name="volume[settings][sparse_infill_pattern]"
-                        value={@settings["sparse_infill_pattern"] || ""}
-                        options={infill_pattern_options()}
-                        label="Infill pattern"
-                      />
-                    </:trailing>
-                  </.list_row>
-                  <.list_row title="Top layers">
-                    <:trailing>
-                      <.number_field
-                        id={"setting-top_shell_layers-#{@object.id}"}
-                        name="volume[settings][top_shell_layers]"
-                        value={@settings["top_shell_layers"]}
-                        placeholder="Default"
-                        min="0"
-                        max="30"
-                        step="1"
-                        label="Top layers"
-                        phx-debounce="400"
-                      />
-                    </:trailing>
-                  </.list_row>
-                  <.list_row title="Bottom layers">
-                    <:trailing>
-                      <.number_field
-                        id={"setting-bottom_shell_layers-#{@object.id}"}
-                        name="volume[settings][bottom_shell_layers]"
-                        value={@settings["bottom_shell_layers"]}
-                        placeholder="Default"
-                        min="0"
-                        max="30"
-                        step="1"
-                        label="Bottom layers"
-                        phx-debounce="400"
-                      />
-                    </:trailing>
-                  </.list_row>
-                </div>
-              </.disclosure>
-            </.group>
-
-            <.group header="Size">
-              <.list_row title="Form">
-                <:trailing>
-                  <.picker
-                    id={"volume-shape-#{@object.id}"}
-                    name="src[shape]"
-                    value={@object.source["shape"]}
-                    options={[{"Box", "box"}, {"Cylinder", "cylinder"}, {"Sphere", "sphere"}]}
-                    label="Form"
-                  />
-                </:trailing>
-              </.list_row>
-              <div class="obj-dims">
-                <label :for={{key, label, value} <- @dims}>
-                  <span>{label}</span>
-                  <.number_field
-                    id={"dim-#{key}-#{@object.id}"}
-                    name={"src[#{key}]"}
-                    value={num(value)}
-                    min="0.5"
-                    step="0.5"
-                    unit="mm"
-                    label={label}
-                    class="w-full"
-                    phx-debounce="500"
-                  />
-                </label>
-              </div>
-            </.group>
-
-            <.group :if={@kind == "carve"} header="Fit" footer={@fit_footer}>
-              <.list_row title="Fit">
-                <:trailing>
-                  <.picker
-                    id={"volume-fit-#{@object.id}"}
-                    name="volume[fit]"
-                    value={@object.volume["fit"] || ""}
-                    options={[
-                      {"Exact size", ""},
-                      {"Press fit", "press"},
-                      {"Slides in", "slip"},
-                      {"Loose", "free"}
-                    ]}
-                    label="Fit"
-                  />
-                </:trailing>
-              </.list_row>
-            </.group>
-
-            <.group
-              header="Placement"
-              footer={placement_note(@object, @part.name, @anchor_names, @turned_frame)}
+          <.group :if={@kind == "settings"}>
+            <.disclosure
+              id={"volume-settings-#{@object.id}"}
+              title="More"
+              icon="k-zone"
+              open={@preset == "custom"}
             >
-              <.list_row :if={@anchor_names != [] or @object.anchor} title="At">
-                <:trailing>
-                  <.picker
-                    id={"volume-anchor-#{@object.id}"}
-                    name="anchor"
-                    value={@object.anchor || ""}
-                    options={anchor_options(@part.name, @anchor_names, @object.anchor)}
-                    label="At"
-                  />
-                </:trailing>
-              </.list_row>
-              <.axis_row
-                :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
-                id={@object.id}
-                field={"t#{axis}"}
-                axis={axis}
-                value={Enum.at(@position, i)}
-                step={1}
-                unit="mm"
-              />
-            </.group>
+              <:trailing>
+                <span class="text-subhead">{settings_summary(@settings)}</span>
+              </:trailing>
+              <div class="-mx-4 -mb-3.5">
+                <.list_row title="Walls">
+                  <:trailing>
+                    <.number_field
+                      id={"setting-wall_loops-#{@object.id}"}
+                      name="volume[settings][wall_loops]"
+                      value={@settings["wall_loops"]}
+                      placeholder="Default"
+                      min="1"
+                      max="20"
+                      step="1"
+                      label="Walls"
+                      phx-debounce="400"
+                    />
+                  </:trailing>
+                </.list_row>
+                <.list_row title="Infill">
+                  <:trailing>
+                    <.number_field
+                      id={"setting-sparse_infill_density-#{@object.id}"}
+                      name="volume[settings][sparse_infill_density]"
+                      value={@settings["sparse_infill_density"]}
+                      placeholder="Default"
+                      min="0"
+                      max="100"
+                      step="5"
+                      unit="%"
+                      label="Infill"
+                      phx-debounce="400"
+                    />
+                  </:trailing>
+                </.list_row>
+                <.list_row title="Infill pattern">
+                  <:trailing>
+                    <.picker
+                      id={"setting-sparse_infill_pattern-#{@object.id}"}
+                      name="volume[settings][sparse_infill_pattern]"
+                      value={@settings["sparse_infill_pattern"] || ""}
+                      options={infill_pattern_options()}
+                      label="Infill pattern"
+                    />
+                  </:trailing>
+                </.list_row>
+                <.list_row title="Top layers">
+                  <:trailing>
+                    <.number_field
+                      id={"setting-top_shell_layers-#{@object.id}"}
+                      name="volume[settings][top_shell_layers]"
+                      value={@settings["top_shell_layers"]}
+                      placeholder="Default"
+                      min="0"
+                      max="30"
+                      step="1"
+                      label="Top layers"
+                      phx-debounce="400"
+                    />
+                  </:trailing>
+                </.list_row>
+                <.list_row title="Bottom layers">
+                  <:trailing>
+                    <.number_field
+                      id={"setting-bottom_shell_layers-#{@object.id}"}
+                      name="volume[settings][bottom_shell_layers]"
+                      value={@settings["bottom_shell_layers"]}
+                      placeholder="Default"
+                      min="0"
+                      max="30"
+                      step="1"
+                      label="Bottom layers"
+                      phx-debounce="400"
+                    />
+                  </:trailing>
+                </.list_row>
+              </div>
+            </.disclosure>
+          </.group>
 
-            <.group>
-              <.disclosure
-                id={"rotation-#{@object.id}"}
-                title="Rotation"
-                icon="k-rotate"
-              >
-                <:trailing>
-                  <span class="text-subhead">{Enum.map_join(@rotation, " ", &"#{num(&1)}°")}</span>
-                </:trailing>
-                <div class="-mx-4 -mb-3.5">
-                  <.axis_row
-                    :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
-                    id={@object.id}
-                    field={"r#{axis}"}
-                    axis={axis}
-                    value={Enum.at(@rotation, i)}
-                    step={5}
-                    unit="°"
-                  />
-                </div>
-              </.disclosure>
-            </.group>
-          </ChatOnly.fieldset>
+          <.group header="Size">
+            <.list_row title="Form">
+              <:trailing>
+                <.picker
+                  id={"volume-shape-#{@object.id}"}
+                  name="src[shape]"
+                  value={@object.source["shape"]}
+                  options={[{"Box", "box"}, {"Cylinder", "cylinder"}, {"Sphere", "sphere"}]}
+                  label="Form"
+                />
+              </:trailing>
+            </.list_row>
+            <div class="obj-dims">
+              <label :for={{key, label, value} <- @dims}>
+                <span>{label}</span>
+                <.number_field
+                  id={"dim-#{key}-#{@object.id}"}
+                  name={"src[#{key}]"}
+                  value={num(value)}
+                  min="0.5"
+                  step="0.5"
+                  unit="mm"
+                  label={label}
+                  class="w-full"
+                  phx-debounce="500"
+                />
+              </label>
+            </div>
+          </.group>
+
+          <.group :if={@kind == "carve"} header="Fit" footer={@fit_footer}>
+            <.list_row title="Fit">
+              <:trailing>
+                <.picker
+                  id={"volume-fit-#{@object.id}"}
+                  name="volume[fit]"
+                  value={@object.volume["fit"] || ""}
+                  options={[
+                    {"Exact size", ""},
+                    {"Press fit", "press"},
+                    {"Slides in", "slip"},
+                    {"Loose", "free"}
+                  ]}
+                  label="Fit"
+                />
+              </:trailing>
+            </.list_row>
+          </.group>
+
+          <.group
+            header="Placement"
+            footer={placement_note(@object, @part.name, @anchor_names, @turned_frame)}
+          >
+            <.list_row :if={@anchor_names != [] or @object.anchor} title="At">
+              <:trailing>
+                <.picker
+                  id={"volume-anchor-#{@object.id}"}
+                  name="anchor"
+                  value={@object.anchor || ""}
+                  options={anchor_options(@part.name, @anchor_names, @object.anchor)}
+                  label="At"
+                />
+              </:trailing>
+            </.list_row>
+            <.axis_row
+              :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
+              id={@object.id}
+              field={"t#{axis}"}
+              axis={axis}
+              value={Enum.at(@position, i)}
+              step={1}
+              unit="mm"
+            />
+          </.group>
+
+          <.group>
+            <.disclosure
+              id={"rotation-#{@object.id}"}
+              title="Rotation"
+              icon="k-rotate"
+            >
+              <:trailing>
+                <span class="text-subhead">{Enum.map_join(@rotation, " ", &"#{num(&1)}°")}</span>
+              </:trailing>
+              <div class="-mx-4 -mb-3.5">
+                <.axis_row
+                  :for={{axis, i} <- Enum.with_index(SceneActions.axes())}
+                  id={@object.id}
+                  field={"r#{axis}"}
+                  axis={axis}
+                  value={Enum.at(@rotation, i)}
+                  step={5}
+                  unit="°"
+                />
+              </div>
+            </.disclosure>
+          </.group>
         </.form>
       </div>
     </div>
@@ -1857,7 +1785,6 @@ defmodule ClayWeb.SceneComponents do
   attr :result, :any, default: nil
   attr :project, :any, required: true
   attr :laser, :boolean, default: false
-  attr :chat_only, :boolean, default: false
 
   defp printability_row(%{result: {:ok, report}} = assigns) do
     issues = report["issues"] |> List.wrap() |> group_issues()
@@ -1916,7 +1843,6 @@ defmodule ClayWeb.SceneComponents do
         <.button
           size="sm"
           icon="hero-arrow-path-mini"
-          disabled={@chat_only}
           phx-click="printability"
           phx-value-id={@id}
         >
@@ -1947,7 +1873,6 @@ defmodule ClayWeb.SceneComponents do
           :if={@result != :running}
           size="sm"
           variant="tinted"
-          disabled={@chat_only}
           phx-click="printability"
           phx-value-id={@id}
         >
@@ -2007,7 +1932,6 @@ defmodule ClayWeb.SceneComponents do
   attr :fit, :any, default: nil
   attr :stale, :boolean, default: false
   attr :objects, :list, required: true
-  attr :chat_only, :boolean, default: false
 
   defp fit_row(assigns) do
     assigns = assign(assigns, state: fit_state(assigns.fit, assigns.stale, assigns.id))
@@ -2027,7 +1951,6 @@ defmodule ClayWeb.SceneComponents do
           :if={elem(@state, 0) in [:unchecked, :stale]}
           size="sm"
           variant="tinted"
-          disabled={@chat_only}
           phx-click="check_fit"
         >
           Check
@@ -2366,7 +2289,7 @@ defmodule ClayWeb.SceneComponents do
       </div>
       <p :if={@keyframes == []} class="text-footnote text-label-2">
         {if @object.role == "fixture",
-          do: "No path yet. Lift or slide it out, or ask #{ChatOnly.agent_name()} how it comes out.",
+          do: "No path yet. Lift or slide it out, or ask Claude how it comes out.",
           else: "It doesn't move. Children follow their parent's motion."}
       </p>
       <div
@@ -2539,7 +2462,7 @@ defmodule ClayWeb.SceneComponents do
       </details>
       <:action :if={@worst != "ok" and @pairs != []}>
         <.button size="sm" variant="tinted" icon="hero-sparkles-mini" phx-click="fit_ask">
-          Ask {ChatOnly.agent_name()} to fix it
+          Ask Claude to fix it
         </.button>
       </:action>
     </.card>
@@ -2664,28 +2587,25 @@ defmodule ClayWeb.SceneComponents do
         </div>
       </:header>
       <div :if={@show} id="add-panel" class="pt-1">
-        <ChatOnly.hint_notice id="add-chat-only" class="mb-4" />
-        <ChatOnly.fieldset>
-          <.add_library
-            :if={@mode == "library"}
-            library={@library}
-            query={@query}
-            pick={@pick}
-            parents={@parents}
-            selected={@selected}
-          />
-          <.add_shape :if={@mode == "shape"} shape={@shape} parents={@parents} selected={@selected} />
-          <.add_mesh :if={@mode == "mesh"} upload={@upload} parents={@parents} selected={@selected} />
-          <.add_part
-            :if={@mode == "part"}
-            objects={@objects}
-            parents={@parents}
-            selected={@selected}
-            templates={@templates}
-            template={@template}
-            anchors={@anchors}
-          />
-        </ChatOnly.fieldset>
+        <.add_library
+          :if={@mode == "library"}
+          library={@library}
+          query={@query}
+          pick={@pick}
+          parents={@parents}
+          selected={@selected}
+        />
+        <.add_shape :if={@mode == "shape"} shape={@shape} parents={@parents} selected={@selected} />
+        <.add_mesh :if={@mode == "mesh"} upload={@upload} parents={@parents} selected={@selected} />
+        <.add_part
+          :if={@mode == "part"}
+          objects={@objects}
+          parents={@parents}
+          selected={@selected}
+          templates={@templates}
+          template={@template}
+          anchors={@anchors}
+        />
       </div>
     </.sheet>
     """
@@ -2914,14 +2834,12 @@ defmodule ClayWeb.SceneComponents do
   attr :selected, :string, default: nil
 
   defp add_mesh(assigns) do
-    hosted? = Clay.Hosted.enabled?()
     valid_entries = Enum.filter(assigns.upload.entries, & &1.valid?)
     ready_count = Enum.count(valid_entries, & &1.done?)
     uploading? = Enum.any?(valid_entries, &(!&1.done?))
 
     assigns =
       assign(assigns,
-        hosted: hosted?,
         ready_count: ready_count,
         uploading?: uploading?
       )
@@ -2937,14 +2855,10 @@ defmodule ClayWeb.SceneComponents do
       <label class="drop-tile" phx-drop-target={@upload.ref}>
         <span class="drop-tile-glyph"><.glyph name="hero-cube-transparent" class="size-7" /></span>
         <span class="text-headline">
-          {if @hosted, do: "Choose a scan or mesh", else: "Choose meshes, STEP, SCAD or files"}
+          Choose meshes, STEP, SCAD or files
         </span>
         <span class="text-footnote text-label-2">
-          <%= if @hosted do %>
-            STL, 3MF, STEP, OBJ, PLY, GLB or USDZ. Clay sets it in millimetres, Z up, on the bed.
-          <% else %>
-            3MF, STEP, OBJ, STL, GLB, PLY, SCAD, images or reference files. Drop multiple files at once.
-          <% end %>
+          3MF, STEP, OBJ, STL, GLB, PLY, SCAD, images or reference files. Drop multiple files at once.
         </span>
         <.live_file_input upload={@upload} class="sr-only" />
       </label>

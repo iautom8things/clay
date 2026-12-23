@@ -1,5 +1,5 @@
 defmodule ClayWeb.UsageLiveTest do
-  # shared: application config workspace, antigravity, antigravity_dev, codex_app_server_probe, hosted, local is global
+  # shared: application config workspace, antigravity, antigravity_dev, codex_app_server_probe, local is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
 
@@ -20,7 +20,6 @@ defmodule ClayWeb.UsageLiveTest do
     originals =
       for key <- [
             :workspace,
-            :hosted,
             :local,
             :antigravity_dev,
             :antigravity,
@@ -39,7 +38,6 @@ defmodule ClayWeb.UsageLiveTest do
     System.put_env("CODEX_HOME", codex_home)
 
     Application.put_env(:clay, :workspace, tmp)
-    Application.put_env(:clay, :hosted, false)
     Application.put_env(:clay, :local, false)
     Application.put_env(:clay, :codex_app_server_ttl, :timer.minutes(5))
 

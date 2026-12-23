@@ -194,8 +194,7 @@ defmodule Clay.History do
   thumbnails, project cards and the views.png the project page draws after its
   render. Call it before deleting a project: OpenSCAD aborts, with a crash
   dialog, when the folder it renders in disappears, and a late picture or cue
-  would write into the folder. The hosted worker calls it before packing a
-  checkpoint, then `stop_thumbnails/0`.
+  would write into the folder.
   """
   def settle(timeout \\ to_timeout(second: 30)) do
     deadline = System.monotonic_time(:millisecond) + timeout
@@ -211,18 +210,6 @@ defmodule Clay.History do
     end
 
     Clay.Studio.ReelWriter.settle(max(deadline - System.monotonic_time(:millisecond), 0))
-    :ok
-  end
-
-  @doc """
-  Stops every thumbnail still drawing. Only the hosted worker, whose one
-  project is about to be packed, calls it: on control it would also stop
-  other projects' card renders (`Clay.Thumbnails`).
-  """
-  def stop_thumbnails do
-    for pid <- Task.Supervisor.children(Clay.ThumbSup),
-        do: Task.Supervisor.terminate_child(Clay.ThumbSup, pid)
-
     :ok
   end
 
@@ -754,12 +741,9 @@ defmodule Clay.History do
     names = scads |> Enum.map(&Path.basename/1) |> Enum.sort()
 
     inputs =
-      if Clay.Hosted.enabled?() do
-        []
-      else
-        Clay.Workpad.Drafts.main_files(project)
-        |> Enum.reject(&(&1 in names or &1 in [@scene, @guide]))
-      end
+      project
+      |> Clay.Workpad.Drafts.main_files()
+      |> Enum.reject(&(&1 in names or &1 in [@scene, @guide]))
 
     names = names ++ Enum.filter(inputs, &valid_input?/1)
     names = if File.regular?(Scene.path(project)), do: names ++ [@scene], else: names
@@ -778,8 +762,7 @@ defmodule Clay.History do
 
     with :ok <- File.mkdir_p(Path.dirname(to)) do
       # Only immutable revision files share an inode. Main's editable inputs never do.
-      with false <- Clay.Hosted.enabled?(),
-           true <- is_binary(from),
+      with true <- is_binary(from),
            {:ok, safe} <- Projects.safe_path(project, from),
            {:ok, %{type: :regular}} <- File.lstat(safe),
            {:ok, ^content} <- File.read(safe),

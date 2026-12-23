@@ -1,6 +1,6 @@
 defmodule ClayWeb.ProjectLiveTest do
   # The workspace is app config, so tests that swap it can't run alongside each other.
-  # shared: application config codex_app_server_binary, codex_app_server_probe, hosted, sandbox and related settings is global
+  # shared: application config codex_app_server_binary, codex_app_server_probe, workspace and related settings is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -182,60 +182,6 @@ defmodule ClayWeb.ProjectLiveTest do
     assert view
            |> element("#revision-detail-#{n}", Calendar.strftime(nepal, "%b %-d, %H:%M"))
            |> has_element?()
-  end
-
-  test "hosted composer keystrokes admit once and mounting admits nothing", %{
-    conn: conn,
-    project: project
-  } do
-    original = Application.get_env(:clay, :sandbox)
-    hosted = Application.get_env(:clay, :hosted)
-    key = Application.get_env(:clay, :session_signing_key)
-    {_state, config} = Clay.SandboxAPI.start()
-    Application.put_env(:clay, :sandbox, config)
-    Application.put_env(:clay, :hosted, true)
-    Application.put_env(:clay, :session_signing_key, :crypto.strong_rand_bytes(32))
-
-    on_exit(fn ->
-      if original,
-        do: Application.put_env(:clay, :sandbox, original),
-        else: Application.delete_env(:clay, :sandbox)
-
-      if is_nil(hosted),
-        do: Application.delete_env(:clay, :hosted),
-        else: Application.put_env(:clay, :hosted, hosted)
-
-      if key,
-        do: Application.put_env(:clay, :session_signing_key, key),
-        else: Application.delete_env(:clay, :session_signing_key)
-    end)
-
-    now = DateTime.utc_now()
-
-    {:ok, account} =
-      Clay.Usage.configure_account(
-        project.tenant_id,
-        :pro,
-        DateTime.add(now, -60),
-        DateTime.shift(now, month: 1)
-      )
-
-    {:ok, _} =
-      Clay.Usage.grant(
-        project.tenant_id,
-        :allowance,
-        750,
-        "composer",
-        account.period_start,
-        account.period_end
-      )
-
-    {:ok, view, _} = live(conn, ~p"/p/#{project.id}")
-    assert has_element?(view, "#composer[data-speculate=true]")
-    assert Clay.Repo.aggregate(Clay.Sandbox.Attempt, :count) == 0
-    element(view, "#composer") |> render_hook("sandbox_keystroke", %{})
-    element(view, "#composer") |> render_hook("sandbox_keystroke", %{})
-    assert Clay.Repo.aggregate(Clay.Sandbox.Attempt, :count) == 1
   end
 
   test "usage statuses render in the transcript and a backend change keeps newly saved usage", %{

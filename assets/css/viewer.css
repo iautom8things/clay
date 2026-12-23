@@ -329,12 +329,6 @@
 .cv-drag-hud small { font-size: var(--k-caption); font-weight: 500; color: var(--k-label-2); }
 
 .cv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--k-label-2); pointer-events: none; }
-/* Hosted (ClayWeb.ChatOnly), the empty view centres in the rectangle the shell leaves clear,
-   above the phone's sheet, and moves with it. */
-.cv-root[data-chat-only=true] .cv-empty {
-  inset: var(--cv-inset-t) var(--cv-inset-r) var(--cv-inset-b) var(--cv-inset-l);
-  transition: top var(--k-dur-sheet) var(--k-ease-sheet), right var(--k-dur-sheet) var(--k-ease-sheet), bottom var(--k-dur-sheet) var(--k-ease-sheet);
-}
 .cv-empty-mark { color: var(--k-label-3); }
 .cv-empty-mark .cv-glyph { width: 56px; height: 56px; stroke-width: 1; }
 .cv-empty-title { font-size: var(--k-headline); font-weight: 600; letter-spacing: var(--k-headline-tr); }

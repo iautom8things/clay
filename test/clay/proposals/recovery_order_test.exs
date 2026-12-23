@@ -144,7 +144,7 @@ defmodule Clay.Proposals.RecoveryOrderTest do
   end
 
   defp startup do
-    Enum.find(Clay.Application.children(:control), &match?({RuntimeRecovery, _}, &1))
+    Enum.find(Clay.Application.children(), &match?({RuntimeRecovery, _}, &1))
   end
 
   defp await_ready(project) do

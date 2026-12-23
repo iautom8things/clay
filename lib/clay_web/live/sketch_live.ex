@@ -8,11 +8,9 @@ defmodule ClayWeb.SketchLive do
   library (`sketch:template`), and the `Sketch` hook renders it in a worker
   and reports back (`sketch_rendered`); `?thread=main` renders on the page
   instead, where DevTools CPU throttling reaches it. Behind the `:sketch_spike` flag (dev
-  and test) and never in hosted mode.
+  and test).
   """
   use ClayWeb, :live_view
-
-  on_mount {ClayWeb.Plugs.HostedRoutes, :default}
 
   alias Clay.{OpenscadWasm, Scad, ScadLib, Templates}
   alias ClayWeb.Project.TunePanel

@@ -30,7 +30,6 @@ defmodule ClayWeb.Project.Live.Printing do
       print_back: "objects",
       print_printers: [],
       print_printer: nil,
-      print_read_only: false,
       laser: nil
     )
   end
@@ -88,58 +87,48 @@ defmodule ClayWeb.Project.Live.Printing do
     a = socket.assigns
     project = a.project
 
-    cond do
-      Clay.Hosted.enabled?() ->
-        {:noreply, put_flash(socket, :info, ClayWeb.ChatOnly.hint())}
+    source =
+      if a.tab == "print" do
+        a.print_source
+      else
+        if a.area && a.area_print_pick == a.area.id && !Map.has_key?(a.area, :proposal),
+          do: a.area.id,
+          else: "main"
+      end
 
-      Clay.Allowance.for_tenant(project.tenant_id).read_only? ->
-        {:noreply, put_flash(socket, :error, "Your projects are read-only.")}
+    id = Clay.Export.start(project, source: source, slice: false)
 
-      true ->
-        source =
-          if a.tab == "print" do
-            a.print_source
-          else
-            if a.area && a.area_print_pick == a.area.id && !Map.has_key?(a.area, :proposal),
-              do: a.area.id,
-              else: "main"
-          end
+    socket =
+      socket
+      |> assign(
+        print_source: source,
+        print_job: id,
+        print_arm_job: id,
+        print_package: nil,
+        print_auto_slice: false,
+        jobs: Jobs.list(project.id)
+      )
 
-        id = Clay.Export.start(project, source: source, slice: false)
+    socket =
+      if a.tab == "print" do
+        socket
+      else
+        %{current_scope: scope, tab: was} = socket.assigns
 
-        socket =
-          socket
-          |> assign(
-            print_source: source,
-            print_job: id,
-            print_arm_job: id,
-            print_package: nil,
-            print_auto_slice: false,
-            jobs: Jobs.list(project.id)
-          )
+        socket
+        |> assign(
+          tab: "print",
+          print_back: if(was in @tabs, do: was, else: "objects"),
+          print_printers: printer_options(scope),
+          print_sources: source_options(socket),
+          print_printer: Settings.default_printer(project),
+          export: source_report(socket),
+          sheet: nil
+        )
+        |> push_patch(to: ~p"/p/#{project.id}?tab=print")
+      end
 
-        socket =
-          if a.tab == "print" do
-            socket
-          else
-            %{current_scope: scope, tab: was} = socket.assigns
-
-            socket
-            |> assign(
-              tab: "print",
-              print_back: if(was in @tabs, do: was, else: "objects"),
-              print_printers: printer_options(scope),
-              print_sources: source_options(socket),
-              print_printer: Settings.default_printer(project),
-              print_read_only: false,
-              export: source_report(socket),
-              sheet: nil
-            )
-            |> push_patch(to: ~p"/p/#{project.id}?tab=print")
-          end
-
-        {:noreply, socket}
-    end
+    {:noreply, socket}
   end
 
   def handle_project_event("print_source", %{"source" => id}, socket) do
@@ -305,9 +294,8 @@ defmodule ClayWeb.Project.Live.Printing do
     running? =
       Enum.any?(socket.assigns.jobs, &(&1.kind == "laser" and &1.status == :running))
 
-    if (is_nil(report) or report["stale"]) and not running? and
-         !Clay.Allowance.for_tenant(project.tenant_id).read_only?,
-       do: Clay.Laser.Export.start(project)
+    if (is_nil(report) or report["stale"]) and not running?,
+      do: Clay.Laser.Export.start(project)
 
     {:noreply, assign(socket, sheet: "laser", laser: report, jobs: Jobs.list(project.id))}
   end
@@ -346,7 +334,6 @@ defmodule ClayWeb.Project.Live.Printing do
       print_printers: printer_options(scope),
       print_sources: source_options(socket),
       print_printer: Settings.default_printer(project),
-      print_read_only: Clay.Allowance.for_tenant(project.tenant_id).read_only?,
       print_auto_slice: true,
       plates_dismissed: Plates.dismissed(project),
       export: source_report(socket),
@@ -573,7 +560,7 @@ defmodule ClayWeb.Project.Live.Printing do
     report = source_report(socket)
     socket = socket |> assign(plates: nil, export: report) |> push_source_package()
 
-    if connected?(socket) && !a.print_read_only && is_nil(a.print_job) && is_nil(a.print_package) do
+    if connected?(socket) && is_nil(a.print_job) && is_nil(a.print_package) do
       id = Clay.Export.start(a.project, source: source)
       assign(socket, print_job: id, jobs: Jobs.list(a.project.id))
     else
@@ -618,16 +605,13 @@ defmodule ClayWeb.Project.Live.Printing do
 
   def refresh_plates(socket), do: socket
 
-  # A read-only account sees the plates it has, as it sees the export it has. The dead
-  # render starts nothing; the connected mount lays out. `:follow` marks the job that
-  # follows up a stale one, so it isn't followed up in turn.
+  # The dead render starts nothing; the connected mount lays out. `:follow` marks the job
+  # that follows up a stale one, so it isn't followed up in turn.
   defp lay_out(socket, follow \\ nil) do
     %{project: project, jobs: jobs} = socket.assigns
-    read_only = Clay.Allowance.for_tenant(project.tenant_id).read_only?
-    socket = assign(socket, print_read_only: read_only)
 
     socket =
-      if connected?(socket) and not laying_out?(jobs) and not read_only do
+      if connected?(socket) and not laying_out?(jobs) do
         id = Plates.start(project)
         if follow, do: assign(socket, plates_follow: id), else: socket
       else
@@ -661,11 +645,7 @@ defmodule ClayWeb.Project.Live.Printing do
   def push_plates(%{assigns: %{tab: "print"}} = socket) do
     %{plates: layout, plate: n, jobs: jobs, project: project} = socket.assigns
 
-    state = %{
-      "on" => true,
-      "busy" => laying_out?(jobs),
-      "read_only" => socket.assigns.print_read_only
-    }
+    state = %{"on" => true, "busy" => laying_out?(jobs)}
 
     payload =
       case layout do
@@ -762,7 +742,7 @@ defmodule ClayWeb.Project.Live.Printing do
 
   def refresh_print(socket, _job), do: socket
 
-  defp start_print_chain(%{assigns: %{print_auto_slice: true, print_read_only: false}} = socket) do
+  defp start_print_chain(%{assigns: %{print_auto_slice: true}} = socket) do
     a = socket.assigns
     report = a.export
 

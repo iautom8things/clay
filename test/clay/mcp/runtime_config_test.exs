@@ -12,13 +12,15 @@ defmodule Clay.MCP.RuntimeConfigTest do
       "CLAY_MCP_ORIGINS",
       "DATABASE_URL",
       "SECRET_KEY_BASE",
-      "CLAY_MAIL_FROM"
+      "CLAY_LOCAL",
+      "CLAY_BUNDLED_PLUGINS_DIR"
     ]
 
     previous = Map.new(keys, &{&1, System.get_env(&1)})
     Enum.each(keys, &System.delete_env/1)
     System.put_env("DATABASE_URL", "ecto://local@localhost/clay_mcp_runtime_test")
-    System.put_env("CLAY_MAIL_FROM", "test@example.com")
+    System.put_env("CLAY_LOCAL", "true")
+    System.put_env("CLAY_BUNDLED_PLUGINS_DIR", "/opt/clay/plugins")
     System.put_env("SECRET_KEY_BASE", String.duplicate("runtime-config-test", 4))
 
     on_exit(fn ->
@@ -28,7 +30,7 @@ defmodule Clay.MCP.RuntimeConfigTest do
     end)
   end
 
-  test "development and production bind to loopback by default" do
+  test "development and the release bind to loopback by default" do
     for env <- [:dev, :prod] do
       config = Config.Reader.read!("config/runtime.exs", env: env)
       assert config[:clay][ClayWeb.Endpoint][:http][:ip] == {127, 0, 0, 1}

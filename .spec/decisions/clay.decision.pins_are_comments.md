@@ -11,7 +11,7 @@ affects:
   - clay.studio_pointing.stale
   - clay.studio_pointing.recovery
   - clay.drafting_comments.composer_unchanged
-  - clay.drafting_comments.idle_and_screening
+  - clay.drafting_comments.idle
   - clay.drafting_comments.trust_boundary
   - clay.drafting_comments.visible_state
 ---

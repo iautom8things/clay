@@ -113,7 +113,6 @@
   .kc-usage-estimate { text-align: center; }
   .kc-usage-estimate p { font-size: var(--k-footnote); line-height: var(--k-footnote-lh); color: var(--k-label-3); }
   .kc-note-items { margin-top: 4px; padding-left: 1.2em; list-style: decimal; }
-  .kc-screening-actions { margin-top: 10px; }
 
   /* Pictures from the agent: full width, a tap opens the picture sheet. */
   .kc-image { margin: 0; }

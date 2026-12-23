@@ -1,7 +1,7 @@
 # Studio shell loading
 
 B1 registers conversation and History loading. B3 registers the Signal palette.
-B4 registers layout, destinations, hosted and phone behavior here. H2 and J1 own their remaining compatibility and operator checks.
+B4 registers layout, destinations and phone behavior here. H2 and J1 own their remaining compatibility and operator checks.
 The subject stays draft pending the required browser and Local checks.
 
 ```yaml spec-meta
@@ -45,7 +45,6 @@ decisions:
   - clay.decision.print_delivery
   - clay.decision.print_any_feed
   - clay.decision.floating_chat_shell
-  - clay.decision.hosted_checkpoint_stage
   - clay.decision.signal_palette
 ```
 
@@ -96,9 +95,6 @@ decisions:
     error. Over a modal sheet that ends above a toast's place beside the dock
     the toast must keep that place; over one that reaches it the toast must sit
     at the bottom of the screen.
-- id: clay.studio_shell.hosted
-  priority: must
-  statement: "Hosted must use the shared shell with existing runner progress captions, one chapter per turn and checkpoint-only geometry. It must retain chat-only edits, allowance decisions/ring, page limits, authentication, downloads and STL export. It must offer no Local drafts, Compare, pins, replay-mesh recorder, layout/slicing or agent selector, and must not enable export_open or plates_* or change Runner transport."
 - id: clay.studio_shell.checked_targets
   priority: must
   statement: >-
@@ -135,8 +131,7 @@ decisions:
     and dashed occluded edges when their part is selected, add a tinted fill
     (patterned per zone kind for settings, supports and no_supports) and
     depth-free selection outline when selected themselves, support tap-cycling
-    through parent parts and Move/Rotate/Scale gizmos with a live mm HUD, and
-    remain read-only on hosted Clay. The 3D viewport must provide an interactive
+    through parent parts and Move/Rotate/Scale gizmos with a live mm HUD. The 3D viewport must provide an interactive
     View Cube with Top, Front, Back, Left, Right, Bottom and Iso camera presets
     plus global 0–6 keys outside Compare mode and text inputs, a toggleable 3D
     bounding-box W × D × H mm dimension overlay on selection, crisp square
@@ -165,8 +160,7 @@ decisions:
     opposing and seat the moving part flush against the destination face with an
     undo checkpoint. Selecting 2 solid parts must offer direct Merge (Union) and
     Cut with second part (Subtract) booleans via clay-py compose, producing a
-    clean resulting part with preview and Cmd-Z undo, and remaining read-only on
-    hosted Clay.
+    clean resulting part with preview and Cmd-Z undo.
 ```
 
 ```yaml spec-scenarios
@@ -244,12 +238,6 @@ decisions:
   when: ["The person changes detents, rotates and returns, scrolls the welcome text, then receives live activity and messages."]
   then: ["The complete welcome heading stays visible when the transcript opens. All welcome text remains reachable. Live content follows at the end, while scrolling up keeps the reading position and exposes Jump to latest."]
   covers: [clay.studio_shell.phone]
-- id: clay.studio_shell.scenario.hosted
-  given: ["An authenticated hosted project with allowance and current STL artifacts."]
-  when: ["A turn advances through checkpoints, then Print opens in read-only state."]
-  then: ["Progress and one chapter remain truthful; existing downloads work and Local-only actions stay refused."]
-  covers:
-    - clay.studio_shell.hosted
 - id: clay.studio_shell.scenario.failed_operation_layout
   given: ["A phone at 390 x 844 with a model and a failed operation, in either theme."]
   when: ["The person opens, collapses and restores the conversation, then activates the failure pill."]
@@ -292,7 +280,6 @@ decisions:
     - clay.studio_shell.destinations
     - clay.studio_shell.url_compatibility
     - clay.studio_shell.phone
-    - clay.studio_shell.hosted
 - kind: tagged_tests
   covers: [clay.studio_shell.checked_targets, clay.studio_shell.direct_cad, clay.studio_shell.multi_part_tools]
 ```
@@ -320,7 +307,7 @@ assertions reject 64-hex hashes, geometry IDs, raw object IDs and internal paths
 
 ## B4 shell registration
 
-B4 registers the floating geometry, retained destinations and hosted checkpoint boundary. Browser and Local release evidence remains with J1/J2.
+B4 registers the floating geometry and retained destinations. Browser and Local release evidence remains with J1/J2.
 
 C3 makes Print and Cmd-P reachable for empty Main and draft feeds. The routed Print source picker defaults Main after automatic following, the hand-picked draft after manual selection, and requires an explicit contender choice. Existing model, History, Guide and editing destinations keep their guards.
 

@@ -1,5 +1,5 @@
 defmodule Clay.Agent.BackendsTest do
-  # shared: application config claude_sidecar, claude_transport, hosted, local and related settings is global
+  # shared: application config claude_sidecar, claude_transport, local and related settings is global
   use Clay.DataCase, async: false
   @moduletag area: :agent
   @moduletag :integration
@@ -48,13 +48,11 @@ defmodule Clay.Agent.BackendsTest do
         })
       )
 
-    hosted = Application.fetch_env(:clay, :hosted)
     local = Application.fetch_env(:clay, :local)
-    Application.put_env(:clay, :hosted, false)
     Application.put_env(:clay, :local, false)
 
     on_exit(fn ->
-      Clay.FakeAgentCLI.restore_env(%{hosted: hosted, local: local})
+      Clay.FakeAgentCLI.restore_env(%{local: local})
       Clay.TestTasks.settle_and_rm_rf!(dir)
     end)
 
@@ -122,7 +120,7 @@ defmodule Clay.Agent.BackendsTest do
   end
 
   @tag spec: "clay.agent_runtime.web_reads"
-  test "agents read the web on Local only: Claude without asking on Local, omitted on hosted, Codex with search on",
+  test "agents read the web: Claude without asking, Codex with search on",
        %{
          project: p
        } do
@@ -134,13 +132,6 @@ defmodule Clay.Agent.BackendsTest do
     assert {:ok, {_exe, local_args, _env}} = Claude.command(p, "Hello", nil, [])
     assert web -- String.split(after_flag(local_args, "--allowedTools")) == []
     Application.put_env(:clay, :local, false)
-
-    Application.put_env(:clay, :hosted, true)
-    assert {:ok, {_exe, hosted_args, _env}} = Claude.command(p, "Hello", nil, [])
-    hosted_tools = String.split(after_flag(hosted_args, "--allowedTools"))
-    refute "WebFetch" in hosted_tools
-    refute "WebSearch" in hosted_tools
-    Application.put_env(:clay, :hosted, false)
 
     Application.put_env(:clay, :claude_transport, :sdk)
     on_exit(fn -> Application.put_env(:clay, :claude_transport, :cli) end)
@@ -258,7 +249,7 @@ defmodule Clay.Agent.BackendsTest do
           else: refute(Map.has_key?(options, :model))
 
         assert extra.passed == %{model: options[:model], effort: options[:effort]}
-        assert extra.settings == :bypass
+        assert extra.sdk
         refute Map.has_key?(options, :settings)
 
         {"CLAY_MCP_TOKEN", token} = List.keyfind(env, "CLAY_MCP_TOKEN", 0)
@@ -304,7 +295,7 @@ defmodule Clay.Agent.BackendsTest do
     end
 
     @tag spec: "clay.drafting_rule.claude_asks_per_call"
-    test "Clay answers Claude's questions: open in owner mode, flagged removals and draft rules when hosted",
+    test "Clay allows Claude's direct writes to the main design",
          %{
            project: p
          } do
@@ -316,47 +307,11 @@ defmodule Clay.Agent.BackendsTest do
                  "tool_input" => %{"file_path" => Path.join(p.dir, "box.scad")},
                  "tool_use_id" => "t0"
                })
-
-      Application.put_env(:clay, :hosted, true)
-
-      for {tool, input, extra, behavior, words} <- [
-            {"Bash", %{"command" => ~s(rm -rf "$OUT"/*)},
-             %{"decision_reason" => "Dangerous rm operation not ruled out"}, "deny", "removal"},
-            {"Bash", %{"command" => "rm -rf build"}, %{"default_to_no" => true}, "deny",
-             "removal"},
-            {"Bash", %{"command" => "echo hi > notes.txt"}, %{}, "allow", nil},
-            {"Bash", %{"command" => "cat box.scad > box.scad.bak && mv box.scad.bak box.scad"},
-             %{}, "deny", "box.scad"},
-            {"Write", %{"file_path" => Path.join(p.dir, "box.scad")}, %{}, "deny", "open_draft"},
-            {"Write", %{"file_path" => Path.join(p.dir, ".clay/drafts/d1/box.scad")}, %{},
-             "allow", nil},
-            {"WebFetch", %{"url" => "https://example.com"}, %{}, "allow", nil},
-            {"WebSearch", %{"query" => "domino tile size"}, %{"agent_id" => "a1"}, "allow", nil},
-            {"mcp__other__tool", %{}, %{}, "allow", nil},
-            {"Agent", %{"prompt" => "Measure the lid"}, %{}, "allow", nil},
-            {"Write", %{"file_path" => Path.join(p.dir, "box.scad")}, %{"id" => "hook:t1"},
-             "deny", "open_draft"}
-          ] do
-        request =
-          Map.merge(
-            %{"id" => "r1", "tool_name" => tool, "tool_input" => input, "tool_use_id" => "t1"},
-            extra
-          )
-
-        id = request["id"]
-        assert {line, decision} = Claude.permission(p, request)
-        assert %{clay: "permission", id: ^id, behavior: ^behavior} = line, inspect(input)
-        assert elem(decision, 0) == String.to_existing_atom(behavior)
-        if words, do: assert(line.message =~ words, inspect(input))
-      end
     end
 
-    test "hosted Clay keeps claude -p while packaged local owner mode uses the SDK", %{project: p} do
+    test "packaged Clay Local uses the SDK too", %{project: p} do
       Application.put_env(:clay, :local, true)
       assert {:ok, {_node, [_script], _env, %{input: _}}} = Claude.command(p, "Hi", nil, [])
-
-      Application.put_env(:clay, :hosted, true)
-      assert {:ok, {_exe, ["-p" | _], _env}} = Claude.command(p, "Hi", nil, [])
     end
   end
 
@@ -459,7 +414,7 @@ defmodule Clay.Agent.BackendsTest do
     end
   end
 
-  @tag spec: "clay.drafting_rule.local_only"
+  @tag spec: "clay.drafting_rule.others_unaffected"
   test "packaged Clay Local skips CLI sandboxes and allows direct Main tool calls in owner mode",
        %{project: p} do
     Application.put_env(:clay, :local, true)
@@ -504,34 +459,13 @@ defmodule Clay.Agent.BackendsTest do
     end
   end
 
-  @tag spec: "clay.drafting_rule.local_only"
-  test "hosted commands carry no draft restrictions or main snapshot", %{project: p} do
-    Application.put_env(:clay, :hosted, true)
-
-    for session <- [nil, "old-session"] do
-      assert {:ok, {_exe, claude, _env}} = Claude.command(p, "Make a lid", session, [])
-      {_exe, codex, _env} = Codex.build(p, "Make a lid", session, [], [])
-      refute "--disallowedTools" in claude
-      refute "--settings" in claude
-      refute Enum.any?(codex, &String.contains?(&1, "permissions.clay"))
-    end
-
-    Drafts.save_main(p)
-    refute File.exists?(Project.path(p, "drafts/main.json"))
-  end
-
   @tag spec: "clay.agent_runtime.tools_required"
   test "only the local Codex 0.166.0 requires Clay's MCP server", %{project: p} do
     required = "mcp_servers.clay.required=true"
 
-    for {local, hosted, expected} <- [
-          {false, false, true},
-          {true, false, false},
-          {false, true, false}
-        ],
+    for {local, expected} <- [{false, true}, {true, false}],
         session <- [nil, "old-session"] do
       Application.put_env(:clay, :local, local)
-      Application.put_env(:clay, :hosted, hosted)
       {_exe, args, _env} = Codex.build(p, "Make a lid", session, [], [])
       assert required in args == expected
     end
@@ -543,16 +477,14 @@ defmodule Clay.Agent.BackendsTest do
   } do
     proposal = %{p | parent_id: Ecto.UUID.generate()}
 
-    for {local, hosted, project, clay_settings?} <- [
-          {false, false, p, false},
-          {false, false, proposal, true},
-          {true, false, p, false},
-          {true, false, proposal, false},
-          {false, true, p, false}
+    for {local, project, clay_settings?} <- [
+          {false, p, false},
+          {false, proposal, true},
+          {true, p, false},
+          {true, proposal, false}
         ],
         session <- [nil, "old-session"] do
       Application.put_env(:clay, :local, local)
-      Application.put_env(:clay, :hosted, hosted)
       assert {:ok, {_exe, args, _env}} = Claude.command(project, "Make a lid", session, [])
       refute "--setting-sources" in args
       refute "--strict-mcp-config" in args
@@ -562,14 +494,12 @@ defmodule Clay.Agent.BackendsTest do
 
   @tag spec: "clay.agent_runtime.resolved_model"
   test "a turn starts with the payer Clay already knows", %{project: p} do
-    for {local, hosted, backend, payer} <- [
-          {false, false, "claude", nil},
-          {false, false, "codex", nil},
-          {true, false, "codex", :plan},
-          {false, true, "codex", :clay}
+    for {local, backend, payer} <- [
+          {false, "claude", nil},
+          {false, "codex", nil},
+          {true, "codex", :plan}
         ] do
       Application.put_env(:clay, :local, local)
-      Application.put_env(:clay, :hosted, hosted)
       assert Clay.Agent.Usage.new(%{p | agent_backend: backend}, nil, []).payer == payer
     end
   end

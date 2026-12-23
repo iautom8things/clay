@@ -11,7 +11,6 @@ defmodule ClayWeb.Project.Live.Media do
   alias Clay.Tracing
   alias ClayWeb.SceneActions
   alias ClayWeb.Chat.Composer
-  alias ClayWeb.Project.Live.Checks
   alias ClayWeb.Project.Live.Editing
   alias ClayWeb.Project.Live.HeldRequest
   alias ClayWeb.Project.Live.ToolPanels
@@ -33,7 +32,7 @@ defmodule ClayWeb.Project.Live.Media do
       media_build: true,
       media_agent: true
     )
-    |> allow_upload(:media, upload_opts(max_entries: Clay.Uploads.max_entries(120)))
+    |> allow_upload(:media, upload_opts(max_entries: Clay.Uploads.max_entries()))
     |> allow_upload(
       :attach,
       upload_opts(
@@ -46,42 +45,27 @@ defmodule ClayWeb.Project.Live.Media do
       :object_mesh,
       upload_opts(
         accept: SceneActions.import_accept(),
-        max_entries: Clay.Uploads.max_entries(1),
+        max_entries: Clay.Uploads.max_entries(),
         auto_upload: true
       )
     )
     # A photo of the Clay mat starts tracing as soon as it's up.
     |> allow_upload(
       :trace,
-      Clay.Uploads.options(
-        accept: ~w(image/* .jpg .jpeg .png .heic .heif),
-        max_entries: Clay.Uploads.max_entries(1),
-        max_file_size: Clay.Uploads.max_file_size(80_000_000),
-        auto_upload: true,
-        progress: &upload_progress/3
-      )
-    )
-    # A photo of a printed part on the Clay mat opens a fit claim as soon as it's up.
-    |> allow_upload(
-      :fit_photo,
-      Clay.Uploads.options(
-        accept: ~w(image/* .jpg .jpeg .png .heic .heif),
-        max_entries: Clay.Uploads.max_entries(1),
-        max_file_size: Clay.Uploads.max_file_size(80_000_000),
-        auto_upload: true,
-        progress: &upload_progress/3
-      )
+      accept: ~w(image/* .jpg .jpeg .png .heic .heif),
+      max_entries: Clay.Uploads.max_entries(),
+      max_file_size: Clay.Uploads.max_file_size(),
+      auto_upload: true,
+      progress: &upload_progress/3
     )
     # A photo or a pasted image for the Texture panel.
     |> allow_upload(
       :texture_image,
-      Clay.Uploads.options(
-        accept: ~w(image/* .jpg .jpeg .png .webp .heic .heif),
-        max_entries: Clay.Uploads.max_entries(1),
-        max_file_size: Clay.Uploads.max_file_size(60_000_000),
-        auto_upload: true,
-        progress: &upload_progress/3
-      )
+      accept: ~w(image/* .jpg .jpeg .png .webp .heic .heif),
+      max_entries: Clay.Uploads.max_entries(),
+      max_file_size: Clay.Uploads.max_file_size(),
+      auto_upload: true,
+      progress: &upload_progress/3
     )
   end
 
@@ -145,12 +129,21 @@ defmodule ClayWeb.Project.Live.Media do
     do: {:noreply, send_if_attached(socket)}
 
   def handle_project_event("upload_media", params, socket) do
-    if Clay.Hosted.enabled?() do
-      {:noreply,
-       consume_staged(socket, :media, %{"action" => "upload_media", "params" => params})}
-    else
-      upload_media_local(params, socket)
-    end
+    project = socket.assigns.project
+
+    paths =
+      consume_uploaded_entries(socket, :media, fn %{path: tmp}, entry ->
+        {:ok, Pipeline.store_upload(project, tmp, entry.client_name)}
+      end)
+
+    socket =
+      if params["build"] == "true" and paths != [] do
+        start_reference(socket, paths, agent: params["agent"] == "true")
+      else
+        socket
+      end
+
+    {:noreply, assign(socket, media: photos(project), media_files: non_image_files(project))}
   end
 
   def handle_project_event("rescale", %{"axis" => axis, "mm" => mm}, socket) do
@@ -403,22 +396,9 @@ defmodule ClayWeb.Project.Live.Media do
 
   def upload_progress(name, entry, socket) do
     with :ok <- Clay.Authz.authorize(socket.assigns.current_scope, :write, socket.assigns.project) do
-      state = Clay.Allowance.snapshot(socket.assigns.current_scope)
-      socket = assign(socket, allowance: state)
-
-      if state.read_only? do
-        {:noreply,
-         socket
-         |> cancel_upload(name, entry.ref)
-         |> ToolPanels.close_texture()
-         |> assign(tab: "chat")
-         |> put_flash(:error, "Your projects are read-only. The upload wasn't added.")}
-      else
-        case name do
-          :trace -> trace_uploaded(name, entry, socket)
-          :texture_image -> ToolPanels.texture_uploaded(name, entry, socket)
-          :fit_photo -> Checks.fit_photo_uploaded(entry, socket)
-        end
+      case name do
+        :trace -> trace_uploaded(entry, socket)
+        :texture_image -> ToolPanels.texture_uploaded(name, entry, socket)
       end
     else
       _ -> {:noreply, redirect(socket, to: "/")}
@@ -432,9 +412,9 @@ defmodule ClayWeb.Project.Live.Media do
 
   # A HEIC or HEIF photo turns into a JPEG as soon as it's up, so its chip can show it
   # and the agent can read it. It then waits with the other stored photos
-  # (compare_images) for the next message. Hosted converts on the worker instead.
+  # (compare_images) for the next message.
   defp convert_heic(socket, entry) do
-    if Pipeline.heic?(entry.client_name) and not Clay.Hosted.enabled?() do
+    if Pipeline.heic?(entry.client_name) do
       project = socket.assigns.project
 
       stored =
@@ -512,18 +492,7 @@ defmodule ClayWeb.Project.Live.Media do
   defp format_upload_error(nil), do: "rejected"
   defp format_upload_error(other), do: inspect(other)
 
-  defp trace_uploaded(:trace, entry, socket) do
-    if Clay.Hosted.enabled?() do
-      socket =
-        if entry.done?, do: consume_staged(socket, :trace, %{"action" => "trace"}), else: socket
-
-      {:noreply, socket}
-    else
-      trace_uploaded_local(entry, socket)
-    end
-  end
-
-  defp trace_uploaded_local(entry, socket) do
+  defp trace_uploaded(entry, socket) do
     if entry.done? do
       project = socket.assigns.project
 
@@ -577,25 +546,7 @@ defmodule ClayWeb.Project.Live.Media do
   def trace_failure(jobs),
     do: Enum.find_value(jobs, &(&1.kind == "trace" and &1.status == :error and &1.message))
 
-  defp upload_media_local(params, socket) do
-    project = socket.assigns.project
-
-    paths =
-      consume_uploaded_entries(socket, :media, fn %{path: tmp}, entry ->
-        {:ok, Pipeline.store_upload(project, tmp, entry.client_name)}
-      end)
-
-    socket =
-      if params["build"] == "true" and paths != [] do
-        start_reference(socket, paths, agent: params["agent"] == "true")
-      else
-        socket
-      end
-
-    {:noreply, assign(socket, media: photos(project), media_files: non_image_files(project))}
-  end
-
-  def add_mesh_local(form, socket) do
+  def add_mesh(form, socket) do
     project = socket.assigns.project
     upload = socket.assigns.uploads.object_mesh
 
@@ -759,29 +710,13 @@ defmodule ClayWeb.Project.Live.Media do
   def upload_opts(opts) do
     Keyword.merge(
       [
-        accept: Composer.upload_accept(),
+        accept: :any,
         max_file_size: Composer.max_file_size(),
         chunk_size: 1_000_000,
         chunk_timeout: 60_000
       ],
       opts
     )
-    |> Clay.Uploads.options()
-  end
-
-  def consume_staged(socket, upload, purpose) do
-    project = socket.assigns.project
-
-    results =
-      consume_uploaded_entries(socket, upload, fn metadata, entry ->
-        {:ok, Clay.Uploads.record(project, metadata, entry, purpose)}
-      end)
-
-    case {results, Enum.find(results, &match?({:error, _}, &1))} do
-      {[], _} -> socket
-      {_, {:error, message}} -> put_flash(socket, :error, message)
-      _ -> put_flash(socket, :info, "Waiting for file processing")
-    end
   end
 
   # A STEP, SCAD or reference file goes to the agent by path (inert in .clay/media),
@@ -789,14 +724,6 @@ defmodule ClayWeb.Project.Live.Media do
   # which the agent adds as a part. A mesh or video sent alone builds a reference, and
   # the agent starts when it's ready.
   def consume_attachments(socket, typed?) do
-    if Clay.Hosted.enabled?() do
-      {consume_staged(socket, :attach, %{"action" => "attach", "typed" => typed?}), [], []}
-    else
-      consume_local_attachments(socket, typed?)
-    end
-  end
-
-  defp consume_local_attachments(socket, typed?) do
     project = socket.assigns.project
 
     stored =

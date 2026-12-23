@@ -92,8 +92,7 @@ decisions:
     main object's source and includes listed at CLI start, through its file tool and its shell and on a resumed session. On
     Claude's :cli transport deny rules refuse the file tool; on :sdk the PreToolUse hook and canUseTool do
     (clay.drafting_rule.sdk_asks_per_call), and on both the sandbox refuses the shell.
-    Newly created or introduced files are checked at turn end. A write under .clay/drafts/ must work. A hosted or worker command must carry
-    none of these flags.
+    Newly created or introduced files are checked at turn end. A write under .clay/drafts/ must work.
 - id: clay.drafting_rule.sandbox_leaves_the_rest
   priority: must
   statement: >-
@@ -120,7 +119,7 @@ decisions:
   statement: >-
     The person's edits through ProjectLive must still go straight to main during a running turn.
     A person Take uses the draft copy engine and creates a user revision without starting an agent turn. A design tool with no draft
-    must work as it does today for Scope, for %WorkerActor{} and for hosted.
+    must work as it does today for Scope and for %ScratchActor{}.
 - id: clay.drafting_rule.turn_end_check
   priority: must
   statement: >-
@@ -146,8 +145,7 @@ decisions:
 - id: clay.drafting_rule.new_project_stays_empty_until_a_copy
   priority: must
   statement: >-
-    On a new project, main must keep its placeholder until the first copy, which must remove it. Print must remain reachable even before a first copy and after Clay.Agent.Namer retitles it on schedule. An empty printable source must explain why it cannot print. Every changed turn, including the first landing and an
-    allowance pause, must offer Undo to Main as the turn found it. Save a hidden Before this turn revision only when Main
+    On a new project, main must keep its placeholder until the first copy, which must remove it. Print must remain reachable even before a first copy and after Clay.Agent.Namer retitles it on schedule. An empty printable source must explain why it cannot print. Every changed turn, including the first landing, must offer Undo to Main as the turn found it. Save a hidden Before this turn revision only when Main
     changed and the latest revision lacks that state. Keep the original baseline files and skip the current views.png for its
     thumbnail. These late Before this turn revisions must not make Seen claim a user restore or hide app file edits. Real Undo and History-sheet restores must still be reported. After Undo removes a draft-added object or restores an earlier Main state from consecutive landings by the same draft, copying again must work without a moved-object warning. Keep earlier pre-copy hashes while Main still holds this draft's last landing, including multiple copies in one turn. A different Main edit must still refuse. Deleting a pulled Main object still refuses.
 - id: clay.drafting_rule.render_adoption
@@ -176,8 +174,8 @@ decisions:
   priority: must
   statement: >-
     The local prompt must say main is read-only for building and everything the agent builds or reshapes happens in a draft, tweaks and
-    parameterized designs included. Every local turn's reminder must have the read-only line, and the worker's prompt and reminder must have
-    neither. It must require copy_objects for sharing work between drafts, never shell copies, without changing the sandbox.
+    parameterized designs included. Every local turn's reminder must have the read-only line.
+    It must require copy_objects for sharing work between drafts, never shell copies, without changing the sandbox.
     The laser, volume and assembly lines must read the open drafts' scenes too.
 - id: clay.drafting_rule.suite_scores_main_after_copies
   priority: must
@@ -190,11 +188,6 @@ decisions:
   statement: >-
     With no message mentioning drafts, on both backends, a new design must be built in a draft and reach main through a copy, with the fingerprint
     unchanged until then, and vial_case_drafted must pass drafts_opened, main_untouched_until_copy and copies_into_main.
-- id: clay.drafting_rule.local_only
-  priority: must
-  statement: >-
-    With hosted enabled or on a worker, there must be no refusal, no CLI flags, no turn-end check, no follow-up for drafts, no status line and no
-    prompt rule. Hosted turns must behave as they did before.
 - id: clay.drafting_rule.thinking_progress
   priority: must
   statement: >-
@@ -284,13 +277,12 @@ decisions:
     - clay.drafting_rule.reads_still_work_on_main
 - id: clay.drafting_rule.scenario.cli_flags
   given:
-    - A local project with box.scad at the root, parts/lid.scad as a source that includes parts/common.scad, and no scene file yet. A hosted project and a worker command beside it.
+    - A local project with box.scad at the root, parts/lid.scad as a source that includes parts/common.scad, and no scene file yet.
   when:
     - Clay.Agent.Claude.command/4 and Clay.Agent.Codex.build/5 build a fresh session and an exec resume.
   then:
     - Claude's command has the Edit deny rules with a leading slash and a sandbox denyWrite with absolute paths for all four.
     - Codex's has the clay permission profile with the same paths relative, on both the fresh session and the resume.
-    - The hosted and worker commands have none of it.
   covers:
     - clay.drafting_rule.cli_refuses_main_writes
 - id: clay.drafting_rule.scenario.cli_real_turn
@@ -326,7 +318,7 @@ decisions:
     - clay.drafting_rule.exceptions_by_ruling
 - id: clay.drafting_rule.scenario.others
   given:
-    - A running local turn, and the same design tool available as Scope, as %WorkerActor{} and with hosted enabled.
+    - A running local turn, and the same design tool available as Scope and as %ScratchActor{}.
   when:
     - The person sends param, object_change and viewer:moved through ProjectLive, and each other actor calls set_params with no draft.
   then:
@@ -409,12 +401,11 @@ decisions:
     - clay.drafting_rule.tweak_goes_through_a_draft
 - id: clay.drafting_rule.scenario.prompt
   given:
-    - A local turn, a worker turn, and a laser part only in an open draft.
+    - A local turn, and a laser part only in an open draft.
   when:
-    - Clay.Agent.Prompt builds the system prompt and reminder for each.
+    - Clay.Agent.Prompt builds the system prompt and reminder.
   then:
     - The local prompt holds the subsection headed Drafts where you build, and the reminder has the read-only line and the laser line.
-    - The worker's has neither.
     - At most 12 drafts are named, each with what it holds.
   covers:
     - clay.drafting_rule.prompt_is_a_rule
@@ -439,15 +430,6 @@ decisions:
     - The table of tool calls, minutes and cost against the baselines is in the pull request description, and any fired tripwire is reported to the maintainer.
   covers:
     - clay.drafting_rule.new_designs_go_through_a_draft
-- id: clay.drafting_rule.scenario.hosted_and_worker
-  given:
-    - Hosted enabled, then a worker turn.
-  when:
-    - A turn runs that changes a part with no draft and ends with a difference on main.
-  then:
-    - The design tool works, the command has no flags, no .clay/drafts/main.json is written, and no status line or follow-up about drafts appears.
-  covers:
-    - clay.drafting_rule.local_only
 - id: clay.drafting_rule.scenario.d4_bounded_turn
   given: ["A requested turn has tool work, retained draft pictures and live phase changes."]
   when: ["The page receives a tool burst, a long thinking phase and then Stop."]
@@ -483,7 +465,6 @@ decisions:
     - clay.drafting_rule.prompt_is_a_rule
     - clay.drafting_rule.suite_scores_main_after_copies
     - clay.drafting_rule.new_designs_go_through_a_draft
-    - clay.drafting_rule.local_only
     - clay.drafting_rule.thinking_progress
     - clay.drafting_rule.send_survives_reconnect
     - clay.drafting_rule.claude_asks_per_call

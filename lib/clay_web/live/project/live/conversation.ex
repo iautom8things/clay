@@ -12,11 +12,9 @@ defmodule ClayWeb.Project.Live.Conversation do
   alias Clay.Workpad.Drafts
   alias Clay.Agent.Backend
   alias ClayWeb.ChatComponents
-  alias ClayWeb.ChatOnly
   alias ClayWeb.Project.Compare
   alias ClayWeb.Project.Comparison
   alias ClayWeb.Project.Live.Feeds
-  alias ClayWeb.Project.Live.Checks
   alias ClayWeb.Project.Live.Editing
   alias ClayWeb.Project.Live.HeldRequest
   alias ClayWeb.Project.Live.Media
@@ -120,8 +118,6 @@ defmodule ClayWeb.Project.Live.Conversation do
       page.entries
       |> with_pad_receipts(comments)
       |> with_open_pad_comments(pad_comments)
-      |> with_screening_reviews(project)
-      |> ChatComponents.interleave(Clay.Screening.gateway_stops(Project.key(project)))
       |> ChatComponents.arrange(
         running: running?,
         revisions: revisions
@@ -154,8 +150,6 @@ defmodule ClayWeb.Project.Live.Conversation do
       open_question: open_question,
       template_offer: ChatComponents.open_offer(history),
       stopped: ChatComponents.stopped?(history),
-      screening_cards:
-        Map.new(for(%{"kind" => "screening"} = e <- history, do: {e["decision"], e})),
       pad_comments: pad_comments
     )
     |> then(fn socket ->
@@ -189,7 +183,6 @@ defmodule ClayWeb.Project.Live.Conversation do
       open_question: nil,
       template_offer: nil,
       stopped: false,
-      screening_cards: %{},
       pad_comments: %{},
       conversation_before: nil,
       conversation_after: nil,
@@ -236,7 +229,6 @@ defmodule ClayWeb.Project.Live.Conversation do
       {entries, _} =
         (page.entries ++ context)
         |> with_pad_receipts(resolved_pad_comments(socket.assigns.project))
-        |> with_screening_reviews(socket.assigns.project)
         |> ChatComponents.arrange(revisions: Clay.History.list(socket.assigns.project))
 
       {boundary, entries} =
@@ -278,53 +270,6 @@ defmodule ClayWeb.Project.Live.Conversation do
   end
 
   defp page_event(_, _, socket), do: {:cont, socket}
-
-  def handle_project_event("allowance_cancel", _, socket),
-    do: {:noreply, assign(socket, allowance_pending: nil, allowance_estimate: nil)}
-
-  def handle_project_event("allowance_confirm", _, socket) do
-    case socket.assigns.allowance_pending do
-      {event, params} ->
-        socket =
-          assign(socket,
-            allowance_pending: nil,
-            allowance_estimate: nil,
-            allowance_confirmed: true
-          )
-
-        case ProjectLive.area_event(event, params, socket) do
-          {:halt, socket} -> {:noreply, socket}
-          {:cont, socket} -> ProjectLive.confirm_area_allowance(event, params, socket)
-        end
-
-      nil ->
-        {:noreply, socket}
-    end
-  end
-
-  def handle_project_event(
-        "allowance_continue",
-        _,
-        %{assigns: %{allowance_pause: nil}} = socket
-      ),
-      do: {:noreply, socket}
-
-  def handle_project_event("allowance_continue", _, socket) do
-    case Agent.continue(socket.assigns.project.id) do
-      :ok ->
-        {:noreply,
-         assign(socket,
-           allowance_pause: nil,
-           allowance: Clay.Allowance.snapshot(socket.assigns.current_scope)
-         )}
-
-      _ ->
-        {:noreply,
-         socket
-         |> assign(allowance: Clay.Allowance.snapshot(socket.assigns.current_scope))
-         |> put_flash(:error, "Couldn't continue. Check your allowance or try saving again.")}
-    end
-  end
 
   def handle_project_event("pad_open", %{"area" => id} = params, socket)
       when not is_map_key(params, "first") do
@@ -447,28 +392,24 @@ defmodule ClayWeb.Project.Live.Conversation do
        socket |> assign(pad: nil, pad_comment_status: nil) |> stream(:pad_items, [], reset: true)}
 
   def handle_project_event("pad_comment", %{"pin_action" => "mount"} = params, socket) do
-    if Clay.Hosted.enabled?() do
-      {:reply, %{error: pad_comment_error(:unavailable)}, socket}
-    else
-      socket = ensure_pin_upload(socket)
-      comments = socket.assigns.project |> Chat.pad_comment_history() |> Comments.fold()
+    socket = ensure_pin_upload(socket)
+    comments = socket.assigns.project |> Chat.pad_comment_history() |> Comments.fold()
 
-      {pending, terminal} =
-        comments
-        |> Enum.filter(&is_map(&1["pin"]))
-        |> Enum.split_with(&(&1["state"] in ~w(waiting next)))
+    {pending, terminal} =
+      comments
+      |> Enum.filter(&is_map(&1["pin"]))
+      |> Enum.split_with(&(&1["state"] in ~w(waiting next)))
 
-      recovering =
-        Enum.filter(terminal, fn comment ->
-          get_in(comment, ["pin", "client_id"]) == params["pin_client_id"]
-        end)
+    recovering =
+      Enum.filter(terminal, fn comment ->
+        get_in(comment, ["pin", "client_id"]) == params["pin_client_id"]
+      end)
 
-      {:reply,
-       %{
-         upload: pin_upload_config(socket),
-         comments: Enum.uniq_by(Enum.take(terminal, -50) ++ pending ++ recovering, & &1["id"])
-       }, socket}
-    end
+    {:reply,
+     %{
+       upload: pin_upload_config(socket),
+       comments: Enum.uniq_by(Enum.take(terminal, -50) ++ pending ++ recovering, & &1["id"])
+     }, socket}
   end
 
   def handle_project_event("pad_comment", %{"pin" => pin, "comment" => %{"text" => text}}, socket) do
@@ -537,12 +478,6 @@ defmodule ClayWeb.Project.Live.Conversation do
 
       {:error, reason} ->
         error = pad_comment_error(reason)
-
-        socket =
-          if reason in [:read_only, :insufficient_credits, :allowance_paused],
-            do: assign(socket, allowance_stale: true),
-            else: socket
-
         {:noreply, socket |> assign(pad_comment_error: error) |> put_flash(:error, error)}
     end
   end
@@ -712,9 +647,6 @@ defmodule ClayWeb.Project.Live.Conversation do
            thinking_since: socket.assigns.thinking_since || now_iso()
          )}
 
-      {:error, reason} when reason in [:read_only, :insufficient_credits, :allowance_paused] ->
-        {:noreply, put_flash(socket, :error, decline_error(reason))}
-
       {:error, _} ->
         {:noreply, Shared.show_toast(socket, "That message is no longer queued")}
     end
@@ -724,7 +656,7 @@ defmodule ClayWeb.Project.Live.Conversation do
     project = Projects.get!(socket.assigns.project.id)
 
     cond do
-      ChatOnly.on?() or name not in Backend.names() ->
+      name not in Backend.names() ->
         {:noreply, socket}
 
       project.agent_backend == name ->
@@ -795,20 +727,6 @@ defmodule ClayWeb.Project.Live.Conversation do
     end
   end
 
-  # A request screening stopped, which the person says was a mistake (Clay.Screening).
-  # The card then shows where the review stands, whether or not asking was allowed.
-  def handle_project_event("screening_review", %{"decision" => id}, socket) do
-    with {id, ""} <- Integer.parse(id),
-         %{} = card <- socket.assigns.screening_cards[id] do
-      key = Project.key(socket.assigns.project)
-      _ = Clay.Screening.request_review(key, id)
-      review = Map.get(Clay.Screening.review_states(key, [id]), id, "open")
-      {:noreply, put_screening_card(socket, Map.put(card, "review", review))}
-    else
-      _ -> {:noreply, socket}
-    end
-  end
-
   def handle_project_event(event, _params, socket) do
     Logger.warning("unhandled Conversation event #{inspect(event)}")
     {:noreply, socket}
@@ -823,8 +741,7 @@ defmodule ClayWeb.Project.Live.Conversation do
 
     backend = project.agent_backend
 
-    with false <- ChatOnly.on?(),
-         {:ok, values} <- Agent.Catalog.validate(backend, model, effort) do
+    with {:ok, values} <- Agent.Catalog.validate(backend, model, effort) do
       if values == Map.get(project.agent_settings, backend, %{}) do
         {:noreply, socket |> Shared.put_project(project) |> refresh_choice()}
       else
@@ -834,9 +751,6 @@ defmodule ClayWeb.Project.Live.Conversation do
     else
       {:error, message} ->
         {:noreply, socket |> Shared.put_project(project) |> Shared.show_toast(message)}
-
-      _ ->
-        {:noreply, socket}
     end
   end
 
@@ -882,35 +796,6 @@ defmodule ClayWeb.Project.Live.Conversation do
   # The open question is pinned above the composer; it joins the log once it's answered, or
   # replaced by another question. Each run of tool calls is one turn, updated in place; the
   # next thing the agent says (or the user's next message) ends it.
-  def info({:chat, %{"kind" => "screening_released", "decision" => id}}, socket) do
-    case socket.assigns.screening_cards[id] do
-      nil -> {:noreply, socket}
-      card -> {:noreply, put_screening_card(socket, Map.put(card, "review", "released"))}
-    end
-  end
-
-  def info({:chat, %{"kind" => "screening"} = entry}, socket) do
-    socket = socket |> close_turn(entry["at"]) |> put_screening_card(entry)
-    {:noreply, push_event(socket, "chat:bottom", %{})}
-  end
-
-  # The gateway stopped one of this project's sessions, or the operator released one.
-  def info({:runner_wakeup, "gateway_screening"}, socket) do
-    known = socket.assigns.screening_cards
-
-    cards =
-      socket.assigns.project
-      |> Project.key()
-      |> Clay.Screening.gateway_stops()
-      |> Enum.reject(&(known[&1["decision"]] == &1))
-
-    socket = Enum.reduce(cards, socket, &put_screening_card(&2, &1))
-
-    if Enum.any?(cards, &(not Map.has_key?(known, &1["decision"]))),
-      do: {:noreply, push_event(socket, "chat:bottom", %{})},
-      else: {:noreply, socket}
-  end
-
   def info({:chat, %{"kind" => "pad_comment"} = entry}, socket) do
     case Comments.fold([entry]) do
       [comment] ->
@@ -1159,7 +1044,6 @@ defmodule ClayWeb.Project.Live.Conversation do
             |> remember_stop(entry)
             |> stream_insert(:chat, entry)
             |> assign(trailing_switch_entry: if(switch?, do: entry, else: nil))
-            |> Checks.fit_claim_notice(entry)
 
           socket =
             cond do
@@ -1251,7 +1135,7 @@ defmodule ClayWeb.Project.Live.Conversation do
         socket = assign(socket, turn: turn)
 
         socket =
-          if turn["turn_id"] && !ChatOnly.on?() && !(view && view["long"]) &&
+          if turn["turn_id"] && !(view && view["long"]) &&
                prev_calls == next_calls,
              do: socket,
              else: push_activity(socket, turn)
@@ -1305,25 +1189,13 @@ defmodule ClayWeb.Project.Live.Conversation do
       |> park_pad_comments()
       |> then(fn s ->
         case Projects.get(s.assigns.project.id) do
-          {:ok, fresh} ->
-            s
-            |> Shared.put_project(fresh)
-            |> assign(
-              allowance: Clay.Allowance.snapshot(s.assigns.current_scope),
-              allowance_pause: fresh.allowance_pause
-            )
-
-          _ ->
-            assign(s,
-              allowance: Clay.Allowance.snapshot(s.assigns.current_scope),
-              allowance_pause: s.assigns.project.allowance_pause
-            )
+          {:ok, fresh} -> Shared.put_project(s, fresh)
+          _ -> s
         end
       end)
       |> close_turn(nil)
       |> show_revision()
       |> Editing.load_scene()
-      |> Checks.reload_fit_claims()
       |> Comparison.refresh()
 
     {:noreply,
@@ -1463,13 +1335,11 @@ defmodule ClayWeb.Project.Live.Conversation do
       socket
       |> allow_upload(
         :pin_crop,
-        Clay.Uploads.options(
-          accept: ~w(.png),
-          max_entries: 1,
-          max_file_size: 1_048_576,
-          auto_upload: true,
-          progress: &pin_crop_progress/3
-        )
+        accept: ~w(.png),
+        max_entries: 1,
+        max_file_size: 1_048_576,
+        auto_upload: true,
+        progress: &pin_crop_progress/3
       )
       |> attach_hook(:pin_upload_config, :after_render, fn socket ->
         push_event(socket, "studio:state", %{pins: %{upload: pin_upload_config(socket)}})
@@ -1497,8 +1367,7 @@ defmodule ClayWeb.Project.Live.Conversation do
       result =
         consume_uploaded_entry(socket, entry, fn %{path: file} ->
           result =
-            with false <- Clay.Hosted.enabled?(),
-                 :ok <-
+            with :ok <-
                    Clay.Authz.authorize(
                      socket.assigns.current_scope,
                      :write,
@@ -1533,13 +1402,7 @@ defmodule ClayWeb.Project.Live.Conversation do
     end
   end
 
-  def pad_comment_error(:unavailable), do: "Comments are only available in Clay Local."
-
   def pad_comment_error(reason) when is_binary(reason), do: reason
-
-  def pad_comment_error(reason)
-      when reason in [:read_only, :insufficient_credits, :allowance_paused],
-      do: decline_error(reason)
 
   def pad_comment_error(_reason), do: "Couldn't send your comment. Try again."
 
@@ -1666,33 +1529,9 @@ defmodule ClayWeb.Project.Live.Conversation do
   # ---- chat --------------------------------------------------------------------
 
   # Toasts: one line at phone width, no full stop (DESIGN.md).
-  def decline_error(:busy), do: "#{ChatOnly.agent_name()} is still on your last message"
+  def decline_error(:busy), do: "Claude is still on your last message"
 
-  def decline_error(:read_only), do: "Read-only: downloads still work"
-
-  def decline_error(reason) when reason in [:insufficient_credits, :allowance_paused],
-    do: "Add an allowance for another change"
-
-  def decline_error(_reason), do: "#{ChatOnly.agent_name()} couldn't start just now"
-
-  defp put_screening_card(socket, card) do
-    socket
-    |> update(:screening_cards, &Map.put(&1, card["decision"], card))
-    |> stream_insert(:chat, card)
-  end
-
-  def with_screening_reviews(entries, project) do
-    case for(%{"kind" => "screening", "decision" => id} <- entries, do: id) do
-      [] ->
-        entries
-
-      ids ->
-        ChatComponents.screening_reviews(
-          entries,
-          Clay.Screening.review_states(Project.key(project), ids)
-        )
-    end
-  end
+  def decline_error(_reason), do: "Claude couldn't start just now"
 
   # A template offer stays open until it's declined or something is said after
   # it: a new chat entry, or the id of the offer that was declined.
@@ -1848,8 +1687,8 @@ defmodule ClayWeb.Project.Live.Conversation do
   defp picked_reply(entry, answer),
     do: if(entry["text"] == answer, do: Map.put(entry, "picked", true), else: entry)
 
-  # Local phases use Delivery's two-per-second channel. The legacy/hosted
-  # activity wire remains available when there are no local cue chapters.
+  # Phases use Delivery's two-per-second channel. The older activity wire remains
+  # available when there are no cue chapters.
   def cue_page(socket, page) do
     with %{"turn_id" => id} = turn <- socket.assigns.turn,
          true <- id == page.turn_id,

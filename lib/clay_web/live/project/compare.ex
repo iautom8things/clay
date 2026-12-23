@@ -950,7 +950,7 @@ defmodule ClayWeb.Project.Compare do
   defp preview_urls(value, parent, scratch) when is_map(value) do
     Map.new(value, fn
       {"url", url} when is_binary(url) ->
-        [_, rel] = Regex.run(~r{\A/(?:files|project-assets)/[^/]+/([^?]+)}, url)
+        [_, rel] = Regex.run(~r{\A/files/[^/]+/([^?]+)}, url)
 
         {"url",
          ChatComponents.file_url(
@@ -1424,7 +1424,7 @@ defmodule ClayWeb.Project.Compare do
   defp map_urls(value, _project), do: value
 
   defp file_url(project, url) do
-    case Regex.run(~r{\A/(?:files|project-assets)/[^/]+/([^?]+)(?:\?.*)?\z}, url) do
+    case Regex.run(~r{\A/files/[^/]+/([^?]+)(?:\?.*)?\z}, url) do
       [_, rel] -> ChatComponents.file_url(project, URI.decode(rel))
       _ -> nil
     end
@@ -1886,7 +1886,7 @@ defmodule ClayWeb.Project.Compare do
         >
           Choose sources by part
         </.button>
-        <div :if={!Clay.Hosted.enabled?()} class="grid gap-3">
+        <div class="grid gap-3">
           <.button
             :if={!@eval_form}
             id="comparison-save-eval"

@@ -2,7 +2,7 @@ defmodule ClayWeb.Project.Overlays do
   @moduledoc false
   use ClayWeb, :html
   import ClayWeb.SceneComponents
-  alias ClayWeb.{FitClaimComponents, HistoryComponents, TraceComponents}
+  alias ClayWeb.{HistoryComponents, TraceComponents}
   alias ClayWeb.Project.Compare
   alias ClayWeb.Project.Live.{Plugins, ToolPanels}
   alias ClayWeb.SceneActions
@@ -14,7 +14,6 @@ defmodule ClayWeb.Project.Overlays do
   attr :pad_comment_form, :any, required: true
   attr :pad_comment_status, :any, required: true
   attr :pad_comment_error, :any, required: true
-  attr :allowance, :map, required: true
   attr :project, :any, required: true
   attr :objects, :list, required: true
   attr :sheet, :any, required: true
@@ -37,8 +36,6 @@ defmodule ClayWeb.Project.Overlays do
   attr :trace_picks, :map, required: true
   attr :trace_queue, :list, default: []
   attr :trace_active, :string, default: nil
-  attr :fit_claim, :any, required: true
-  attr :fit_photo_upload, :any, required: true
   attr :current_scope, :any, required: true
   attr :laser, :any, required: true
   attr :history, :any, required: true
@@ -84,7 +81,7 @@ defmodule ClayWeb.Project.Overlays do
       pad_comment_form={@pad_comment_form}
       pad_comment_status={@pad_comment_status}
       pad_comment_error={@pad_comment_error}
-      pad_commentable={!Clay.Hosted.enabled?() && !@allowance.read_only?}
+      pad_commentable
       project={@project}
       names={Map.new(@objects, &{&1.id, &1.name || ClayWeb.Chat.Turn.humanize(&1.id)})}
     />
@@ -114,12 +111,6 @@ defmodule ClayWeb.Project.Overlays do
       queue={@trace_queue}
       active={@trace_active}
       in_scene={traced_in_scene(@trace, @objects)}
-    />
-    <FitClaimComponents.claim_sheet
-      claim={@fit_claim}
-      project={@project}
-      upload={@fit_photo_upload}
-      mats={@mats}
     />
     <.sheet
       id="laser-sheet"

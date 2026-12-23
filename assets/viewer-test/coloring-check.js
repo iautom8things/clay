@@ -494,7 +494,7 @@ async page => {
   check("Esc with a menu open closes the menu, not Colors", esc.on && !esc.menu, esc)
   await page.evaluate(() => document.querySelectorAll(".test-control").forEach(el => el.remove()))
 
-  // ---- hosted: nothing goes back ----
+  // ---- a mode that can't send: nothing goes back ----
   await page.evaluate(() => {
     const c = cc.c()
     window.onStrokes = c.onStrokes

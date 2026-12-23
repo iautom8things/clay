@@ -1,20 +1,19 @@
 defmodule Clay.Agent.TemplateOfferTest do
   # The workspace, the agent CLI and the router are app config.
-  # shared: application config claude, screen_chat, screening, template_router and related settings is global
+  # shared: application config claude, template_router and related settings is global
   use Clay.DataCase, async: false
   @moduletag area: :agent
 
   alias Clay.{Agent, Chat, History, Projects}
-  alias Clay.ScreeningFakes, as: Fake
+  alias Clay.JevFakes, as: Fake
 
   setup do
-    keys = [:workspace, :claude, :screening, :screen_chat, :template_router]
+    keys = [:workspace, :claude, :template_router]
     original = Map.new(keys, &{&1, Application.fetch_env(:clay, &1)})
     tmp = Path.join(System.tmp_dir!(), "clay-offer-#{System.unique_integer([:positive])}")
     File.mkdir_p!(tmp)
     Application.put_env(:clay, :workspace, tmp)
     Application.put_env(:clay, :template_router, enabled: true)
-    Application.put_env(:clay, :screen_chat, false)
 
     # A stand-in for `claude -p` that leaves a mark, and its prompt, when it runs.
     ran = Path.join(tmp, "agent-ran")
@@ -51,34 +50,11 @@ defmodule Clay.Agent.TemplateOfferTest do
     %{project: project, ran: ran, prompts: prompts}
   end
 
-  defp jev(scores),
-    do: Application.put_env(:clay, :screening, jev: Fake.endpoint(Fake.jev_templates(scores)))
+  defp jev(scores), do: router(Fake.endpoint(Fake.templates(scores)))
+
+  defp router(jev), do: Application.put_env(:clay, :template_router, enabled: true, jev: jev)
 
   defp runs(ran), do: if(File.exists?(ran), do: ran |> File.read!() |> String.split(), else: [])
-
-  # Moderation that holds a message containing `text` until the test sends `:screen`.
-  defp held_moderation(text) do
-    test = self()
-
-    [
-      api_key: "fake-key",
-      plug: fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
-
-        if body =~ text do
-          send(test, {:screening, self()})
-
-          receive do
-            :screen -> :ok
-          end
-        end
-
-        conn
-        |> Plug.Conn.put_resp_content_type("application/json")
-        |> Plug.Conn.send_resp(200, Jason.encode!(Fake.moderation()))
-      end
-    ]
-  end
 
   # A router answer that waits until the test sends `:route` to the returned pid.
   defp held_router(scores) do
@@ -92,7 +68,7 @@ defmodule Clay.Agent.TemplateOfferTest do
       end
     end
 
-    Application.put_env(:clay, :screening, jev: Fake.jev_router(scores, hold))
+    router(Fake.endpoint(Fake.templates(scores), 200, hold))
   end
 
   test "a request a template can make is offered it, and no agent starts", %{
@@ -149,7 +125,7 @@ defmodule Clay.Agent.TemplateOfferTest do
   end
 
   test "an outage starts the agent", %{project: project, ran: ran} do
-    Application.put_env(:clay, :screening, jev: Fake.endpoint(%{}, 503))
+    router(Fake.endpoint(%{}, 503))
     Agent.send_message(project.slug, "A gridfinity bin")
     assert_receive {:chat, %{"kind" => "assistant"}}, 10_000
     assert_receive {:agent, :idle}, 10_000
@@ -195,24 +171,6 @@ defmodule Clay.Agent.TemplateOfferTest do
     assert runs(ran) == ["run"]
   end
 
-  test "with chat screening on, an allowed first message is routed", %{
-    project: project,
-    ran: ran
-  } do
-    Application.put_env(:clay, :screen_chat, true)
-
-    Application.put_env(:clay, :screening,
-      jev: Fake.jev_router(%{"gridfinity_bin" => 0.95}),
-      moderation: Fake.endpoint(Fake.moderation())
-    )
-
-    assert :ok = Agent.send_message(project.slug, "A 2x1 gridfinity bin")
-    assert_receive {:chat, %{"kind" => "template", "template" => "gridfinity_bin"}}, 5_000
-    assert_receive {:agent, :idle}, 5_000
-    assert runs(ran) == []
-    assert [%{"kind" => "user"}, %{"kind" => "template"}] = Chat.history(project)
-  end
-
   test "a message sent while routing runs both with the agent, without an offer", %{
     project: project,
     ran: ran,
@@ -232,70 +190,6 @@ defmodule Clay.Agent.TemplateOfferTest do
     assert File.read!(prompts) =~ "A gridfinity bin"
     assert File.read!(prompts) =~ "with a label slot"
     refute Enum.any?(Chat.history(project), &(&1["kind"] == "template"))
-  end
-
-  test "with screening on, a message still being screened when routing answers runs both", %{
-    project: project,
-    ran: ran,
-    prompts: prompts
-  } do
-    Application.put_env(:clay, :screen_chat, true)
-    test = self()
-
-    hold = fn ->
-      send(test, {:routing, self()})
-
-      receive do
-        :route -> :ok
-      end
-    end
-
-    Application.put_env(:clay, :screening,
-      jev: Fake.jev_router(%{"gridfinity_bin" => 0.95}, hold),
-      moderation: held_moderation("label slot")
-    )
-
-    Agent.send_message(project.slug, "A gridfinity bin")
-    assert_receive {:routing, router}, 5_000
-    Agent.send_message(project.slug, "with a label slot")
-    assert_receive {:screening, screener}, 5_000
-
-    send(router, :route)
-    assert_receive {:chat, %{"kind" => "assistant"}}, 10_000
-    send(screener, :screen)
-    assert_receive {:chat, %{"kind" => "assistant"}}, 10_000
-    assert_receive {:agent, :idle}, 10_000
-
-    assert runs(ran) == ["run", "run"]
-    assert File.read!(prompts) =~ "A gridfinity bin"
-    assert File.read!(prompts) =~ "with a label slot"
-    refute Enum.any?(Chat.history(project), &(&1["kind"] == "template"))
-  end
-
-  test "Ask Claude instead while a later message is screened is busy, then settled", %{
-    project: project,
-    ran: ran
-  } do
-    Application.put_env(:clay, :screen_chat, true)
-
-    Application.put_env(:clay, :screening,
-      jev: Fake.jev_router(%{"hook" => 0.9}),
-      moderation: held_moderation("deeper")
-    )
-
-    Agent.send_message(project.slug, "A hook for my extension cord")
-    assert_receive {:chat, %{"kind" => "template", "id" => id}}, 5_000
-    assert_receive {:agent, :idle}, 5_000
-
-    Agent.send_message(project.slug, "Make it deeper")
-    assert_receive {:screening, screener}, 5_000
-    assert {:error, :busy} = Agent.decline_template(project.slug, id)
-
-    send(screener, :screen)
-    assert_receive {:chat, %{"kind" => "assistant"}}, 10_000
-    assert_receive {:agent, :idle}, 10_000
-    assert {:error, :settled} = Agent.decline_template(project.slug, id)
-    assert runs(ran) == ["run"]
   end
 
   test "Stop while routing drops the routed message and pauses the queued one until Send now", %{

@@ -59,16 +59,14 @@ export const ModelViewer = {
       onSplitFlip: payload => this.pushServerEvent("viewer:curve_split_flip", payload),
       onSplitContinue: () => this.pushServerEvent("curve_split_continue", {}),
     }
-    // Hosted, edits go through the chat (ClayWeb.ChatOnly): the view only looks, so the
-    // tools that would move, hide, paint or send a picture aren't offered.
     this.viewer = new Viewer(this.el, {
       onSelect: (id, ids) => this.pushServerEvent("viewer:selected", {id, ...(Array.isArray(ids) ? {ids} : {})}),
       onGuideTap: dir => !this.viewer.readOnly && this.pushServerEvent("viewer:guide_tap", {dir}),
       // The canvas already shows the plate, so the server sends nothing back.
       onPlatePick: n => !this.viewer.readOnly && this.pushServerEvent("plates_pick", {n, viewer: true}),
-      ...(this.el.dataset.chatOnly === "true" ? {} : Object.fromEntries(
+      ...Object.fromEntries(
         Object.entries(edits).map(([name, callback]) => [name, (...args) => this.viewer && !this.viewer.readOnly && callback(...args)]),
-      )),
+      ),
     })
     this.sheets = new Sheets(this.viewer)
     this.overlays = new StageOverlays(this.viewer)
@@ -84,7 +82,7 @@ export const ModelViewer = {
       this.director.hold()
     }
     this.mountDirector()
-    if (this.el.dataset.chatOnly !== "true" && this.viewer.stage) {
+    if (this.viewer.stage) {
       this.pins = new Pins({viewer: this.viewer, identity: () => this.director.state,
         send: (event, payload, callback) => this.pushServerEvent(event, payload, callback),
         upload: (name, files) => this.upload(name, files),
@@ -156,7 +154,6 @@ export const ModelViewer = {
     this.viewer.setReadOnly(!!this.area || this.el.dataset.readOnly === "true")
     if (!this.area) this.load()
     this.viewer.setRendering(this.el.dataset.rendering === "true")
-    this.viewer.setUndrawn(this.el.dataset.undrawn === "true")
     if (!this.area) this.settled()
 
     this.handleEvent("viewer:scene", manifest => {
@@ -190,19 +187,19 @@ export const ModelViewer = {
     this.onSplitLive = e => this.viewer.split.setLive(e.detail || {})
     window.addEventListener("clay:curve-split-live", this.onSplitLive)
     this.onSeatVolume = e => {
-      if (!this.viewer || this.viewer.readOnly || this.el.dataset.chatOnly === "true") return
+      if (!this.viewer || this.viewer.readOnly) return
       const {parent, kind, shape} = e.detail || {}
       if (parent && kind) this.viewer.seatVolume(parent, kind, shape || null)
     }
     this.el.addEventListener?.("clay:seat", this.onSeatVolume)
     this.onQuickAdd = e => {
-      if (!this.viewer || this.viewer.readOnly || this.el.dataset.chatOnly === "true") return
+      if (!this.viewer || this.viewer.readOnly) return
       const {shape} = e.detail || {}
       if (shape) this.viewer.previewQuickAdd(shape)
     }
     this.el.addEventListener?.("clay:quick-add", this.onQuickAdd)
     this.onSnapFaceStart = () => {
-      if (!this.viewer || this.viewer.readOnly || this.el.dataset.chatOnly === "true") return
+      if (!this.viewer || this.viewer.readOnly) return
       this.viewer.startSnapFace()
     }
     this.el.addEventListener?.("clay:snap-face", this.onSnapFaceStart)
@@ -453,7 +450,6 @@ export const ModelViewer = {
     this.pins?.paint()
     this.syncPrinterFromDataset()
     this.viewer.setRendering(this.el.dataset.rendering === "true")
-    this.viewer.setUndrawn(this.el.dataset.undrawn === "true")
   },
 
   // A reconnect mounts the page afresh, with the Texture, Colors and Curve split panels closed.

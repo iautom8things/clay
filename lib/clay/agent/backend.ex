@@ -18,7 +18,7 @@ defmodule Clay.Agent.Backend do
     * `{:tool_ok, id}`         – the call's result came back without an error
     * `{:denied, tool, reason}` – Clay's draft rule refused a call (`Clay.Agent.Policy`)
     * `{:permission, request}` – Claude's SDK turn asks whether a call may run (`Clay.Agent.Claude.permission/2`)
-    * `{:settings, reply}`     – the settings Claude's SDK turn loaded (`Clay.Agent.Claude.settings_check/2`)
+    * `{:settings, reply}`     – the settings Claude's SDK turn loaded (`Clay.Agent.Claude.settings_check/1`)
     * `{:background, count}`   – background tasks the CLI waits on after its reply
     * `{:consumed, uuids}`     – the mid-turn messages a Claude SDK turn took (`Clay.Agent.Claude.steer/3`)
     * `{:call, name, input}`   – a tool call's whole input, for the narrator
@@ -140,23 +140,11 @@ defmodule Clay.Agent.Backend do
   def configured?("grok", offered), do: Clay.Agent.Grok.available?() or "grok" in (offered || [])
   def configured?(name, offered), do: name in (offered || names())
 
-  @doc """
-  Clay's MCP endpoint for the project's agent: the hosted worker's loopback
-  (`Clay.MCP.Loopback`) when it runs, else control's `/mcp` route.
-  """
+  @doc "Clay's MCP endpoint for the project's agent."
   def mcp_url(%Project{} = project) do
-    port =
-      if Clay.Hosted.role() == :worker do
-        Clay.MCP.Loopback.port() ||
-          endpoint_port(Application.get_env(:clay, ClayWeb.Endpoint, [])[:http])
-      else
-        endpoint_port(ClayWeb.Endpoint.config(:http))
-      end
-
+    port = (ClayWeb.Endpoint.config(:http) || [])[:port] || 4747
     "http://127.0.0.1:#{port}/mcp/#{Project.key(project)}"
   end
-
-  defp endpoint_port(http), do: (http || [])[:port] || 4747
 
   def find(name, fallback), do: System.find_executable(name) || Path.expand(fallback)
 
@@ -164,7 +152,7 @@ defmodule Clay.Agent.Backend do
   def shell_path do
     path = System.get_env("PATH", "")
 
-    if Clay.Hosted.mac?(),
+    if Clay.Local.mac?(),
       do: path,
       else: Enum.join([Application.app_dir(:clay, "priv/agent/bin"), path], ":")
   end

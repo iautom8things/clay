@@ -55,7 +55,7 @@ decisions:
     with 3 projects as with 30, and at most 10. Clay must refresh a project's
     stored card when it saves the project's metadata, writes a finished render
     or fit check manifest, finishes a card picture, ends an agent turn,
-    publishes a reference, applies a hosted mirror and opens the project page.
+    publishes a reference and opens the project page.
     A refresh from a draft or scratch folder must leave the parent's card
     unchanged, and an older read must not replace a newer one. A workspace
     folder added outside Clay must appear on the next load and drop out once

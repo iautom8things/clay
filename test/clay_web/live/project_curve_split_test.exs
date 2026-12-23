@@ -1,7 +1,7 @@
 defmodule ClayWeb.ProjectCurveSplitTest do
   # The Curve split panel (docs/DESIGN.md 7.7, split-DESIGN 8.2): the workspace is app
   # config, so these tests can't run alongside others that swap it.
-  # shared: application config hosted, plugins_dir, workspace is global
+  # shared: application config plugins_dir, workspace is global
   use ClayWeb.ConnCase, async: false
   @moduletag area: :ui
   @moduletag :integration
@@ -511,18 +511,6 @@ defmodule ClayWeb.ProjectCurveSplitTest do
 
     assert [%{"type" => "glue", "a" => ^piece, "b" => "snow"}] =
              Enum.map(scene.joints, &Map.take(&1, ~w(type a b)))
-  end
-
-  test "hosted, Generating starts no job", %{project: project} do
-    rendered(project)
-    hosted = Application.get_env(:clay, :hosted)
-    Application.put_env(:clay, :hosted, true)
-    on_exit(fn -> Application.put_env(:clay, :hosted, hosted) end)
-
-    assert {:error, "not available in hosted Clay"} =
-             Clay.CurveSplit.Preview.run(project, "snow", %{"seeds" => [%{"at" => @head}]})
-
-    Oban.Testing.refute_enqueued(repo: Clay.Repo, worker: Clay.Jobs.Worker)
   end
 
   # On step 2 the marks change only when the part renders again; and Start cut before the

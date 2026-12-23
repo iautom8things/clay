@@ -68,7 +68,6 @@ defmodule Clay.Eval.Turn do
       Launch.open(command, project.dir, max(deadline - System.monotonic_time(:millisecond), 1))
 
     usage = Usage.new(Projects.get!(project.slug), session, Launch.passed(command))
-    settings = Launch.settings(command)
 
     usage =
       if backend == Clay.Agent.Antigravity,
@@ -91,7 +90,7 @@ defmodule Clay.Eval.Turn do
       partial: "",
       fail: nil,
       port: port,
-      sdk: if(settings, do: %{settings: settings, guard: Claude.guard()}),
+      sdk: if(Launch.sdk?(command), do: %{}),
       codex: Launch.codex(command)
     }
 
@@ -298,11 +297,6 @@ defmodule Clay.Eval.Turn do
     {line, decision} = Claude.permission(state.project, request)
     Launch.send_line(state.port, line)
 
-    state = %{
-      state
-      | sdk: %{state.sdk | guard: Claude.guard_asked(state.sdk.guard, request["tool_use_id"])}
-    }
-
     case decision do
       {:deny, reason} -> act({:denied, request["tool_name"], reason}, state)
       {:allow, _} -> state
@@ -310,26 +304,13 @@ defmodule Clay.Eval.Turn do
   end
 
   defp act({:settings, reply}, %{sdk: %{}} = state) do
-    case Claude.settings_check(state.sdk.settings, reply) do
+    case Claude.settings_check(reply) do
       :ok ->
         Launch.send_line(state.port, %{clay: "go"})
         state
 
       {:stale, error} ->
         act({:done, error}, state)
-
-      {:error, message} ->
-        %{state | fail: state.fail || message}
-    end
-  end
-
-  defp act({:file_call, id, path}, %{sdk: %{}} = state),
-    do: %{state | sdk: %{state.sdk | guard: Claude.guard_call(state.sdk.guard, id, path)}}
-
-  defp act({:tool_ok, id}, %{sdk: %{}} = state) do
-    case Claude.unasked_main_write(state.project, state.sdk.guard, id) do
-      nil -> state
-      message -> %{state | fail: state.fail || message}
     end
   end
 

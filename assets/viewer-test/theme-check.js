@@ -20,7 +20,7 @@ async page => {
   // Load the real app entry. Its unrelated Phoenix transport is the only stub;
   // the harness already mounts the production ModelViewer with a hook shim.
   await page.route("**/signal-app.js", route => route.fulfill({path: "assets/js/app.js", contentType: "text/javascript"}))
-  await page.route("**/studio_loader.js", route => route.fulfill({contentType: "text/javascript", body: 'export class LiveSocket {}; export class Socket {}; export const colocatedHooks={}, ModelViewer={}, AreaSwitcher={}, Turnstile={}, uploaders={}, areaHold=()=>null; export function boot() {}'}))
+  await page.route("**/studio_loader.js", route => route.fulfill({contentType: "text/javascript", body: 'export class LiveSocket {}; export class Socket {}; export const colocatedHooks={}, ModelViewer={}, AreaSwitcher={}, areaHold=()=>null; export function boot() {}'}))
   await page.emulateMedia({colorScheme: "light"})
   await page.goto(base)
   await page.waitForFunction(() => window.viewerTest && viewerTest.viewer().state.count === 3 && !viewerTest.viewer().state.loading && !viewerTest.viewer().tween)

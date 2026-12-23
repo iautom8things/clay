@@ -74,7 +74,7 @@ export class Replay {
     if (this.active && this.ready) this.status.textContent = "Replay · New work stays live"
   }
   adapt() {
-    if (!this.project || this.hook.el.dataset.chatOnly === "true") return
+    if (!this.project) return
     for (const row of document.querySelectorAll("[data-cue-turn]")) {
       const chapters = this.cards.get(row.dataset.cueTurn)?.chapters
       row.querySelectorAll(".kc-turn-chapter").forEach((el, index) => {
@@ -90,7 +90,7 @@ export class Replay {
   }
   async index(el) {
     const list = el.querySelector("[data-replay-index]")
-    if (!list || this.hook.el.dataset.chatOnly === "true") return
+    if (!list) return
     list.textContent = "Loading recorded turns…"
     try {
       const {turns} = await this.json(`/reels/${encodeURIComponent(this.project)}`, this.abort.signal)
@@ -120,7 +120,6 @@ export class Replay {
     }
   }
   async open(turn, seq, feed) {
-    if (this.hook.el.dataset.chatOnly === "true") return
     this.request?.abort()
     const controller = this.request = new AbortController(), epoch = ++this.epoch
     if (!this.active) {

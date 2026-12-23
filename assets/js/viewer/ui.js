@@ -916,7 +916,6 @@ export function buildUI(root, actions) {
         }
       }
       selSnapBtn.hidden = !s.canMove || !s.selectionMovable || s.count < 2
-      // Hosted, a view can't be sent (ClayWeb.ChatOnly), so the chip isn't offered.
       askBtn.hidden = !s.canSend
       askBtn.disabled = s.sending
     }
@@ -957,7 +956,7 @@ export function buildUI(root, actions) {
     const loading = s.awaitingScene || s.loading > 0
     empty.hidden = s.hasContent || loading
     empty.dataset.rendering = s.rendering ? "true" : "false"
-    emptyText.textContent = s.rendering ? "Rendering the model" : s.undrawn ? "This version isn't drawn" : "No model yet"
+    emptyText.textContent = s.rendering ? "Rendering the model" : "No model yet"
     const message = s.error || s.notice || (loading && !s.hasContent ? "Loading the scene" : null)
     const statusKind = s.error ? "error" : s.notice ? s.noticeKind || "info" : "info"
     const statusKey = `${statusKind}|${message || ""}`

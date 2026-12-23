@@ -1,5 +1,5 @@
 defmodule Clay.Agent.Usage do
-  @moduledoc "Local CLI token estimates for the app and eval runner. Hosted usage uses the ledger."
+  @moduledoc "Local CLI token estimates for the app and eval runner."
 
   alias Clay.{Chat, Projects}
   alias Clay.Agent.Catalog
@@ -14,7 +14,7 @@ defmodule Clay.Agent.Usage do
           | :session
           | {:session, counts() | nil}
           | {:message, String.t()}
-  @type payer :: :plan | :api_key | :clay | :extra_usage
+  @type payer :: :plan | :api_key | :extra_usage
 
   @typedoc """
   A plan window, as the CLI reports it. `window` is the vendor's name for it,
@@ -97,12 +97,7 @@ defmodule Clay.Agent.Usage do
           default: is_nil(requested_choice.model)
         },
         passed: passed,
-        payer:
-          cond do
-            Clay.Hosted.enabled?() -> :clay
-            Clay.Local.enabled?() and project.agent_backend == "codex" -> :plan
-            true -> nil
-          end
+        payer: if(Clay.Local.enabled?() and project.agent_backend == "codex", do: :plan)
     }
   end
 
@@ -158,7 +153,7 @@ defmodule Clay.Agent.Usage do
         else: %{model: model, effort: state.passed.effort}
 
     payer =
-      if state.payer in [:clay, :extra_usage],
+      if state.payer == :extra_usage,
         do: state.payer,
         else: info[:payer] || state.payer
 
@@ -424,32 +419,26 @@ defmodule Clay.Agent.Usage do
   end
 
   def record(slug, backend, state, opts \\ []) do
-    if not Clay.Hosted.enabled?() do
-      state =
-        if backend == "codex" do
-          snapshot = Clay.Agent.Codex.AppServer.usage()
+    state =
+      if backend == "codex" do
+        snapshot = Clay.Agent.Codex.AppServer.usage()
 
-          state =
-            if snapshot.payer && is_nil(state.payer),
-              do: put_runtime(state, %{payer: snapshot.payer}),
-              else: state
+        state =
+          if snapshot.payer && is_nil(state.payer),
+            do: put_runtime(state, %{payer: snapshot.payer}),
+            else: state
 
-          state =
-            if snapshot.plan && is_nil(state.plan),
-              do: put_plan(state, snapshot.plan),
-              else: state
+        state =
+          if snapshot.plan && is_nil(state.plan),
+            do: put_plan(state, snapshot.plan),
+            else: state
 
-          Clay.Agent.Codex.AppServer.refresh()
-          state
-        else
-          state
-        end
+        Clay.Agent.Codex.AppServer.refresh()
+        state
+      else
+        state
+      end
 
-      record_local(slug, backend, state, opts)
-    end
-  end
-
-  defp record_local(slug, backend, state, opts) do
     usage =
       summary(state, backend) ||
         if backend == "codex" do
@@ -484,9 +473,7 @@ defmodule Clay.Agent.Usage do
           project_id: project.id,
           session_id: project.agent_sessions[backend]
         },
-        usage,
-        meter:
-          Application.get_env(:clay, :role, :control) == :control and not Clay.Hosted.enabled?()
+        usage
       )
 
       entry
@@ -552,7 +539,7 @@ defmodule Clay.Agent.Usage do
 
     billed =
       case usage["payer"] do
-        payer when payer in ["api_key", "clay"] -> "Estimated API cost: " <> cost(usage)
+        "api_key" -> "Estimated API cost: " <> cost(usage)
         "extra_usage" -> "Billed to Claude extra usage, estimated: " <> cost(usage)
         _ -> nil
       end
@@ -595,9 +582,6 @@ defmodule Clay.Agent.Usage do
         "api_key" ->
           "API key"
 
-        "clay" ->
-          "Clay allowance"
-
         "extra_usage" ->
           "Billed to Claude extra usage"
 
@@ -613,7 +597,7 @@ defmodule Clay.Agent.Usage do
         else: "unknown"
 
     estimate =
-      if usage["payer"] in ["api_key", "clay", "extra_usage"],
+      if usage["payer"] in ["api_key", "extra_usage"],
         do: "estimated cost " <> price,
         else: "API equivalent " <> price
 
@@ -636,7 +620,7 @@ defmodule Clay.Agent.Usage do
   def estimate(%{"provider" => "antigravity"}), do: nil
   def estimate(%{"provider" => "grok"}), do: nil
 
-  def estimate(%{"payer" => payer}) when payer in ["api_key", "clay", "extra_usage"],
+  def estimate(%{"payer" => payer}) when payer in ["api_key", "extra_usage"],
     do: nil
 
   def estimate(usage) do

@@ -17,7 +17,6 @@ defmodule ClayWeb.Project.PrintSheet do
   attr :print_arm_job, :any, default: nil
   attr :print_package, :any, default: nil
   attr :print_back, :string, required: true
-  attr :print_read_only, :boolean, required: true
   attr :plates_undo, :any, required: true
   attr :plates_dismissed, :any, default: nil
   attr :objects, :list, required: true
@@ -84,7 +83,6 @@ defmodule ClayWeb.Project.PrintSheet do
             printers: @print_printers,
             printer: @print_printer,
             report: @export,
-            read_only: @print_read_only,
             undo: @plates_undo != nil,
             dismissed: @plates_dismissed,
             names: Map.new(@objects, &{&1.id, &1.name})

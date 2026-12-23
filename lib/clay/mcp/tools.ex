@@ -2,12 +2,6 @@ defmodule Clay.MCP.Tools do
   @moduledoc """
   Tools exposed over MCP. The project comes from the URL (`/mcp/:slug`) or the
   `project` argument on an unbound local URL. A bound URL cannot be overridden.
-  Hosted mode requires a bound project and omits `project` from schemas.
-
-  The hosted worker offers a profile of the tools (`worker_profile/0`), on its
-  own project with a `Clay.MCP.WorkerActor`: not the ones that act on
-  control's screen, read uploads that don't reach the worker, need the export
-  image or list other projects.
 
   Scene tools follow docs/SCENES.md. Every tool that changes the scene renders
   it and returns a look, so the agent sees the result of each change.
@@ -17,7 +11,7 @@ defmodule Clay.MCP.Tools do
   alias Clay.Assembly.Sources
   alias Clay.{Hardware, Mechanics, Templates, Tracing}
   alias Clay.Agent.Seen
-  alias Clay.MCP.{DraftCalls, LocalActor, WorkerActor}
+  alias Clay.MCP.{DraftCalls, LocalActor, ScratchActor}
   alias Clay.Mechanics.Joints
   alias Clay.Scene.{Math, Object, Volume}
 
@@ -67,12 +61,6 @@ defmodule Clay.MCP.Tools do
       h: %{type: "number"}
     }
   }
-
-  # Uploads under .clay/media don't reach the hosted worker.
-  @worker_source update_in(
-                   @source.description,
-                   &String.replace(&1, ".clay/media/123_drill.usdz", "drill.stl")
-                 )
 
   @presets %{
     "lift" => {2, 1},
@@ -279,43 +267,14 @@ defmodule Clay.MCP.Tools do
     Clay.MCP.Tools.Plugins
   ]
 
-  # Left out on the worker: list_projects and list_comparisons need Repo; show_image and show_user
-  # act on control's screen; mat, trace, add_traced and build_reference read
-  # uploads that don't reach it; the exports need the export image; variants
-  # pictures question cards, and hosted questions are text.
-  @not_on_worker ~w(open_draft list_drafts copy_objects discard_draft list_comparisons take_proposal list_projects show_image show_user mat trace add_traced build_reference export_print reprint_connector export_guide export_laser variants post_note draw_sheet)
+  # A scratch copy has no row, so these can't run on one: they look up its
+  # project, post to its chat or screen, or write beside its files.
+  @not_on_scratch ~w(open_draft list_drafts copy_objects discard_draft list_comparisons take_proposal list_projects show_image show_user mat trace add_traced build_reference export_print reprint_connector export_guide export_laser variants post_note draw_sheet)
 
   def definitions do
-    definitions = all_definitions(:local)
-
-    if Application.get_env(:clay, :hosted, false),
-      do:
-        definitions
-        |> Enum.reject(
-          &(&1.name in ~w(post_note draw_sheet open_draft list_drafts copy_objects discard_draft list_comparisons take_proposal))
-        )
-        |> Enum.map(&without_project/1),
-      else: Enum.map(definitions, &DraftCalls.with_draft_arg/1)
+    (own_definitions() ++ Enum.flat_map(@groups, & &1.definitions()))
+    |> Enum.map(&DraftCalls.with_draft_arg/1)
   end
-
-  @doc """
-  The hosted worker's tools, with no `project` argument, in its wording: no
-  tool it leaves out, no picture card and no upload under .clay/media.
-  """
-  def definitions(:worker) do
-    for tool <- all_definitions(:worker),
-        tool.name not in @not_on_worker,
-        do: without_project(tool)
-  end
-
-  @doc "The names of the tools the hosted worker offers."
-  def worker_profile, do: Enum.map(definitions(:worker), & &1.name)
-
-  defp all_definitions(variant),
-    do: own_definitions(variant) ++ Enum.flat_map(@groups, & &1.definitions())
-
-  defp without_project(tool),
-    do: update_in(tool.inputSchema.properties, &Map.delete(&1, :project))
 
   @doc "`look`'s argument schemas, for tools that take the same ones."
   def look_props, do: @look_props
@@ -326,7 +285,7 @@ defmodule Clay.MCP.Tools do
   @doc "`look`'s `section` argument as a world plane `%{axis, offset, keep}` (`in` resolved)."
   def section_plane(project, section, fit, t), do: section(project, section, fit, t)
 
-  defp own_definitions(variant) do
+  defp own_definitions do
     [
       tool("list_projects", "List Clay projects in the workspace.", %{}),
       tool(
@@ -353,7 +312,7 @@ defmodule Clay.MCP.Tools do
         To duplicate an object, pass `copy` instead of role and source: the same source, settings and pin, set beside it unless you pass `transform`.\
         """,
         Map.merge(@object_props, %{
-          source: source(variant),
+          source: @source,
           id: %{type: "string", description: "New unique id, [a-z0-9_]+, e.g. \"tape\"."},
           copy: %{
             type: "string",
@@ -372,7 +331,7 @@ defmodule Clay.MCP.Tools do
         `code` rewrites a scad object's file; `motion` takes a path, a preset name, or null.\
         """,
         Map.merge(@object_props, %{
-          source: source(variant),
+          source: @source,
           id: %{type: "string", description: "Id of the object to change."}
         }),
         ["id"]
@@ -434,7 +393,8 @@ defmodule Clay.MCP.Tools do
         `views`: names (iso, front, back, left, right, top, bottom); the default is iso, front, right and top. Or give `azimuth` and `elevation` for one custom view: azimuth is degrees around Z from +X, counterclockwise seen from above (right = 0, back = 90, left = 180, front = -90); elevation is degrees above the XY plane, negative looks from below.
         `zoom` only scales about the middle of what `fit` frames. To inspect a spot, pass `center` and `size`, e.g. the "near" point from check_fit or measure and 30 mm.
         Coordinates here are world coordinates, not your .scad's: `scene` shows each object's world box, or give the section `in` an object to use its frame.
-        A section keeps one side, and its cut face looks toward the side cut away. Without `views` you get two views that face it. A view you give that would miss the cut face is turned to face it, and the text says so: one from the kept side is drawn from across the cut, one along the cut plane swings 30° toward the cut face.#{if variant == :local, do: "\nThe PNG is also saved under .clay/out/looks/; pass that path to show_image to show the user."}\
+        A section keeps one side, and its cut face looks toward the side cut away. Without `views` you get two views that face it. A view you give that would miss the cut face is turned to face it, and the text says so: one from the kept side is drawn from across the cut, one along the cut plane swings 30° toward the cut face.
+        The PNG is also saved under .clay/out/looks/; pass that path to show_image to show the user.\
         """,
         @look_props
       ),
@@ -483,7 +443,7 @@ defmodule Clay.MCP.Tools do
       tool(
         "set_params",
         """
-        Set parameters of a parametric object, then render. For a scad object this rewrites the defaults in its .scad (the user's sliders); for a library object it sets source params; for a primitive it sets size, d or h; for a traced outline, its thickness and its sides ("straight", "round", "uneven" or null#{if variant == :local, do: "; see add_traced"}).
+        Set parameters of a parametric object, then render. For a scad object this rewrites the defaults in its .scad (the user's sliders); for a library object it sets source params; for a primitive it sets size, d or h; for a traced outline, its thickness and its sides ("straight", "round", "uneven" or null; see add_traced).
         A part made from a template also takes `holds`, the list of fixture ids it carves: {"holds": ["chisel", "chisel_2"]}.
         `object` defaults to the only part.\
         """,
@@ -689,7 +649,7 @@ defmodule Clay.MCP.Tools do
       ),
       tool(
         "ask_user",
-        ask_user_text(variant),
+        ask_user_text(),
         %{
           question: %{type: "string"},
           options: %{
@@ -698,11 +658,15 @@ defmodule Clay.MCP.Tools do
               ~s|2-5 answers, e.g. [{"label": "80 mm"}, {"label": "85 mm"}, {"label": "I'll measure it"}].|,
             items: %{
               type: "object",
-              properties:
-                Map.merge(
-                  %{label: %{type: "string", description: "The answer, short."}},
-                  picture_option_props(variant)
-                ),
+              properties: %{
+                label: %{type: "string", description: "The answer, short."},
+                image: %{
+                  type: "string",
+                  description:
+                    "Project-relative image (a variants or look PNG) that shows this option."
+                },
+                detail: %{type: "string", description: "One short line under a picture card."}
+              },
               required: ["label"]
             }
           }
@@ -738,51 +702,13 @@ defmodule Clay.MCP.Tools do
     ]
   end
 
-  defp source(:local), do: @source
-  defp source(:worker), do: @worker_source
-
-  # Locally a question is a card of buttons, pictures from `variants` among
-  # them; the hosted worker's goes to the chat as text.
-  defp ask_user_text(:local) do
-    ask_user_text(
-      intro: "Show the user a question with tap-able options on their phone.",
-      choices:
-        " A choice they can see (a lock, a divider, one row of pockets or two) gets a picture per option from `variants`.",
-      shows: "card",
-      cards:
-        ~s|\nAn option with an `image` shows as a picture card, e.g. one from `variants` per design: {"label": "Tongue lock", "image": ".clay/out/variants/1790_1.png", "detail": "No screws. Slides on from a rail end."}. Tapping a card or a button sends its label as the answer.|
-    )
-  end
-
-  defp ask_user_text(:worker) do
-    ask_user_text(
-      intro:
-        "Ask the user a question with options: it shows in the chat as text, its options numbered.",
-      choices: "",
-      shows: "chat",
-      cards: ""
-    )
-  end
-
-  defp ask_user_text(text) do
+  defp ask_user_text do
     """
-    #{text[:intro]} Every question to the user goes here, never into your reply: a dimension, a design choice, even an offer ("want me to make it wider?").#{text[:choices]}
-    After calling it, write your reply: two sentences, under 40 words, on what changed, with no question mark and without repeating the question, which the #{text[:shows]} shows. Then stop; the answer arrives as the next message.#{text[:cards]}\
+    Show the user a question with tap-able options on their phone. Every question to the user goes here, never into your reply: a dimension, a design choice, even an offer ("want me to make it wider?"). A choice they can see (a lock, a divider, one row of pockets or two) gets a picture per option from `variants`.
+    After calling it, write your reply: two sentences, under 40 words, on what changed, with no question mark and without repeating the question, which the card shows. Then stop; the answer arrives as the next message.
+    An option with an `image` shows as a picture card, e.g. one from `variants` per design: {"label": "Tongue lock", "image": ".clay/out/variants/1790_1.png", "detail": "No screws. Slides on from a rail end."}. Tapping a card or a button sends its label as the answer.\
     """
   end
-
-  # Locally an option can show as a picture card.
-  defp picture_option_props(:local) do
-    %{
-      image: %{
-        type: "string",
-        description: "Project-relative image (a variants or look PNG) that shows this option."
-      },
-      detail: %{type: "string", description: "One short line under a picture card."}
-    }
-  end
-
-  defp picture_option_props(:worker), do: %{}
 
   defp tool(name, description, props, required \\ []) do
     %{
@@ -798,26 +724,18 @@ defmodule Clay.MCP.Tools do
 
   ## Dispatch
 
-  def call(name, args, slug) do
-    if Clay.Hosted.enabled?(),
-      do: error("Hosted MCP requires a session capability."),
-      else: call(name, args, slug, Projects.local_scope())
-  end
+  def call(name, args, slug), do: call(name, args, slug, Projects.local_scope())
 
   def call(name, args, slug, actor) when is_map(args) do
     cond do
-      (is_struct(actor, Clay.Sessions.Session) or is_struct(actor, Clay.MCP.LocalActor)) and
-          actor.project_id != slug ->
+      is_struct(actor, LocalActor) and actor.project_id != slug ->
         error("The project URL must match the session capability.")
 
-      is_struct(actor, WorkerActor) and Project.key(actor.project) != slug ->
-        error("The project URL must match the session's project.")
+      is_struct(actor, ScratchActor) and Project.key(actor.project) != slug ->
+        error("The project URL must match the scratch project.")
 
-      is_struct(actor, WorkerActor) and name in @not_on_worker ->
-        error("`#{name}` is #{Clay.Hosted.message()}.")
-
-      Application.get_env(:clay, :hosted, false) and is_nil(slug) ->
-        error("Hosted MCP requires a bound project URL.")
+      is_struct(actor, ScratchActor) and name in @not_on_scratch ->
+        error("`#{name}` can't run on a scratch copy.")
 
       not is_nil(slug) and Map.has_key?(args, "project") and args["project"] != slug ->
         error("The project argument must match the bound project.")
@@ -862,17 +780,16 @@ defmodule Clay.MCP.Tools do
     |> text()
   end
 
-  # The worker's own project, restored by its driver: it has no Repo, so no
-  # lookup, authorization or allowance check (admission checked the allowance).
-  defp call_bound("library", _args, _key, %WorkerActor{}), do: text(library_text())
-  defp call_bound("templates", _args, _key, %WorkerActor{}), do: text(templates_text())
+  # The caller's own copy, with no row to look up or authorize.
+  defp call_bound("library", _args, _key, %ScratchActor{}), do: text(library_text())
+  defp call_bound("templates", _args, _key, %ScratchActor{}), do: text(templates_text())
 
-  defp call_bound(name, args, _key, %WorkerActor{project: project}) do
+  defp call_bound(name, args, _key, %ScratchActor{project: project}) do
     project =
       if read_only_tool?(name, args), do: project, else: Projects.ensure_clay_dir!(project)
 
     with {:ok, _, args, nil} <-
-           DraftCalls.target(name, args, project, %WorkerActor{project: project}) do
+           DraftCalls.target(name, args, project, %ScratchActor{project: project}) do
       case scene_readable(name, project) do
         :ok -> run(name, decode_strings(args), project) |> Map.drop([:check, :options])
         {:error, msg} -> error(msg)
@@ -900,7 +817,6 @@ defmodule Clay.MCP.Tools do
          :ok <- active_turn(project, actor),
          :ok <- turn_tool(name, actor),
          :ok <- draft_access(args, actor),
-         :ok <- allowance_access(name, args, project),
          project =
            if(read_only_tool?(name, args), do: project, else: Projects.ensure_clay_dir!(project)),
          {:ok, target, run_args, draft} <-
@@ -941,15 +857,13 @@ defmodule Clay.MCP.Tools do
   end
 
   defp owner_actor?(%LocalActor{}), do: true
-  defp owner_actor?(%Clay.Accounts.Scope{}), do: Clay.Hosted.owner_mode?()
+  defp owner_actor?(%Clay.Accounts.Scope{}), do: true
   defp owner_actor?(_), do: false
 
   defp draft_access(%{"draft" => id}, actor) when id not in [nil, "", "null"] do
-    cond do
-      Clay.Hosted.enabled?() -> {:error, Clay.Hosted.message()}
-      owner_actor?(actor) -> :ok
-      true -> {:error, "`draft` only works inside a turn Clay runs."}
-    end
+    if owner_actor?(actor),
+      do: :ok,
+      else: {:error, "`draft` only works inside a turn Clay runs."}
   end
 
   defp draft_access(_args, _actor), do: :ok
@@ -964,11 +878,9 @@ defmodule Clay.MCP.Tools do
 
   defp turn_tool(name, actor)
        when name in ~w(post_note open_draft list_drafts copy_objects discard_draft) do
-    cond do
-      Clay.Hosted.enabled?() -> {:error, Clay.Hosted.message()}
-      owner_actor?(actor) -> :ok
-      true -> {:error, "`#{name}` only works inside a turn Clay runs."}
-    end
+    if owner_actor?(actor),
+      do: :ok,
+      else: {:error, "`#{name}` only works inside a turn Clay runs."}
   end
 
   defp turn_tool(_name, _actor), do: :ok
@@ -989,12 +901,6 @@ defmodule Clay.MCP.Tools do
 
   defp read_only_tool?("history", args), do: not is_binary(args["save"]) or args["save"] == ""
   defp read_only_tool?(name, _args), do: name in @read_only_tools
-
-  defp allowance_access(name, args, project) do
-    if read_only_tool?(name, args) or not Clay.Allowance.for_tenant(project.tenant_id).read_only?,
-      do: :ok,
-      else: {:error, "Your projects are read-only. Viewing and downloads are still available."}
-  end
 
   @scene_tools ~w(scene add_object update_object remove_object pin set_motion set_params look render check_fit printability measure)
 
@@ -1067,14 +973,12 @@ defmodule Clay.MCP.Tools do
 
     media = Studio.media(project)
 
-    # The worker runs no jobs: its plugin runs happen inside the tool call.
     jobs =
-      if Clay.Hosted.role() == :worker or is_nil(project.id),
-        do: nil,
-        else:
-          project.id
-          |> Clay.Jobs.list()
-          |> Enum.map_join("\n", &"  #{&1.kind}: #{&1.status} (#{&1.stage})")
+      if project.id do
+        project.id
+        |> Clay.Jobs.list()
+        |> Enum.map_join("\n", &"  #{&1.kind}: #{&1.status} (#{&1.stage})")
+      end
 
     """
     Project: #{project.title} (#{project.slug}) in #{project.dir}
@@ -1663,11 +1567,9 @@ defmodule Clay.MCP.Tools do
     case question_options(project, options) do
       {:ok, options} ->
         Chat.append(project, :question, text: question, options: options)
-        # The worker's question goes to the chat as text.
-        shows = if Clay.Hosted.role() == :worker, do: "chat", else: "card"
 
         text(
-          "The question is on the user's screen. Now write your reply: two sentences, under 40 words, on what changed, with no question mark and without the question, which the #{shows} shows. Then stop; their answer arrives as the next message."
+          "The question is on the user's screen. Now write your reply: two sentences, under 40 words, on what changed, with no question mark and without the question, which the card shows. Then stop; their answer arrives as the next message."
         )
 
       {:error, msg} ->
