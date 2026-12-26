@@ -72,13 +72,14 @@ conversation (a new project, Reset or a proposal fork) writes about 22K tokens
 once: Claude Code's section with the folder, date and memory path comes before
 Clay's appended text, so that text can't be shared across projects.
 
-Clay keeps `ENABLE_TOOL_SEARCH=false`, so all of its tool schemas go out on
-every request and a one-line turn's prompt is about 85.7K tokens. With tool
-search on it is about 36.3K. An eval of all 29 scenarios on Haiku 5.5 at low
-(one run each) showed the cost: search on cut prompt tokens by 35% and turn
-time by 20%, but made 87 tool errors against 46, because the agent called Clay
-tools it hadn't loaded and guessed their arguments, and it passed none of the
-three scenarios search off passed.
+Clay's MCP server is marked `alwaysLoad`, so all of its tool schemas go out on
+every request. The tools of the person's other MCP servers load on demand
+through tool search. With tool search for Clay's tools too, a one-line turn's
+prompt fell from about 85.7K tokens to 36.3K. An eval of all 29 scenarios on
+Haiku 5.5 at low (one run each) showed the cost: search on cut prompt tokens by
+35% and turn time by 20%, but made 87 tool errors against 46, because the agent
+called Clay tools it hadn't loaded and guessed their arguments, and it passed
+none of the three scenarios search off passed.
 
 ### Claude on the Agent SDK
 

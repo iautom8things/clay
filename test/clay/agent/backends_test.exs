@@ -153,6 +153,7 @@ defmodule Clay.Agent.BackendsTest do
     assert {:ok, {_exe, args, env}} = Claude.command(p, "Export it", nil, [])
     config = Jason.decode!(after_flag(args, "--mcp-config"))
     assert config["mcpServers"]["clay"]["timeout"] == 900_000
+    assert config["mcpServers"]["clay"]["alwaysLoad"]
     assert List.keyfind(env, "MCP_TOOL_TIMEOUT", 0) == {"MCP_TOOL_TIMEOUT", "900000"}
 
     assert List.keyfind(env, "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT", 0) ==
@@ -165,6 +166,7 @@ defmodule Clay.Agent.BackendsTest do
              Claude.command(p, "Export it", nil, [])
 
     assert options.mcpServers.clay.timeout == 900_000
+    assert options.mcpServers.clay.alwaysLoad
 
     assert List.keyfind(sdk_env, "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT", 0) ==
              {"CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT", "900000"}

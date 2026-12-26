@@ -193,7 +193,10 @@ defmodule Clay.Agent.Claude do
         type: "http",
         url: Backend.mcp_url(project),
         headers: %{"Authorization" => "Bearer ${CLAY_MCP_TOKEN}"},
-        timeout: @mcp_tool_timeout
+        timeout: @mcp_tool_timeout,
+        # Without Clay's tool schemas in the prompt, the agent guesses their
+        # arguments (docs/AGENT.md). The person's other servers load on demand.
+        alwaysLoad: true
       }
     }
   end
@@ -209,10 +212,7 @@ defmodule Clay.Agent.Claude do
       {"CLAUDECODE", false},
       {"CLAUDE_CODE_ENTRYPOINT", false},
       {"MCP_TOOL_TIMEOUT", timeout},
-      {"CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT", timeout},
-      # Tool search saves prompt tokens, but the agent then guesses the
-      # arguments of Clay tools it hasn't loaded (docs/AGENT.md).
-      {"ENABLE_TOOL_SEARCH", "false"}
+      {"CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT", timeout}
     ]
 
     proposal_temp(project, [{"PATH", Backend.shell_path()} | env])
