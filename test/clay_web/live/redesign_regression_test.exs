@@ -118,7 +118,13 @@ defmodule ClayWeb.RedesignRegressionTest do
     if List.keymember?(Application.started_applications(), :clay, 0),
       do: raise("the standalone evaluator started the full application")
 
+    # An eval project has an owner, and a render reads more of the app for one.
+    Ecto.Adapters.SQL.Sandbox.start_owner!(Clay.Repo, shared: true)
+    tenant = Clay.Repo.insert!(%Clay.Accounts.Tenant{})
+
     project = %Clay.Project{
+      id: Ecto.UUID.generate(),
+      tenant_id: tenant.id,
       slug: "cold_eval_hash",
       main: "main.scad",
       dir: List.last(System.argv())
@@ -131,8 +137,9 @@ defmodule ClayWeb.RedesignRegressionTest do
     original = File.read!(main)
     {:ok, saved} = Clay.History.checkpoint(project, "Before the plugin", "user")
     File.write!(main, "cube(5);")
-    {:ok, _} = Clay.History.restore(project, saved["n"])
+    {:ok, restored} = Clay.History.restore(project, saved["n"])
     if File.read!(main) != original, do: raise("the undo check could not restore the design")
+    if error = restored["render_error"], do: raise("the restored design did not render: " <> error)
     IO.puts("eval cold start pass")
     """)
 

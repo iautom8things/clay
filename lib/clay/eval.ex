@@ -161,7 +161,8 @@ defmodule Clay.Eval do
   # endpoint's config, which the endpoint serves without its web server, and
   # the repo supplies account ownership. History.settle/0 (before a passed run's project is deleted) asks
   # Clay.ThumbSup for the thumbnails it waits on. The undo check restores a
-  # revision, which History.restore/2 runs in a Clay.TaskSup task. The plugin
+  # revision, which History.restore/2 runs in a Clay.TaskSup task, and the render
+  # after it asks Clay.AgentRegistry whether a turn is running. The plugin
   # catalog puts the library plugins on OPENSCADPATH for the renders the scorer
   # makes.
   defp start do
@@ -174,6 +175,7 @@ defmodule Clay.Eval do
       {Task.Supervisor, name: Clay.TaskSup},
       {ClayWeb.Endpoint, server: false},
       {Task.Supervisor, name: Clay.ThumbSup},
+      {Registry, keys: :unique, name: Clay.AgentRegistry},
       Clay.Export.PrintJob,
       Clay.Plugins.Registry
     ]
