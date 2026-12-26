@@ -160,8 +160,10 @@ defmodule Clay.Eval do
   # the chat broadcasts on PubSub, the agent's MCP URL comes from the
   # endpoint's config, which the endpoint serves without its web server, and
   # the repo supplies account ownership. History.settle/0 (before a passed run's project is deleted) asks
-  # Clay.ThumbSup for the thumbnails it waits on. The plugin catalog puts the
-  # library plugins on OPENSCADPATH for the renders the scorer makes.
+  # Clay.ThumbSup for the thumbnails it waits on. The undo check restores a
+  # revision, which History.restore/2 runs in a Clay.TaskSup task. The plugin
+  # catalog puts the library plugins on OPENSCADPATH for the renders the scorer
+  # makes.
   defp start do
     Logger.configure(level: :info)
     {:ok, _} = Application.ensure_all_started([:req, :phoenix, :ecto_sql])
@@ -169,6 +171,7 @@ defmodule Clay.Eval do
     children = [
       Clay.Repo,
       {Phoenix.PubSub, name: Clay.PubSub},
+      {Task.Supervisor, name: Clay.TaskSup},
       {ClayWeb.Endpoint, server: false},
       {Task.Supervisor, name: Clay.ThumbSup},
       Clay.Export.PrintJob,

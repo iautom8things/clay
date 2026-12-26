@@ -105,8 +105,8 @@ defmodule ClayWeb.RedesignRegressionTest do
   end
 
   @tag spec: "agents.eval_lineup.runs"
-  test "standalone eval startup can score export identity", ctx do
-    script = Path.join(ctx.tmp_dir, "cold_export.exs")
+  test "standalone eval startup can score export identity and undo", ctx do
+    script = Path.join(ctx.tmp_dir, "cold_eval.exs")
 
     File.write!(script, """
     try do
@@ -126,7 +126,14 @@ defmodule ClayWeb.RedesignRegressionTest do
 
     hash = Clay.Export.input_hash(project)
     if byte_size(hash) != 64, do: raise("export identity was not computed")
-    IO.puts("eval cold export hash pass")
+
+    main = Path.join(project.dir, project.main)
+    original = File.read!(main)
+    {:ok, saved} = Clay.History.checkpoint(project, "Before the plugin", "user")
+    File.write!(main, "cube(5);")
+    {:ok, _} = Clay.History.restore(project, saved["n"])
+    if File.read!(main) != original, do: raise("the undo check could not restore the design")
+    IO.puts("eval cold start pass")
     """)
 
     {output, rc} =
@@ -138,6 +145,6 @@ defmodule ClayWeb.RedesignRegressionTest do
       )
 
     assert rc == 0, output
-    assert output =~ "eval cold export hash pass"
+    assert output =~ "eval cold start pass"
   end
 end
